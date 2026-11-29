@@ -214,3 +214,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Bulgu: canlı giriş noktası `demo-server.ts` toplayıcı zamanlayıcısını hiç başlatmıyordu ve Render'da `MARKET_*` yoktu; Pazar ekranı canlıda boştu.
 - Yapıldı: İzmir Büyükşehir açık veri hal bülteni (`izmir-hal`, `{tarih}` yer tutuculu günlük adres, ilk çekimde 30 gün), `MarketCollector.zamanla()` (açılışta + `MARKET_COLLECT_INTERVAL_MIN`), biber/patlıcan/salatalık/soğan/patates/çilek/nar/incir/üzüm/fasulye eşlemesi, Pazar kartlarında çeşit adı. Toplayıcının istek başlığındaki kişisel e-posta kaldırıldı.
 - Yarım: İBB servisi 404 (adres bilinmiyor). Antep fıstığı, zeytin, buğday, arpa, pamuk İzmir hal bülteninde yok; ticaret borsası kaynağı gerekir. Zincir market raf fiyatı için açık ve güvenilir kaynak bulunmadı, eklenmedi.
+
+## 2026-11-29 — G37 Radar + Maliyet Defteri
+
+- Yapıldı: agro-core radar.ts + maliyet.ts ve testleri; API radar.ts, maliyet.ts, göç 0029, NotifyService.scanRadar, g37.test.ts (11 test); mobil /riskler (Bölgem/Türkiye), /maliyet-defteri (sesle kayıt, PDF), yan menü, bildirim yönlendirmesi, tanıtım turu. Nuvia (D:\jarvis) foto_analiz istemi güncellendi.
+- Yarım: telefonda elle denenmedi. Radar kullanıcı azken tetiklenmez (doğru davranış). expo-print APK'da yoksa PDF düğmesi hata mesajı verir.

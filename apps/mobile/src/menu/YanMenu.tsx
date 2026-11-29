@@ -54,7 +54,9 @@ type IkonAdi =
   | 'cuzdan'
   | 'baglanti'
   | 'ayar'
-  | 'ekle';
+  | 'ekle'
+  | 'radar'
+  | 'defter';
 
 /** Çizgi ikonlar (24x24): sade, tek renk. */
 const IKON: Record<IkonAdi, string> = {
@@ -85,6 +87,9 @@ const IKON: Record<IkonAdi, string> = {
     'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
   ayar: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.3-1.3L17 5l-3-1-1 2h-2l-1-2-3 1 .3 2L6 8.3 4 8l-1 3 2 1v1l-2 1 1 3 2-.3 1.3 1.3L7 19l3 1 1-2h2l1 2 3-1-.3-2 1.3-1.3 2 .3 1-3-2-1z',
   ekle: 'M12 5v14M5 12h14',
+  radar:
+    'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-5 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 12l6-6',
+  defter: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6M9 16h3',
 };
 
 function Ikon({ ad, renk = YESIL }: { ad: IkonAdi; renk?: string }) {
@@ -124,6 +129,8 @@ export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] 
       { ad: 'Sulama', rota: '/sulama', ikon: 'su' },
       { ad: 'Bildirimler', rota: '/bildirimler', ikon: 'zil' },
       { ad: 'Haftalık özet', rota: '/haftalik-ozet', ikon: 'takvim', etiket: 'Yeni' },
+      { ad: 'Bölgemdeki riskler', rota: '/riskler', ikon: 'radar', etiket: 'Yeni' },
+      { ad: 'Maliyet defteri', rota: '/maliyet-defteri', ikon: 'defter', etiket: 'Yeni' },
     ],
   },
   {

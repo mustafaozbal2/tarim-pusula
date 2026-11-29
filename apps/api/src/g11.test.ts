@@ -238,6 +238,15 @@ describe('veri cüzdanı: dışa aktarma tüm kullanıcı verisini içerir', () 
       [aliField, ali.userId],
     );
     await sql(
+      `INSERT INTO maliyet_kayitlari(user_id, field_id, sezon, tur, kategori, tutar, tarih)
+       VALUES ($1,$2,'2026','gider','gubre', 4200, current_date)`,
+      [ali.userId, aliField],
+    );
+    await sql(
+      `INSERT INTO maliyet_verim(user_id, field_id, sezon, verim_kg) VALUES ($1,$2,'2026', 4000)`,
+      [ali.userId, aliField],
+    );
+    await sql(
       `INSERT INTO yz_bildirimleri(user_id, message, reason) VALUES ($1,'Yanlış cevap','yanlis')`,
       [ali.userId],
     );

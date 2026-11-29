@@ -2,7 +2,10 @@ import { Body, Controller, HttpCode, Inject, Optional, Post } from '@nestjs/comm
 import { looksLikeInjection } from '@tarim/agro-core';
 import { z } from 'zod';
 import { Me, parse } from '../auth/access';
+import { PLACES } from '../controllers.g2';
 import { DataService } from '../data.service';
+import type { Places } from '../places';
+import { teshisKaydet } from '../radar';
 import type { Principal } from '../db/db';
 import { NUVIA } from './bekleme';
 import type { NuviaClient } from './client';
@@ -61,6 +64,7 @@ export class RobotController {
   constructor(
     @Inject(NUVIA) private readonly nuvia: NuviaClient,
     @Optional() @Inject(DataService) private readonly data?: DataService,
+    @Optional() @Inject(PLACES) private readonly places?: Places,
   ) {}
 
   /**
@@ -122,6 +126,19 @@ export class RobotController {
       il: g.il ?? null,
       gorsel: g.gorsel,
     });
+    // Radar (G37): katalog kodu ve yeterli güven varsa kişisiz sayım. Görsel ve soru saklanmaz; hata cevabı bozmaz.
+    if (r?.hastalikKodu && this.data) {
+      await this.data
+        .system((q) =>
+          teshisKaydet(q, this.places, {
+            userId: me.userId,
+            kod: r.hastalikKodu,
+            urun: g.urun ?? null,
+            guven: r.guven ?? null,
+          }),
+        )
+        .catch(() => false);
+    }
     return r
       ? { cevap: r.metin, kaynak: r.kaynak, guven: r.guven ?? null, olasilar: r.olasilar ?? [] }
       : {

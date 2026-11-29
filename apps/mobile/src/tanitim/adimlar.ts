@@ -882,6 +882,48 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     AMPUL,
   ],
 
+  '/riskler': [
+    {
+      baslik: 'Bölgemdeki riskler',
+      metin:
+        'Çiftçilerin fotoğrafla bildirdiği hastalık ve zararlılar ilçe ilçe sayılır. Bir haftada en az 3 farklı çiftçi aynı sorunu bildirince uyarı çıkar.',
+    },
+    {
+      hedef: 'riskler.anahtar',
+      baslik: 'Bölgem ve Türkiye',
+      metin: 'Bölgem: arazilerinin bulunduğu iller. Türkiye: ülke genelindeki uyarılar ve iller.',
+    },
+    {
+      hedef: 'riskler.uyarilar',
+      baslik: 'Uyarılar',
+      metin:
+        'Hastalığın belirtileri ve ne yapman gerektiği yazar. Kişi ve tarla bilgisi gösterilmez.',
+    },
+    GERI,
+    AMPUL,
+  ],
+
+  '/maliyet-defteri': [
+    {
+      baslik: 'Maliyet defteri',
+      metin:
+        'Masraflarını ve satışlarını yaz; kârını, kilo maliyetini ve hal fiyatına göre durumunu gör.',
+    },
+    {
+      hedef: 'maliyet.tarla',
+      baslik: 'Tarla seç',
+      metin: 'Tüm tarlaların toplamını ya da tek bir tarlanın defterini görürsün.',
+    },
+    {
+      hedef: 'maliyet.ozet',
+      baslik: 'Özet',
+      metin:
+        'Gider, gelir, kâr ya da zarar. Kilo maliyetin, bu fiyatın altında satarsan zarar edeceğin fiyattır.',
+    },
+    GERI,
+    AMPUL,
+  ],
+
   '/resmi-kaynaklar': [
     {
       baslik: 'Resmî kaynaklar',

@@ -18,6 +18,12 @@ export const EXPORT_COVERAGE: Record<string, { key: string } | { excluded: strin
   device_readings: { key: 'deviceReadings' },
   twin_events: { key: 'twinEvents' },
   ekim_niyetleri: { key: 'ekimNiyetleri' },
+  maliyet_kayitlari: { key: 'maliyetKayitlari' },
+  maliyet_verim: { key: 'maliyetVerim' },
+  teshis_kayitlari: {
+    excluded:
+      'radar sayacı: yalnız hastalık kodu, il/ilçe ve tarih (fotoğraf ve soru saklanmaz); hesap silmede silinir',
+  },
   yz_bildirimleri: { key: 'yzBildirimleri' },
   consents: { key: 'consents' },
   nearby_codes: { key: 'nearbyCodes' },
@@ -112,6 +118,17 @@ export async function buildExport(q: Queryable, me: Principal, profile: unknown)
     ekimNiyetleri: await q.query(
       `SELECT n.field_id AS "fieldId", n.crop_id AS "cropId", n.dekar, n.season, n.created_at AS "createdAt"
        FROM ekim_niyetleri n WHERE n.user_id = $1 ORDER BY n.created_at, n.id`,
+      [me.userId],
+    ),
+    maliyetKayitlari: await q.query(
+      `SELECT field_id AS "fieldId", sezon, tur, kategori, tutar::float8 AS tutar, miktar, birim, aciklama,
+              tarih::text AS tarih, created_at AS "createdAt"
+       FROM maliyet_kayitlari WHERE user_id = $1 ORDER BY tarih, created_at, id`,
+      [me.userId],
+    ),
+    maliyetVerim: await q.query(
+      `SELECT field_id AS "fieldId", sezon, verim_kg AS "verimKg" FROM maliyet_verim WHERE user_id = $1
+       ORDER BY sezon, field_id`,
       [me.userId],
     ),
     yzBildirimleri: await q.query(

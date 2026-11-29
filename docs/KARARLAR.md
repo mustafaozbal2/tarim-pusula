@@ -467,3 +467,14 @@
 - **Çiftçi ayarı:** Ayarlar > "Acil uyarılar": SMS (varsayılan açık, önceden de don SMS'i gidiyordu) ve WhatsApp (varsayılan kapalı). `users.bildirim_sms`, `users.bildirim_whatsapp`; yeni kişisel veri toplanmaz, numara zaten girişte alınan telefon.
 - **Yapılmayan:** dolu ve ilaçlama son günü için sunucuda veri yok (hava kaynağında dolu alanı yok; ilaçlama hatırlatıcıları telefonda yerel). Seviye yapısı bunları da taşır; veri gelince `kritik` olarak eklenir.
 
+
+## G37 — 29.11.2026: Hastalık ve Zararlı Radarı + Çiftçi Maliyet Defteri (hocalar toplantısı 28.11)
+
+- Kaynak: 28.11 hocalar toplantısı. Yerel Ürün Köprüsü ve İlan Pazarı ayrı uygulama olacak (sonraya), Ortak Alım ve IoT sensör sonraya. Bu hafta: radar + maliyet defteri.
+- Radar: fotoğraflı teşhis (Nuvia foto_analiz) katalogdan `hastalik_kodu` döndürür; kod katalogda yoksa, güven < 60 ise ya da kullanıcının konumu yoksa kayıt yazılmaz. Görsel ve soru SAKLANMAZ; `teshis_kayitlari` yalnız kod, ürün, il/ilçe, güven, tarih. Aynı kişi aynı sorunu günde bir kez sayılır.
+- Eşik (yanlış alarm güveni öldürür): 7 gün, en az 5 teşhis ve en az 3 farklı çiftçi = "dikkat"; 10 teşhis ve 5 çiftçi = "yayılıyor". Eşik altında en az 2 çiftçi = "izleniyor". Türkiye görünümünde gizlilik için en az 3 çiftçi.
+- Bildirim: uyarı ilinde etkilenen ürün grubundan tarlası olan çiftçilere, haftada bir (dedupe `radar:il:ilçe:kod:hafta`), yerel 08-21.
+- Katalog: 24 sorun, Tarım ve Orman Bakanlığı Zirai Mücadele Teknik Talimatları'ndan özet; ilaç/doz yok (kural 2).
+- Nuvia güveni "dusuk|orta|yuksek" yazısıyla gelebiliyordu; şema yalnız sayı kabul ettiği için fotoğraf cevabı düşebiliyordu. Artık ikisi de kabul edilir (radarGuven).
+- Maliyet defteri: tarla + sezon (takvim yılı) başına gider/gelir. Kilo maliyeti = toplam gider / satılan kg (yoksa beklenen verim). Hal karşılaştırmasında ±%3 başa baş bandı (hal toptan fiyattır). Sesle kayıt kurallı çözücüdür, kaydetmeden önce gösterilir. Sezon raporu telefonda PDF (expo-print).
+- KVKK: maliyet kayıtları dışa aktarımda; teşhis sayacı dışa aktarım dışı (gerekçe wallet.ts).

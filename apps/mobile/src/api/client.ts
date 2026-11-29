@@ -201,6 +201,119 @@ export interface MyQuestionDto {
   aiSource?: string | null;
 }
 
+/** Hastalık ve zararlı radarı (`GET /radar`); sunucudaki `apps/api/src/radar.ts` ile aynı biçim. */
+export interface RadarSatiriDto {
+  il: string;
+  ilce: string | null;
+  kod: string;
+  ad: string;
+  bilimsel: string;
+  tur: string;
+  seviye: 'yuksek' | 'dikkat' | 'izleniyor';
+  artiyor: boolean;
+  kayit: number;
+  ciftci: number;
+  sonTarih: string;
+  belirtiler: string[];
+  onlemler: string[];
+  yakin: boolean;
+  urunumu: boolean;
+}
+export interface RadarDto {
+  kapsam: 'bolge' | 'turkiye';
+  guncel: string;
+  kaynak: string;
+  esik: { gun: number; kayit: number; ciftci: number; guven: number };
+  bolgeler: { il: string; ilce: string | null }[];
+  uyarilar: RadarSatiriDto[];
+  izlenen: RadarSatiriDto[];
+  iller?: { il: string; sorunlar: { kod: string; ad: string; kayit: number; ciftci: number }[] }[];
+  not: string | null;
+}
+
+/** Maliyet defteri (`/maliyet`); sunucudaki `apps/api/src/maliyet.ts` ile aynı biçim. */
+export interface MaliyetKaydiDto {
+  id: string;
+  fieldId: string | null;
+  sezon: string;
+  tur: 'gider' | 'gelir';
+  kategori: string;
+  tutar: number;
+  miktar: number | null;
+  birim: 'kg' | 'ton' | null;
+  aciklama: string | null;
+  tarih: string;
+}
+export interface MaliyetOzetiDto {
+  toplamGider: number;
+  toplamGelir: number;
+  net: number;
+  kategoriler: { kod: string; ad: string; tur: 'gider' | 'gelir'; tutar: number; pay: number }[];
+  dekarBasiGider: number | null;
+  satilanKg: number;
+  kiloMaliyeti: number | null;
+  verimKaynagi: 'satis' | 'tahmin' | null;
+  ortalamaSatisFiyati: number | null;
+}
+export interface MaliyetDefteriDto {
+  sezon: string;
+  sezonlar: string[];
+  tarla: {
+    id: string;
+    name: string;
+    area: number | null;
+    cropId: string | null;
+    cropName: string | null;
+    province: string | null;
+  } | null;
+  verimKg: number | null;
+  kayitlar: MaliyetKaydiDto[];
+  ozet: MaliyetOzetiDto;
+  hal: {
+    fiyat: number;
+    tarih: string;
+    yer: string;
+    kaynak: string;
+    kaynakUrl: string;
+    karsilastirma: { durum: 'kar' | 'zarar' | 'basabas'; farkKg: number; marjYuzde: number } | null;
+  } | null;
+}
+export interface MaliyetTarlalarDto {
+  sezon: string;
+  genel: MaliyetOzetiDto;
+  tarlalar: {
+    id: string;
+    name: string;
+    area: number | null;
+    cropName: string | null;
+    toplamGider: number;
+    toplamGelir: number;
+    net: number;
+    kayit: number;
+  }[];
+  tarlasiz: { toplamGider: number; toplamGelir: number; net: number; kayit: number };
+}
+export interface MaliyetTaslakDto {
+  tur: 'gider' | 'gelir';
+  kategori: string;
+  tutar: number | null;
+  miktar: number | null;
+  birim: 'kg' | 'ton' | null;
+  aciklama: string;
+  tarih: string;
+  tam: boolean;
+}
+export interface YeniMaliyetKaydi {
+  fieldId?: string | null;
+  tur: 'gider' | 'gelir';
+  kategori: string;
+  tutar: number;
+  miktar?: number | null;
+  birim?: 'kg' | 'ton' | null;
+  aciklama?: string | null;
+  tarih?: string;
+}
+
 /** Haftalık özet (`GET /me/haftalik-ozet`); sunucudaki `apps/api/src/haftalik.ts` ile aynı biçim. */
 export interface HaftalikOzetDto {
   hafta: string;
@@ -927,6 +1040,22 @@ export function createApi(opts: ApiOptions) {
     announcements: (fieldId: string) =>
       request<{ announcements: AnnouncementDto[] }>('GET', `/fields/${q(fieldId)}/announcements`),
     haftalikOzet: () => request<HaftalikOzetDto>('GET', '/me/haftalik-ozet'),
+    radar: (kapsam: 'bolge' | 'turkiye') => request<RadarDto>('GET', `/radar?kapsam=${kapsam}`),
+    maliyet: (p: { sezon?: string; field?: string }) =>
+      request<MaliyetDefteriDto>(
+        'GET',
+        `/maliyet?${[p.sezon ? `sezon=${q(p.sezon)}` : '', p.field ? `field=${q(p.field)}` : '']
+          .filter(Boolean)
+          .join('&')}`,
+      ),
+    maliyetTarlalar: (sezon?: string) =>
+      request<MaliyetTarlalarDto>('GET', `/maliyet/tarlalar${sezon ? `?sezon=${q(sezon)}` : ''}`),
+    maliyetEkle: (body: YeniMaliyetKaydi) => request<{ id: string }>('POST', '/maliyet', body),
+    maliyetSil: (id: string) => request<void>('DELETE', `/maliyet/${q(id)}`),
+    maliyetSesten: (metin: string) =>
+      request<MaliyetTaslakDto>('POST', '/maliyet/sesten', { metin }),
+    maliyetVerim: (fieldId: string, sezon: string, verimKg: number) =>
+      request<{ ok: boolean }>('PUT', '/maliyet/verim', { fieldId, sezon, verimKg }),
     davet: () => request<DavetDto>('GET', '/me/davet'),
     bildirimAyar: () => request<BildirimAyarDto>('GET', '/me/bildirim-ayar'),
     bildirimAyarKaydet: (body: { sms?: boolean; whatsapp?: boolean }) =>

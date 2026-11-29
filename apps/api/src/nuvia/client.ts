@@ -1,4 +1,4 @@
-import { containsDose } from '@tarim/agro-core';
+import { containsDose, radarGuven, radarSorunu, urunSorunlari } from '@tarim/agro-core';
 import { z } from 'zod';
 import { ayarOku, nuviaCagir, nuviaSes, type NuviaAyar } from './gateway';
 
@@ -23,6 +23,8 @@ export interface NuviaCevap {
   guven?: number | null;
   /** Fotoğraf teşhisi: olası sebepler, en çok 3. */
   olasilar?: string[];
+  /** Fotoğraf teşhisi: radar kataloğundaki en olası sorunun kodu (yoksa null). Yalnız radar sayımı için. */
+  hastalikKodu?: string | null;
 }
 
 /** Model güveni 0-1 ya da 0-100 gelebilir; 0-100 tam sayıya çevrilir. */
@@ -60,13 +62,20 @@ const yanit = z.object({
   cevap: z.string().trim().min(10).max(1800),
   adimlar: z.array(z.string().trim().min(1).max(300)).max(6).optional(),
   kaynaklar: z.array(z.string().trim().min(1).max(200)).max(5).optional(),
-  guven: z.number().optional(),
+  // Nuvia güveni sayı (0-1 / 0-100) ya da "dusuk|orta|yuksek" yazısıyla verebilir; ikisi de kabul edilir.
+  guven: z.union([z.number(), z.string().max(20)]).optional(),
   olasi_nedenler: z.array(z.string().trim().min(1).max(200)).max(5).optional(),
+  hastalik_kodu: z.string().trim().max(60).nullish(),
 });
 
 /** foto_analiz isteğine eklenen not: güven ve olası sebepler ayrı alanlarda istenir. */
 const FOTO_ISTEK =
-  'Cevaba ek olarak "guven" (0-100, teşhisten ne kadar eminsin) ve "olasi_nedenler" (en olasıdan başlayarak en çok 3 kısa sebep) alanlarını doldur. Emin değilsen düşük güven ver.';
+  'Cevaba ek olarak "guven" (0-100 arası SAYI, teşhisten ne kadar eminsin), "olasi_nedenler" (en olasıdan başlayarak en çok 3 kısa sebep) ve "hastalik_kodu" alanlarını doldur. hastalik_kodu: girdideki "kodlar" listesinden fotoğraftaki soruna en çok uyan tek kod; hiçbiri uymuyorsa, fotoğraf net değilse ya da sorun hastalık/zararlı değilse (besin eksikliği, su, güneş yanığı gibi) "yok". Emin değilsen düşük güven ver.';
+
+/** Radar kataloğundan ürüne uyan kodlar (yapay zekâ yalnız bunlardan seçer; katalog dışı kod sayılmaz). */
+function kodListesi(urun: string | null | undefined): string[] {
+  return urunSorunlari(urun).map((s) => `${s.kod}: ${s.ad}`);
+}
 
 const robotYanit = z.object({
   cevap: z.string().trim().min(2).max(700),
@@ -118,7 +127,7 @@ export class HttpNuviaClient implements NuviaClient {
         ham = await nuviaCagir(
           this.ayar,
           'foto_analiz',
-          { ...metinli, istek: FOTO_ISTEK },
+          { ...metinli, istek: FOTO_ISTEK, kodlar: kodListesi(metinli.urun) },
           this.fetchFn,
           this.ms,
           {
@@ -143,8 +152,15 @@ export class HttpNuviaClient implements NuviaClient {
       );
       const olasilar = (p.data.olasi_nedenler ?? []).slice(0, 3);
       if (containsDose(govde) || olasilar.some(containsDose)) return null;
+      const kod = p.data.hastalik_kodu?.trim();
       return {
-        ...(gorsel ? { guven: guvenYuzde(p.data.guven), olasilar } : {}),
+        ...(gorsel
+          ? {
+              guven: radarGuven(p.data.guven),
+              olasilar,
+              hastalikKodu: kod && radarSorunu(kod) ? kod : null,
+            }
+          : {}),
         metin: `${govde}\n\n${UYARI}`.slice(0, 2500),
         kaynak:
           `Nuvia (yapay zekâ)${p.data.kaynaklar?.length ? `; dayanak: ${p.data.kaynaklar.join(', ')}` : ''}`.slice(

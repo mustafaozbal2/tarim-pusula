@@ -23,7 +23,8 @@ import { yerelSimdi } from './today';
 import { PLACES } from '../controllers.g2';
 import { haftalikOzet, ozetSatiri, sonUyariAnahtarlari } from '../haftalik';
 import type { Places } from '../places';
-import { haftaAnahtari } from '@tarim/agro-core';
+import { haftaAnahtari, radarBildirimi, radarDegerlendir } from '@tarim/agro-core';
+import { radarHedefleri, radarSayimlari } from '../radar';
 
 export interface ScanResult {
   checked: number;
@@ -73,6 +74,7 @@ export class NotifyService implements OnModuleInit, OnModuleDestroy {
         void this.scanFrost().catch(console.error);
         void this.scanHava().catch(console.error);
         void this.scanHaftalik().catch(console.error);
+        void this.scanRadar().catch(console.error);
       }, minutes * 60_000);
       this.timer.unref?.();
     }
@@ -410,5 +412,37 @@ export class NotifyService implements OnModuleInit, OnModuleDestroy {
       queued++;
     }
     return { checked: kisiler.length, queued };
+  }
+
+  /**
+   * Hastalık ve zararlı radarı (G37): eşiği geçen her ilçe + sorun için, o ildeki ve etkilenen ürünü yetiştiren
+   * çiftçilere haftada bir bildirim (anahtar `radar:<il>:<ilçe>:<kod>:<ISO hafta>`). Yerel 08:00-21:00 arası.
+   */
+  async scanRadar(): Promise<{ checked: number; queued: number }> {
+    const now = this.now();
+    const yerel = new Date(now.getTime() + TR_UTC_OFFSET_HOURS * 3_600_000);
+    const saat = yerel.getUTCHours();
+    if (saat < 8 || saat >= 21) return { checked: 0, queued: 0 };
+    const hafta = haftaAnahtari(yerel.toISOString().slice(0, 10));
+    const uyarilar = radarDegerlendir(await this.data.system((q) => radarSayimlari(q, now)));
+    let queued = 0;
+    for (const u of uyarilar) {
+      const anahtar = `radar:${u.il}:${u.ilce}:${u.kod}:${hafta}`.toLocaleLowerCase('tr');
+      const kisiler = await this.data.system((q) => radarHedefleri(q, u, anahtar));
+      const b = radarBildirimi(u);
+      for (const userId of kisiler) {
+        await this.queue.enqueue({
+          kind: 'info',
+          oncelik: u.seviye === 'yuksek' ? 'onemli' : 'bilgi',
+          userId,
+          title: b.baslik,
+          body: b.govde,
+          dedupeKey: anahtar,
+          data: { kind: 'radar' },
+        });
+        queued++;
+      }
+    }
+    return { checked: uyarilar.length, queued };
   }
 }

@@ -31,11 +31,11 @@ export async function registerForPush(api: Pick<Api, 'registerPush'>): Promise<b
 }
 
 /**
- * Bildirime dokununca ilgili ekran: uzman cevabı -> Sorularım, haftalık özet -> Haftalık özet. Uygulama kapalıyken gelen dokunuş da
+ * Bildirime dokununca ilgili ekran: uzman cevabı -> Sorularım, haftalık özet -> Haftalık özet, radar -> Bölgemdeki riskler. Uygulama kapalıyken gelen dokunuş da
  * (son yanıt) işlenir. Web'de yok. Dönen işlev dinleyiciyi kaldırır.
  */
 export function onPushTap(
-  go: (path: '/sorularim' | '/bildirimler' | '/haftalik-ozet') => void,
+  go: (path: '/sorularim' | '/bildirimler' | '/haftalik-ozet' | '/riskler') => void,
 ): () => void {
   if (Platform.OS === 'web') return () => undefined;
   let sub: { remove(): void } | null = null;
@@ -50,7 +50,9 @@ export function onPushTap(
             ? '/sorularim'
             : kind === 'haftalik'
               ? '/haftalik-ozet'
-              : '/bildirimler',
+              : kind === 'radar'
+                ? '/riskler'
+                : '/bildirimler',
         );
       };
       sub = N.addNotificationResponseReceivedListener((r) =>

@@ -21,3 +21,5 @@ export * from './yetki';
 export * from './twin';
 export * from './neEksem';
 export * from './haftalik';
+export * from './radar';
+export * from './maliyet';
