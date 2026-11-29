@@ -733,8 +733,25 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
 
   '/uretim-plani': [
     {
-      baslik: 'Üretim planı',
-      metin: 'Ürününün ekimden hasada yapılacak işleri sırasıyla burada görünür.',
+      baslik: 'Üretim planlaması',
+      metin:
+        'Türkiye’de hangi üründe açık, hangisinde fazla var ve 2025’te üretim nasıl değişti; hepsi resmî istatistikten.',
+    },
+    {
+      hedef: 'plan.bolge',
+      baslik: 'Bölgenin ürün deseni',
+      metin: 'İlçende devletin desteklediği ürünler (Havza Ürün Deseni kararı).',
+    },
+    {
+      hedef: 'plan.suzgec',
+      baslik: 'Süzgeç',
+      metin: 'Tüm ürünler, yalnız bölgende desteklenenler ya da ülkede açık olanlar.',
+    },
+    {
+      hedef: 'plan.urunler',
+      baslik: 'Ürün kartı',
+      metin:
+        'Etiket: açık büyüyor, açık var, dengede ya da fazla var. Altında üretim ve yeterlilik yazar.',
     },
     {
       hedef: 'plan.is',

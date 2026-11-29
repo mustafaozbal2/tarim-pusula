@@ -201,6 +201,34 @@ export interface MyQuestionDto {
   aiSource?: string | null;
 }
 
+/** Üretim planlaması (`GET /uretim-planlama`); sunucudaki `apps/api/src/planlama.ts` ile aynı biçim. */
+export interface PlanUrunuDto {
+  cropIds: string[];
+  ad: string;
+  urunTuik: string;
+  uretim2024: number;
+  uretim2025: number;
+  degisimPct: number;
+  yeterlilikPct: number | null;
+  yeterlilikDonem: string | null;
+  sinyal: 'acik-buyuyor' | 'acik' | 'dengede' | 'fazla' | 'bilinmiyor';
+  aciklama: string;
+  bolgemde: boolean | null;
+  not: string;
+}
+export interface UretimPlanlamaDto {
+  bolge: {
+    il: string;
+    ilce: string | null;
+    havzaUrunleri: { id: string; ad: string }[];
+    havzaKaynak: string | null;
+    havzaNot: string | null;
+  } | null;
+  urunler: PlanUrunuDto[];
+  kaynaklar: { ad: string; tarih: string; url: string; ne: string }[];
+  not: string | null;
+}
+
 /** Hastalık ve zararlı radarı (`GET /radar`); sunucudaki `apps/api/src/radar.ts` ile aynı biçim. */
 export interface RadarSatiriDto {
   il: string;
@@ -1040,6 +1068,7 @@ export function createApi(opts: ApiOptions) {
     announcements: (fieldId: string) =>
       request<{ announcements: AnnouncementDto[] }>('GET', `/fields/${q(fieldId)}/announcements`),
     haftalikOzet: () => request<HaftalikOzetDto>('GET', '/me/haftalik-ozet'),
+    uretimPlanlama: () => request<UretimPlanlamaDto>('GET', '/uretim-planlama'),
     radar: (kapsam: 'bolge' | 'turkiye') => request<RadarDto>('GET', `/radar?kapsam=${kapsam}`),
     maliyet: (p: { sezon?: string; field?: string }) =>
       request<MaliyetDefteriDto>(

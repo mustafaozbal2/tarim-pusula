@@ -23,3 +23,4 @@ export * from './neEksem';
 export * from './haftalik';
 export * from './radar';
 export * from './maliyet';
+export * from './planlama';

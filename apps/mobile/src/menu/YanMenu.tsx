@@ -150,7 +150,7 @@ export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] 
       { ad: 'Verim haritası', rota: '/verim-haritasi', ikon: 'harita' },
       { ad: 'Uydu görüntüsü (bitki gücü)', rota: '/ndvi', ikon: 'uydu' },
       { ad: 'Su tasarrufu raporu', rota: '/tasarruf', ikon: 'rapor' },
-      { ad: 'Üretim planı', rota: '/uretim-plani', ikon: 'plan' },
+      { ad: 'Üretim planlaması', rota: '/uretim-plani', ikon: 'plan', etiket: 'Yeni' },
       { ad: 'Toprak türleri', rota: '/toprak-turleri', ikon: 'toprak' },
       { ad: 'Hatırlatıcılar', rota: '/hatirlaticilar', ikon: 'zil' },
       { ad: 'Cihazlarım', rota: '/cihazlar', ikon: 'cihaz' },

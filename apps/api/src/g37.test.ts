@@ -300,3 +300,30 @@ describe('hastalık ve zararlı radarı', () => {
     expect(k.body.sorunlar.every((s: any) => s.gruplar.includes('zeytin'))).toBe(true);
   });
 });
+
+describe('üretim planlaması (G38)', () => {
+  it('resmî üretim değişimi + yeterlilik + ilçe havza deseni; açıklar önce', async () => {
+    expect((await call('GET', '/uretim-planlama')).status).toBe(401);
+    const r = await call('GET', '/uretim-planlama', ali.token);
+    expect(r.status).toBe(200);
+    expect(r.body.bolge).toMatchObject({ il: 'Manisa', ilce: 'Akhisar' });
+    expect(r.body.bolge.havzaUrunleri.map((u: any) => u.id)).toContain('bugday');
+    const urunler = r.body.urunler as any[];
+    // Üç buğday türü tek satır
+    const bugday = urunler.filter((u) => u.urunTuik === 'Buğday');
+    expect(bugday).toHaveLength(1);
+    expect(bugday[0]).toMatchObject({
+      uretim2024: 20800000,
+      uretim2025: 17950000,
+      degisimPct: -13.7,
+      yeterlilikPct: 104.3,
+      sinyal: 'dengede',
+      bolgemde: true,
+    });
+    // Ayçiçeği: yeterlilik %63,2 -> açık; ilk satırlar açık sinyalli
+    expect(urunler.find((u) => u.urunTuik === 'Ayçiçeği').sinyal).toMatch(/^acik/);
+    expect(urunler[0].sinyal).toMatch(/^acik/);
+    expect(urunler.at(-1).sinyal).toBe('fazla');
+    expect(r.body.kaynaklar[0].url).toMatch(/^https:\/\/istatistik\.tarimorman\.gov\.tr/);
+  });
+});

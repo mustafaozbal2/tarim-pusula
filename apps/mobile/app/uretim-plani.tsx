@@ -1,9 +1,9 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Card, colors, Durum, fontFamily, fontSize, homeColors } from '@tarim/ui';
-import type { CalendarDto } from '../src/api/client';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Button, Card, Chip, colors, Durum, fontFamily, fontSize, homeColors } from '@tarim/ui';
+import type { CalendarDto, PlanUrunuDto, UretimPlanlamaDto } from '../src/api/client';
 import { Bolum, IkonKart, KartIzgara, SayfaGorseli } from '../src/components/Gorsel';
 import { Icon } from '../src/components/Icon';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
@@ -17,27 +17,156 @@ import { api } from '../src/session';
 
 const t = tr.plan;
 
+type Suzgec = 'hepsi' | 'bolgem' | 'acik';
+
+const SINYAL: Record<PlanUrunuDto['sinyal'], { yazi: string; zemin: string; renk: string }> = {
+  'acik-buyuyor': { yazi: 'Açık büyüyor', zemin: colors.brickSoft, renk: colors.brick },
+  acik: { yazi: 'Ülkede açık var', zemin: colors.amberSoft, renk: colors.amberText },
+  dengede: { yazi: 'Dengede', zemin: colors.card, renk: colors.forest },
+  fazla: { yazi: 'Ülkede fazla var', zemin: colors.waterSoft, renk: colors.water },
+  bilinmiyor: { yazi: 'Yeterlilik verisi yok', zemin: colors.card, renk: colors.textMuted },
+};
+
+const ton = (n: number) =>
+  n >= 1_000_000
+    ? `${(n / 1_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} milyon ton`
+    : `${Math.round(n).toLocaleString('tr-TR')} ton`;
+
 /**
- * Üretim planı: seçili arazinin ürünü ve önümüzdeki işleri (yalnız onaylı takvim satırları), satış
- * için Pazar bağlantısı. Uygunluk/maliyet hesapları veri kaynağı bağlanınca eklenir; uydurulmaz.
+ * Üretim planlaması: Türkiye'de hangi üründe açık, hangisinde fazla var (TÜİK yeterlilik), 2025'te üretim nasıl
+ * değişti (Bakanlık/TÜİK nihai), ve bölgenizin resmî ürün deseni (havza). Alttan seçili arazinin sıradaki işleri.
+ * Uydu tahmini kullanılmaz; her sayı resmî kaynaklıdır. Tarla bazında karar için Ne Eksem?.
  */
 export default function PlanScreen() {
   const router = useRouter();
   const [res, setRes] = useState<{ name: string; cal: CalendarDto } | null | undefined | 'error'>(
     undefined,
   );
+  const [pl, setPl] = useState<UretimPlanlamaDto | null | 'error'>(null);
+  const [suzgec, setSuzgec] = useState<Suzgec>('hepsi');
   const load = useCallback(() => {
     setRes(undefined);
+    setPl(null);
     void withDeadline(loadCalendar(api, kv))
       .then((r) => setRes(r ? { name: r.field.name, cal: r.data } : null))
       .catch(() => setRes('error'));
+    void withDeadline(api.uretimPlanlama())
+      .then(setPl)
+      .catch(() => setPl('error'));
   }, []);
   useFocusEffect(load);
   const plan = res === 'error' ? null : res;
   const events = (plan?.cal.events ?? []).filter((e) => !e.needsBadge);
+  const p = pl === 'error' ? null : pl;
+  const urunler = (p?.urunler ?? []).filter((u) =>
+    suzgec === 'bolgem'
+      ? u.bolgemde === true
+      : suzgec === 'acik'
+        ? u.sinyal === 'acik' || u.sinyal === 'acik-buyuyor'
+        : true,
+  );
+
   return (
     <Screen title={t.title}>
       <SayfaGorseli image="kart_2.jpg" focusY={0.45} text={t.hero} />
+
+      <Text style={styles.baslik}>Türkiye'de ne eksik, ne fazla?</Text>
+      <Text style={styles.small}>
+        Ülkenin bu ürünü ne kadar kendisi karşıladığı (yeterlilik) ve 2025 üretiminin geçen yıla
+        göre değişimi. Hepsi resmî istatistiktir; tahmin ya da uydu verisi değildir.
+      </Text>
+      {pl === null ? <Iskelet /> : null}
+      {pl === 'error' ? <YuklemeHatasi onRetry={load} /> : null}
+      {p?.bolge ? (
+        <Card style={styles.kart} ref={hedefRef('plan.bolge')}>
+          <Text style={styles.ad}>
+            {p.bolge.ilce ? `${p.bolge.ilce}, ${p.bolge.il}` : p.bolge.il}: resmî ürün deseni
+          </Text>
+          {p.bolge.havzaUrunleri.length ? (
+            <Text style={styles.body}>{p.bolge.havzaUrunleri.map((u) => u.ad).join(', ')}</Text>
+          ) : (
+            <Text style={styles.small}>Bu ilçe için havza ürün deseni kaydı bulunamadı.</Text>
+          )}
+          {p.bolge.havzaKaynak ? (
+            <Text style={styles.small}>Kaynak: {p.bolge.havzaKaynak}</Text>
+          ) : null}
+        </Card>
+      ) : null}
+      {p?.not ? <Durum kind="bos" text={p.not} /> : null}
+      {p ? (
+        <>
+          <View style={styles.chipler} ref={hedefRef('plan.suzgec')}>
+            <Chip
+              label="Tüm ürünler"
+              selected={suzgec === 'hepsi'}
+              onPress={() => setSuzgec('hepsi')}
+            />
+            {p.bolge?.havzaUrunleri.length ? (
+              <Chip
+                label="Bölgemde desteklenenler"
+                selected={suzgec === 'bolgem'}
+                onPress={() => setSuzgec('bolgem')}
+              />
+            ) : null}
+            <Chip
+              label="Ülkede açık olanlar"
+              selected={suzgec === 'acik'}
+              onPress={() => setSuzgec('acik')}
+            />
+          </View>
+          <View style={styles.liste} ref={hedefRef('plan.urunler')}>
+            {urunler.length === 0 ? <Durum kind="bos" text="Bu süzgece uyan ürün yok." /> : null}
+            {urunler.map((u) => {
+              const s = SINYAL[u.sinyal];
+              return (
+                <Card key={u.urunTuik} style={styles.kart} testID={`plan-urun-${u.cropIds[0]}`}>
+                  <View style={styles.satir}>
+                    <Text style={[styles.ad, { flex: 1 }]}>{u.ad}</Text>
+                    <View style={[styles.etiket, { backgroundColor: s.zemin }]}>
+                      <Text style={[styles.etiketYazi, { color: s.renk }]}>{s.yazi}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.body}>
+                    2025: {ton(u.uretim2025)} (
+                    <Text style={{ color: u.degisimPct < 0 ? colors.brick : colors.forest }}>
+                      {u.degisimPct > 0 ? '+' : ''}
+                      {u.degisimPct.toLocaleString('tr-TR')}%
+                    </Text>
+                    )
+                    {u.yeterlilikPct !== null
+                      ? ` · yeterlilik %${u.yeterlilikPct.toLocaleString('tr-TR')}`
+                      : ''}
+                  </Text>
+                  <Text style={styles.small}>{u.aciklama}</Text>
+                  {u.bolgemde ? (
+                    <Text style={styles.bolgem}>Bölgenizin ürün deseninde var</Text>
+                  ) : null}
+                </Card>
+              );
+            })}
+          </View>
+          <Button
+            label="Tarlam için ne eksem? (ayrıntılı)"
+            onPress={() => router.push('/ne-eksem')}
+            variant="secondary"
+          />
+          <View style={{ gap: 4 }}>
+            {p.kaynaklar.map((k) => (
+              <Text
+                key={k.ad}
+                style={styles.kaynak}
+                onPress={
+                  k.url.startsWith('https://') ? () => void Linking.openURL(k.url) : undefined
+                }
+              >
+                {k.ne}: {k.ad}
+                {k.tarih ? `, ${k.tarih}` : ''}
+              </Text>
+            ))}
+          </View>
+        </>
+      ) : null}
+
       {res === undefined ? <Iskelet /> : null}
       {res === 'error' ? <YuklemeHatasi onRetry={load} /> : null}
       {res === null ? <Durum kind="bos" text={t.noField} /> : null}
@@ -85,6 +214,21 @@ export default function PlanScreen() {
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  kart: { gap: 6 },
+  liste: { gap: 8 },
+  chipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  satir: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  etiket: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  etiketYazi: { fontFamily: fontFamily.extrabold, fontSize: fontSize.small },
+  baslik: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: fontSize.body,
+    color: colors.forest,
+    marginTop: 4,
+  },
+  ad: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
+  bolgem: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
+  kaynak: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
   dot: {
     width: 40,
     height: 40,

@@ -478,3 +478,11 @@
 - Nuvia güveni "dusuk|orta|yuksek" yazısıyla gelebiliyordu; şema yalnız sayı kabul ettiği için fotoğraf cevabı düşebiliyordu. Artık ikisi de kabul edilir (radarGuven).
 - Maliyet defteri: tarla + sezon (takvim yılı) başına gider/gelir. Kilo maliyeti = toplam gider / satılan kg (yoksa beklenen verim). Hal karşılaştırmasında ±%3 başa baş bandı (hal toptan fiyattır). Sesle kayıt kurallı çözücüdür, kaydetmeden önce gösterilir. Sezon raporu telefonda PDF (expo-print).
 - KVKK: maliyet kayıtları dışa aktarımda; teşhis sayacı dışa aktarım dışı (gerekçe wallet.ts).
+
+## G38 — 29.11.2026: Üretim planlaması (resmî veriyle)
+
+- Kaynak: Tarım ve Orman Bakanlığı, Bitkisel Üretim İstatistikleri 2025 (Tablo-1, nihai, 30.12.2025; TÜİK verisi) → `data/uretim_tuik.csv` (ürün başına 2024 ve 2025 ton). TÜİK Denge Tabloları (yeterlilik) ve Havza Ürün Deseni mevcut dosyalardan.
+- Uydu tahmini alan/tür için KULLANILMAZ (araştırma: docs/arastirma/URETIM_PLANLAMA_VERI.md; ilçe toplamında R²≈0,60).
+- Sinyal: yeterlilik <%95 açık; üretim ≥%5 düştüyse "açık büyüyor"; %95-110 dengede; >%110 fazla; yeterlilik yoksa "bilinmiyor". Bilgi dilidir; "bunu ek" denmez, tarla kararı Ne Eksem?'de.
+- Birden çok uygulama ürünü aynı resmî kalemi paylaşırsa (ör. buğday türleri, elma+armut+kiraz grubu) tek satırda gösterilir ve not düşülür.
+- İlçe düzeyi üretim (TÜİK MEDAS) henüz bağlanmadı: data.tuik.gov.tr bu ağdan yanıt vermiyor, MEDAS etkileşimli; TÜİK SDMX başvurusu Mustafa ile yapılacak.

@@ -226,7 +226,7 @@ export const tr = {
     addDevice: 'Cihaz ekle',
   },
   plan: {
-    title: 'Üretim planı',
+    title: 'Üretim planlaması',
     loading: 'Plan alınıyor',
     noField: 'Önce bir arazi ekle.',
     noEvents: 'Önümüzdeki aylar için kayıtlı iş yok.',
