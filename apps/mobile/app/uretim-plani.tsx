@@ -129,8 +129,8 @@ export default function PlanScreen() {
                   <Text style={styles.body}>
                     2025: {ton(u.uretim2025)} (
                     <Text style={{ color: u.degisimPct < 0 ? colors.brick : colors.forest }}>
-                      {u.degisimPct > 0 ? '+' : ''}
-                      {u.degisimPct.toLocaleString('tr-TR')}%
+                      {u.degisimPct > 0 ? '+' : u.degisimPct < 0 ? '−' : ''}%
+                      {Math.abs(u.degisimPct).toLocaleString('tr-TR')}
                     </Text>
                     )
                     {u.yeterlilikPct !== null

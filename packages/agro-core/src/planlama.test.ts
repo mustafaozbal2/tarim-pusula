@@ -7,7 +7,7 @@ describe('planDegerlendir', () => {
     // Mercimek benzeri: yeterlilik %70, üretim %-41
     const r = planDegerlendir({ yeterlilikPct: 70, degisimPct: -41.3 });
     expect(r.sinyal).toBe('acik-buyuyor');
-    expect(r.aciklama).toContain("%70'ini");
+    expect(r.aciklama).toContain('%70 kadarını');
     expect(r.aciklama).toContain('%41,3 düştü');
     expect(r.puan).toBeCloseTo(30 + 41.3);
   });

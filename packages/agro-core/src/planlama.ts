@@ -58,7 +58,7 @@ export function planDegerlendir(g: PlanGirdisi): PlanDegerlendirme {
     const buyuyor = d !== null && d <= PLAN_ESIK.sertDusus;
     return {
       sinyal: buyuyor ? 'acik-buyuyor' : 'acik',
-      aciklama: `Türkiye bu ürünün yalnız ${yuzde(y)}'ini kendisi üretiyor; kalanı ithal ediliyor.${uretim}`,
+      aciklama: `Türkiye bu ürüne olan ihtiyacının yalnız ${yuzde(y)} kadarını kendisi üretiyor; kalanı ithal ediliyor.${uretim}`,
       puan: acikPay + (buyuyor ? -d! : 0),
     };
   }
