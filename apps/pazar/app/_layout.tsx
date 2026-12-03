@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GuncellemeSeridi } from '../src/GuncellemeSeridi';
 import { OturumSaglayici, useOturum } from '../src/oturum';
 import { Yukleniyor } from '../src/ui';
 
@@ -54,6 +55,7 @@ export default function Kok() {
       <OturumSaglayici>
         <Gezgin />
       </OturumSaglayici>
+      <GuncellemeSeridi />
     </SafeAreaProvider>
   );
 }

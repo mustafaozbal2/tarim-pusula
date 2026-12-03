@@ -19,7 +19,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#134F4A"
         }
-      ]
+      ],
+      "expo-updates"
     ],
     "android": {
       "package": "tr.tarimpusula.pazar",
@@ -32,7 +33,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_CONTACTS",
         "android.permission.READ_SMS"
-      ]
+      ],
+      "permissions": ["REQUEST_INSTALL_PACKAGES"]
     },
     "web": {
       "bundler": "metro",
@@ -50,6 +52,12 @@
       "eas": {
         "projectId": "11582262-6210-45e8-bc15-bb80015cb1a6"
       }
+    },
+    "runtimeVersion": "0.1.1",
+    "updates": {
+      "url": "https://u.expo.dev/11582262-6210-45e8-bc15-bb80015cb1a6",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
