@@ -89,6 +89,7 @@ import {
 import { NotifyService } from './weather/notify';
 import { HaftalikController } from './haftalik';
 import { MaliyetController } from './maliyet';
+import { PazarController } from './pazar/pazar.controller';
 import { RadarController } from './radar';
 import { PlanlamaController } from './planlama';
 import { FakeWeatherProvider, type WeatherProvider } from './weather/openmeteo';
@@ -195,6 +196,7 @@ export class AppModule {
         RadarController,
         PlanlamaController,
         MaliyetController,
+        PazarController,
         WalletController,
         IngestController,
         StaffController,
