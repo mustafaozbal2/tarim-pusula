@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { BEKLEMELER, hataMetni, yenidenDenenir } from './yeniden';
 
 /**
  * Pusula Pazar sunucu istemcisi. Sunucu Tarım Pusula API'sidir (aynı hesap, /pazar/* uçları).
@@ -51,34 +52,57 @@ export class ApiHata extends Error {
   }
 }
 
-async function istek<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let res: Response;
-  const gonderilen = token;
+const uyu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Tek deneme: ağ hatasında status 0. Gövde JSON değilse (ör. ağ geçidi HTML sayfası) yok sayılır. */
+async function dene(method: string, path: string, gonderilen: string | null, body?: unknown) {
+  const iptal = new AbortController();
+  const sure = setTimeout(() => iptal.abort(), 30_000);
   try {
-    res = await fetch(API_URL + path, {
+    const res = await fetch(API_URL + path, {
       method,
+      signal: iptal.signal,
       headers: {
         'content-type': 'application/json',
         ...(gonderilen ? { authorization: `Bearer ${gonderilen}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    const text = await res.text();
+    let data: unknown;
+    try {
+      data = text ? JSON.parse(text) : undefined;
+    } catch {
+      data = undefined;
+    }
+    return { status: res.status, ok: res.ok, data };
   } catch {
-    throw new ApiHata(0, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+    return { status: 0, ok: false, data: undefined };
+  } finally {
+    clearTimeout(sure);
   }
-  const text = await res.text();
-  const data = text ? (JSON.parse(text) as unknown) : undefined;
+}
+
+async function istek<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const gonderilen = token;
+  let r = await dene(method, path, gonderilen, body);
+  // Anlık kesinti ya da sunucu uyanırken: birkaç saniye bekleyip yeniden dene.
+  for (const ms of BEKLEMELER) {
+    if (!yenidenDenenir(r.status, method)) break;
+    await uyu(ms);
+    r = await dene(method, path, gonderilen, body);
+  }
   // Yalnız bu istekte giden oturum reddedildiyse düşür (yükleme sırasında jetonsuz giden istek, sonradan
   // yüklenen geçerli oturumu silmesin).
-  if (res.status === 401 && gonderilen && gonderilen === token) {
+  if (r.status === 401 && gonderilen && gonderilen === token) {
     await tokenYaz(null);
     oturumDustu?.();
   }
-  if (!res.ok) {
-    const m = (data as { message?: string | string[] } | undefined)?.message;
-    throw new ApiHata(res.status, Array.isArray(m) ? m.join('; ') : (m ?? 'Bir hata oluştu'));
+  if (!r.ok) {
+    const m = (r.data as { message?: string | string[] } | undefined)?.message;
+    throw new ApiHata(r.status, hataMetni(r.status, Array.isArray(m) ? m.join('; ') : (m ?? null)));
   }
-  return data as T;
+  return r.data as T;
 }
 
 // ---------------------------------------------------------------- tipler
@@ -203,6 +227,8 @@ export const api = {
     istek<{ token: string; userId: string }>('POST', '/auth/register', b),
   giris: (phone: string, password: string) =>
     istek<{ token: string; mfaRequired: boolean }>('POST', '/auth/login', { phone, password }),
+  sifreYenile: (b: { phone: string; code: string; password: string }) =>
+    istek<{ token: string; userId: string }>('POST', '/auth/password/reset', b),
   cikis: () => istek<void>('POST', '/auth/logout'),
   urunler: () =>
     istek<{ id: string; nameTr: string; commonRank: number | null }[]>('GET', '/crops'),

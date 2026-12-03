@@ -10,13 +10,14 @@ import { Alan, Dugme, Kart, Not, Sayfa, Secim, Yazi } from '../src/ui';
 /** Giriş: Tarım Pusula hesabıyla (telefon + şifre). Hesabı olmayan esnaf/bayi burada SMS ile kayıt olur. */
 export default function Giris() {
   const { girisYapildi } = useOturum();
-  const [kip, setKip] = useState<'giris' | 'kayit'>('giris');
+  const [kip, setKip] = useState<'giris' | 'kayit' | 'sifre'>('giris');
   const [tel, setTel] = useState('');
   const [sifre, setSifre] = useState('');
   const [ad, setAd] = useState('');
   const [kod, setKod] = useState('');
   const [kodGitti, setKodGitti] = useState(false);
   const [kvkk, setKvkk] = useState(false);
+  const [sifre2, setSifre2] = useState('');
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
 
@@ -49,6 +50,14 @@ export default function Giris() {
       await api.otpIste(telNo());
       setKodGitti(true);
     });
+  // Şifre yenileme: telefona gelen kodla; sunucu hesap kilidini de açar ve eski oturumları kapatır.
+  const yenile = () =>
+    calistir(async () => {
+      if (sifre.length < 8) throw new Error('Şifre en az 8 karakter olmalı');
+      if (sifre !== sifre2) throw new Error('İki şifre aynı değil');
+      const r = await api.sifreYenile({ phone: telNo(), code: kod.trim(), password: sifre });
+      await girisYapildi(r.token);
+    });
   const kayit = () =>
     calistir(async () => {
       if (sifre.length < 8) throw new Error('Şifre en az 8 karakter olmalı');
@@ -77,15 +86,23 @@ export default function Giris() {
             ['giris', 'Giriş yap'],
             ['kayit', 'Yeni hesap'],
           ]}
-          deger={kip}
+          deger={kip === 'sifre' ? 'giris' : kip}
           sec={(k) => {
             setKip(k);
             setHata(null);
+            setKodGitti(false);
+            setKod('');
           }}
         />
         <Kart>
           {kip === 'giris' ? (
             <Yazi soluk>Tarım Pusula hesabınız varsa aynı telefon ve şifreyle girin.</Yazi>
+          ) : kip === 'sifre' ? (
+            <Yazi soluk>
+              {kodGitti
+                ? 'Telefonunuza gelen kodu ve yeni şifrenizi yazın. Tarım Pusula şifreniz de değişir.'
+                : 'Telefon numaranızı yazın, şifre yenileme kodu SMS ile gelsin.'}
+            </Yazi>
           ) : null}
           <Alan
             etiket="Telefon"
@@ -95,9 +112,11 @@ export default function Giris() {
             keyboardType="phone-pad"
             autoComplete="tel"
           />
-          {kip === 'kayit' ? (
+          {kip !== 'giris' ? (
             <>
-              <Alan etiket="Adınız (isteğe bağlı)" value={ad} onChangeText={setAd} />
+              {kip === 'kayit' ? (
+                <Alan etiket="Adınız (isteğe bağlı)" value={ad} onChangeText={setAd} />
+              ) : null}
               {kodGitti ? (
                 <Alan
                   etiket="SMS kodu"
@@ -108,13 +127,24 @@ export default function Giris() {
               ) : null}
             </>
           ) : null}
-          <Alan
-            etiket={kip === 'kayit' ? 'Yeni şifre (en az 8 karakter)' : 'Şifre'}
-            value={sifre}
-            onChangeText={setSifre}
-            secureTextEntry
-            autoComplete="password"
-          />
+          {kip !== 'sifre' || kodGitti ? (
+            <Alan
+              etiket={kip === 'giris' ? 'Şifre' : 'Yeni şifre (en az 8 karakter)'}
+              value={sifre}
+              onChangeText={setSifre}
+              secureTextEntry
+              autoComplete={kip === 'giris' ? 'password' : 'new-password'}
+            />
+          ) : null}
+          {kip === 'sifre' && kodGitti ? (
+            <Alan
+              etiket="Yeni şifre (tekrar)"
+              value={sifre2}
+              onChangeText={setSifre2}
+              secureTextEntry
+              autoComplete="new-password"
+            />
+          ) : null}
           {kip === 'kayit' ? (
             <Secim
               secenekler={[['evet', 'Aydınlatma metnini okudum, onaylıyorum']] as const}
@@ -124,7 +154,22 @@ export default function Giris() {
           ) : null}
           {hata ? <Not>{hata}</Not> : null}
           {kip === 'giris' ? (
-            <Dugme etiket="Giriş yap" mesgul={mesgul} onPress={() => void giris()} />
+            <>
+              <Dugme etiket="Giriş yap" mesgul={mesgul} onPress={() => void giris()} />
+              <Dugme
+                etiket="Şifremi unuttum"
+                tur="yazi"
+                onPress={() => {
+                  setKip('sifre');
+                  setHata(null);
+                  setKodGitti(false);
+                  setKod('');
+                  setSifre('');
+                }}
+              />
+            </>
+          ) : kip === 'sifre' && kodGitti ? (
+            <Dugme etiket="Şifreyi yenile ve gir" mesgul={mesgul} onPress={() => void yenile()} />
           ) : kodGitti ? (
             <Dugme etiket="Hesabı oluştur" mesgul={mesgul} onPress={() => void kayit()} />
           ) : (
