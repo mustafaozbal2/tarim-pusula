@@ -219,3 +219,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 
 - Yapıldı: agro-core radar.ts + maliyet.ts ve testleri; API radar.ts, maliyet.ts, göç 0029, NotifyService.scanRadar, g37.test.ts (11 test); mobil /riskler (Bölgem/Türkiye), /maliyet-defteri (sesle kayıt, PDF), yan menü, bildirim yönlendirmesi, tanıtım turu. Nuvia (D:\jarvis) foto_analiz istemi güncellendi.
 - Yarım: telefonda elle denenmedi. Radar kullanıcı azken tetiklenmez (doğru davranış). expo-print APK'da yoksa PDF düğmesi hata mesajı verir.
+
+## 2026-12-03 — G39 Pusula Pazar (ayrı uygulama)
+
+- Yapıldı: arka uç `apps/api/src/pazar` (profil, esnaf talebi + bölge çiftçisine bildirim, mesaj/teklif/kabul/puan, ilan pazarı, MFA'lı yönetici onayı, KVKK dışa aktarımı), göç 0030, 15 test. Ön yüz `apps/pazar` (Expo; giriş/kayıt, profil, Talepler, İlanlar, Mesajlar, Profil). Tarayıcıda yerel demo sunucusuyla uçtan uca denendi; açılışta oturum silinme hatası düzeltildi.
+- Yarım: ilan fotoğrafı, pazar uygulamasından push jetonu, anlık mesaj (şimdilik 15 sn yoklama), şikâyet, yönetici panel ekranı, EAS derlemesi/telefon denemesi, kurye ve emanet ödeme. Ayrıntı KARARLAR G39.
