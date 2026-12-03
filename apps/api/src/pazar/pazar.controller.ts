@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import type { NotificationQueue } from '@tarim/workers';
 import { z } from 'zod';
-import { Me, parse, Roles } from '../auth/access';
+import { Me, parse, RequireMfa, Roles } from '../auth/access';
 import { trToday } from '../controllers.g4';
 import { DataService } from '../data.service';
 import type { Principal, Queryable } from '../db/db';
@@ -237,6 +237,7 @@ export class PazarController {
 
   @Get('yonetim/basvurular')
   @Roles('admin')
+  @RequireMfa()
   basvurular() {
     return this.sys((q) =>
       q.query(
@@ -249,6 +250,7 @@ export class PazarController {
 
   @Post('yonetim/:userId/durum')
   @Roles('admin')
+  @RequireMfa()
   @HttpCode(200)
   async durumDegistir(@Param('userId') userId: string, @Body() body: unknown) {
     const id = parse(uuid, userId);

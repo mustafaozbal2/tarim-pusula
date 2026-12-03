@@ -45,6 +45,7 @@ import type { SmsProvider } from './auth/sms';
 import { WHATSAPP } from './weather/tokens';
 import { DataService } from './data.service';
 import { buildExport } from './wallet';
+import { pazarDisaAktar } from './pazar/disa-aktar';
 import type { Principal, Queryable } from './db/db';
 
 @Controller('auth')
@@ -415,10 +416,11 @@ export class MeController {
     const out = await this.data.run(me, 'me.export', async (q) =>
       buildExport(q, me, await this.profile(q, me)),
     );
+    const pazar = await this.data.system((q) => pazarDisaAktar(q, me.userId));
     await this.data.run(me, 'me.export', (q) =>
       q.query('SELECT write_audit($1, $2, $3, $4)', ['me.export', 'users', me.userId, '{}']),
     );
-    return { exportedAt: new Date().toISOString(), ...out };
+    return { exportedAt: new Date().toISOString(), ...out, pazar };
   }
 
   /** Hesap silme: kullanıcıya ait tüm veri silinir. Denetim satırları kimliksiz (yalnız UUID) kalır. */

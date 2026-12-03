@@ -6,6 +6,7 @@ import type { NotificationJob, NotificationQueue } from '@tarim/workers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../app.module';
 import { FakeSmsProvider } from '../auth/sms';
+import { base32Decode, hotp, totpStep } from '../auth/totp';
 import { importCropCatalog } from '../crops';
 import { migrate, systemTx } from '../db/db';
 import { createTestDb } from '../db/testdb';
@@ -51,6 +52,7 @@ let uzak: Kisi; // Ankara domates: talebi görmez
 let bayi: Kisi;
 let yabanci: Kisi; // profilsiz
 let admin: Kisi;
+let adminMfasiz: Kisi;
 const bugun = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
 const gunSonra = (n: number) =>
   new Date(Date.parse(bugun()) + n * 86_400_000).toISOString().slice(0, 10);
@@ -83,7 +85,14 @@ beforeAll(async () => {
   yabanci = await login('+905321390005');
   const a = await login('+905321390006');
   await sql(`INSERT INTO user_roles(user_id, role) VALUES ($1, 'admin')`, [a.userId]);
-  admin = await login('+905321390006');
+  adminMfasiz = await login('+905321390006');
+  // Panel gibi: yönetici uçları TOTP ikinci adımı ister.
+  admin = await login('+905321390007');
+  await sql(`INSERT INTO user_roles(user_id, role) VALUES ($1, 'admin')`, [admin.userId]);
+  const e = await call('POST', '/panel/mfa/enroll', admin.token);
+  await call('POST', '/panel/mfa/verify', admin.token, {
+    code: hotp(base32Decode(e.body.secret), totpStep(new Date())),
+  });
   await tarla(ciftci, 'İzmir', 'Bergama', 'domates');
   await tarla(uzak, 'Ankara', 'Polatlı', 'domates');
   for (const [k, t] of [
@@ -177,6 +186,7 @@ describe('profil ve onay', () => {
     });
     expect(erken.status).toBe(403);
     expect((await call('GET', '/pazar/yonetim/basvurular', esnaf.token)).status).toBe(403);
+    expect((await call('GET', '/pazar/yonetim/basvurular', adminMfasiz.token)).status).toBe(403);
     const liste = await call('GET', '/pazar/yonetim/basvurular', admin.token);
     expect(liste.body.some((x: any) => x.userId === esnaf.userId)).toBe(true);
     const o = await call('POST', `/pazar/yonetim/${esnaf.userId}/durum`, admin.token, {
@@ -383,6 +393,16 @@ describe('İlan Pazarı', () => {
     expect((await call('GET', '/pazar/ilanlar', ciftci.token)).body.length).toBe(0);
     expect((await call('GET', `/pazar/ilanlar/${ilanId}`, ciftci.token)).status).toBe(404);
     expect((await call('GET', `/pazar/ilanlar/${ilanId}`, bayi.token)).status).toBe(200);
+  });
+
+  it('KVKK dışa aktarımı pazar verisini içerir, karşı tarafın kimliğini içermez', async () => {
+    const x = await call('GET', '/me/export', ciftci.token);
+    expect(x.status).toBe(200);
+    expect(x.body.pazar.profil).toMatchObject({ rol: 'ciftci' });
+    expect(x.body.pazar.sohbetler.length).toBe(2);
+    expect(x.body.pazar.gonderdigimMesajlar.length).toBeGreaterThan(0);
+    expect(x.body.pazar.aldigimPuanlar).toEqual([expect.objectContaining({ puan: 5 })]);
+    expect(JSON.stringify(x.body.pazar)).not.toContain(esnaf.userId);
   });
 
   it('askıya alınan hesap mesaj atamaz', async () => {

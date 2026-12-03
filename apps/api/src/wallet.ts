@@ -20,6 +20,13 @@ export const EXPORT_COVERAGE: Record<string, { key: string } | { excluded: strin
   ekim_niyetleri: { key: 'ekimNiyetleri' },
   maliyet_kayitlari: { key: 'maliyetKayitlari' },
   maliyet_verim: { key: 'maliyetVerim' },
+  // Pusula Pazar (G39): tablolar yalnız sistem bağlamında okunur; dışa aktarım pazarDisaAktar ile eklenir.
+  pazar_profiller: { key: 'pazar' },
+  pazar_talepler: { key: 'pazar' },
+  pazar_ilanlar: { key: 'pazar' },
+  pazar_sohbetler: { key: 'pazar' },
+  pazar_mesajlar: { key: 'pazar' },
+  pazar_puanlar: { key: 'pazar' },
   teshis_kayitlari: {
     excluded:
       'radar sayacı: yalnız hastalık kodu, il/ilçe ve tarih (fotoğraf ve soru saklanmaz); hesap silmede silinir',

@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Pusula Pazar",
+    "slug": "pusula-pazar",
+    "scheme": "pusulapazar",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router", "expo-secure-store"],
+    "android": {
+      "package": "tr.tarimpusula.pazar",
+      "versionCode": 1
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "experiments": { "typedRoutes": false }
+  }
+}

@@ -486,3 +486,15 @@
 - Sinyal: yeterlilik <%95 açık; üretim ≥%5 düştüyse "açık büyüyor"; %95-110 dengede; >%110 fazla; yeterlilik yoksa "bilinmiyor". Bilgi dilidir; "bunu ek" denmez, tarla kararı Ne Eksem?'de.
 - Birden çok uygulama ürünü aynı resmî kalemi paylaşırsa (ör. buğday türleri, elma+armut+kiraz grubu) tek satırda gösterilir ve not düşülür.
 - İlçe düzeyi üretim (TÜİK MEDAS) henüz bağlanmadı: data.tuik.gov.tr bu ağdan yanıt vermiyor, MEDAS etkileşimli; TÜİK SDMX başvurusu Mustafa ile yapılacak.
+
+## G39 — 03.12.2026: Pusula Pazar (ayrı uygulama, aynı hesap)
+
+Hocalar toplantısı (28.11) kararı: Yerel Ürün Köprüsü ve İlan Pazarı Tarım Pusula'nın içinde değil, ayrı uygulamada.
+
+- **Yer:** ön yüz `apps/pazar` (Expo, paket `tr.tarimpusula.pazar`), arka uç mevcut API'de `apps/api/src/pazar` (`/pazar/*`). Gerekçe: aynı hesap (telefon + şifre), çiftçinin tarlası/ürünü/ili Tarım Pusula verisinden gelir; ayrı sunucu ve kullanıcı tablosu gereksiz.
+- **Hesap türleri:** çiftçi (kendiliğinden onaylı), esnaf ve bayi (işletme adı + 10 haneli vergi no + yönetici onayı). Vergi no sağlama hanesi denetlenmez (yanlış algoritma gerçek işletmeyi reddeder); elle onay yeterli (öneri belgesindeki 1. aşama). Onay uçları panel gibi MFA ister.
+- **Eşleşme:** talep, aynı ildeki o ürünü yetiştiren ve bildirimi açık çiftçilere gider (en çok 200; aynı ilçe önce). Bölge akışı: benim ürünüm > aynı ilçe > en yeni. Komşu ilçe/il genişlemesi sonraki adım.
+- **İletişim:** uygulama içi mesaj; telefon numarası hiçbir uçta karşı tarafa verilmez (KVKK). Teklif: talepte TL/kg + kg, ilanda toplam TL. Yalnız karşı tarafın EN SON teklifi kabul edilir. Anlaşılan miktar talebi karşılarsa talep "anlaşıldı" olur. Puan yalnız anlaşmadan sonra.
+- **Ödeme ve kurye:** bu evrede yok; uygulama ödemeye aracılık etmez (metinde yazıyor). Emanet ödeme ve kurye (Getir benzeri) şirket kuruluşu ve ödeme kuruluşu anlaşması gerektirir.
+- **Erişim:** pazar tablolarına `tp_app` erişemez; yetki uçta açıkça süzülür (teshis_kayitlari deseni), testle korunur.
+- **Yarım:** ilan fotoğrafı, telefon bildirimi kaydı (pazar uygulaması push jetonu yollamıyor; sunucu kuyruğa yazıyor, Tarım Pusula uygulaması kurulu çiftçiye o uygulamadan gider), anlık mesaj yerine 15 sn yoklama, şikâyet düğmesi, yönetici paneli ekranı (uç hazır), EAS derlemesi.

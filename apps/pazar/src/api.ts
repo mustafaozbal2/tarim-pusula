@@ -1,0 +1,258 @@
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+/**
+ * Pusula Pazar sunucu istemcisi. Sunucu Tarım Pusula API'sidir (aynı hesap, /pazar/* uçları).
+ * Adres: EXPO_PUBLIC_API_URL, yoksa canlı Tarım Pusula sunucusu.
+ */
+export const API_URL = (
+  process.env['EXPO_PUBLIC_API_URL'] || 'https://tarim-pusula-api.onrender.com'
+).replace(/\/+$/, '');
+
+const TOKEN_KEY = 'pazar.token';
+
+// Web'de güvenli depo yok: tarayıcı deposu kullanılır.
+const depo = {
+  get: (): Promise<string | null> =>
+    Platform.OS === 'web'
+      ? Promise.resolve(globalThis.localStorage?.getItem(TOKEN_KEY) ?? null)
+      : SecureStore.getItemAsync(TOKEN_KEY),
+  set: (v: string | null): Promise<void> => {
+    if (Platform.OS === 'web') {
+      if (v) globalThis.localStorage?.setItem(TOKEN_KEY, v);
+      else globalThis.localStorage?.removeItem(TOKEN_KEY);
+      return Promise.resolve();
+    }
+    return v ? SecureStore.setItemAsync(TOKEN_KEY, v) : SecureStore.deleteItemAsync(TOKEN_KEY);
+  },
+};
+
+let token: string | null = null;
+let oturumDustu: (() => void) | null = null;
+
+export async function tokenYukle(): Promise<string | null> {
+  token = await depo.get();
+  return token;
+}
+export async function tokenYaz(t: string | null): Promise<void> {
+  token = t;
+  await depo.set(t);
+}
+export function oturumDusunce(fn: () => void) {
+  oturumDustu = fn;
+}
+
+export class ApiHata extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function istek<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  const gonderilen = token;
+  try {
+    res = await fetch(API_URL + path, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(gonderilen ? { authorization: `Bearer ${gonderilen}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiHata(0, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+  }
+  const text = await res.text();
+  const data = text ? (JSON.parse(text) as unknown) : undefined;
+  // Yalnız bu istekte giden oturum reddedildiyse düşür (yükleme sırasında jetonsuz giden istek, sonradan
+  // yüklenen geçerli oturumu silmesin).
+  if (res.status === 401 && gonderilen && gonderilen === token) {
+    await tokenYaz(null);
+    oturumDustu?.();
+  }
+  if (!res.ok) {
+    const m = (data as { message?: string | string[] } | undefined)?.message;
+    throw new ApiHata(res.status, Array.isArray(m) ? m.join('; ') : (m ?? 'Bir hata oluştu'));
+  }
+  return data as T;
+}
+
+// ---------------------------------------------------------------- tipler
+
+export type Rol = 'ciftci' | 'esnaf' | 'bayi';
+export interface Puan {
+  ortalama: number | null;
+  sayi: number;
+}
+export interface Profil {
+  rol: Rol;
+  isletmeAdi: string | null;
+  vergiNo: string | null;
+  province: string;
+  district: string | null;
+  durum: 'onay-bekliyor' | 'onayli' | 'askida';
+}
+export interface ProfilYanit {
+  profil: Profil | null;
+  oneri: { rol: Rol; province: string | null; district: string | null } | null;
+  urunlerim: { id: string; ad: string }[];
+  puan: Puan;
+}
+export interface Talep {
+  id: string;
+  cropId: string;
+  urun: string;
+  miktarKg: number;
+  sonTarih: string;
+  fiyatTlKg: number | null;
+  aciklama: string | null;
+  province: string;
+  district: string | null;
+  createdAt: string;
+}
+export interface BolgeTalep extends Talep {
+  esnafAdi: string;
+  esnafPuan: Puan;
+  sohbetId: string | null;
+  benimUrunum: boolean;
+  ayniIlce: boolean;
+}
+export interface BenimTalep extends Talep {
+  durum: 'acik' | 'anlasildi' | 'kapandi';
+  teklifSayisi: number;
+}
+export const KATEGORILER = [
+  ['traktor', 'Traktör'],
+  ['ekipman', 'Ekipman'],
+  ['sulama', 'Sulama'],
+  ['yedek-parca', 'Yedek parça'],
+  ['tohum-fide', 'Tohum, fide'],
+  ['diger', 'Diğer'],
+] as const;
+export type Kategori = (typeof KATEGORILER)[number][0];
+export const kategoriAdi = (k: string) => KATEGORILER.find(([id]) => id === k)?.[1] ?? k;
+
+export interface Ilan {
+  id: string;
+  kategori: Kategori;
+  baslik: string;
+  fiyatTl: number;
+  durumUrun: 'sifir' | 'ikinci-el';
+  province: string;
+  district: string | null;
+  createdAt: string;
+  sahipAdi: string;
+  sahipRol: Rol | null;
+  sahipPuan: Puan;
+  benim: boolean;
+}
+export interface IlanAyrinti extends Ilan {
+  aciklama: string;
+  aktif: boolean;
+  sohbetId: string | null;
+}
+export interface SohbetOzet {
+  id: string;
+  talepId: string | null;
+  ilanId: string | null;
+  benimRolum: 'alici' | 'satici';
+  karsiAd: string;
+  konu: string;
+  sonMesaj: string | null;
+  okunmamis: number;
+  anlasildi: boolean;
+  sonMesajAt: string;
+}
+export interface Mesaj {
+  id: number;
+  metin: string;
+  teklifFiyat: number | null;
+  teklifMiktar: number | null;
+  createdAt: string;
+  benim: boolean;
+}
+export interface Sohbet {
+  id: string;
+  benimRolum: 'alici' | 'satici';
+  karsi: { ad: string; rol: Rol | null; puan: Puan };
+  konu:
+    | {
+        tur: 'talep';
+        id: string;
+        baslik: string;
+        miktarKg: number;
+        fiyatTlKg: number | null;
+        sonTarih: string;
+        durum: string;
+      }
+    | { tur: 'ilan'; id: string; baslik: string; fiyatTl: number; aktif: boolean };
+  anlasma: { fiyat: number; miktar: number | null; tarih: string } | null;
+  benimPuanim: number | null;
+  mesajlar: Mesaj[];
+}
+
+const q = encodeURIComponent;
+
+export const api = {
+  otpIste: (phone: string) => istek<{ ok: boolean }>('POST', '/auth/otp/request', { phone }),
+  kayit: (b: { phone: string; code: string; password: string; name?: string; kvkk: true }) =>
+    istek<{ token: string; userId: string }>('POST', '/auth/register', b),
+  giris: (phone: string, password: string) =>
+    istek<{ token: string; mfaRequired: boolean }>('POST', '/auth/login', { phone, password }),
+  cikis: () => istek<void>('POST', '/auth/logout'),
+  urunler: () =>
+    istek<{ id: string; nameTr: string; commonRank: number | null }[]>('GET', '/crops'),
+
+  profil: () => istek<ProfilYanit>('GET', '/pazar/profil'),
+  profilKaydet: (b: {
+    rol: Rol;
+    isletmeAdi?: string | null;
+    vergiNo?: string | null;
+    province: string;
+    district?: string | null;
+    kvkk: true;
+  }) => istek<Profil>('PUT', '/pazar/profil', b),
+
+  talepler: () => istek<{ benim: BenimTalep[]; bolge: BolgeTalep[] }>('GET', '/pazar/talepler'),
+  talepAc: (b: {
+    cropId: string;
+    miktarKg: number;
+    sonTarih: string;
+    fiyatTlKg?: number | null;
+    aciklama?: string | null;
+  }) => istek<{ id: string; bildirilen: number }>('POST', '/pazar/talepler', b),
+  talepKapat: (id: string) => istek('POST', `/pazar/talepler/${q(id)}/kapat`),
+  talepIlgi: (id: string, metin?: string) =>
+    istek<{ sohbetId: string }>('POST', `/pazar/talepler/${q(id)}/ilgi`, metin ? { metin } : {}),
+
+  ilanlar: (f: { kategori?: string; il?: string; q?: string; durumUrun?: string }) => {
+    const s = Object.entries(f)
+      .filter(([, v]) => !!v)
+      .map(([k, v]) => `${k}=${q(v as string)}`)
+      .join('&');
+    return istek<Ilan[]>('GET', `/pazar/ilanlar${s ? '?' + s : ''}`);
+  },
+  ilan: (id: string) => istek<IlanAyrinti>('GET', `/pazar/ilanlar/${q(id)}`),
+  ilanVer: (b: {
+    kategori: Kategori;
+    baslik: string;
+    aciklama: string;
+    fiyatTl: number;
+    durumUrun: 'sifir' | 'ikinci-el';
+  }) => istek<{ id: string }>('POST', '/pazar/ilanlar', b),
+  ilanKaldir: (id: string) => istek('POST', `/pazar/ilanlar/${q(id)}/kaldir`),
+  ilanIlgi: (id: string, metin?: string) =>
+    istek<{ sohbetId: string }>('POST', `/pazar/ilanlar/${q(id)}/ilgi`, metin ? { metin } : {}),
+
+  sohbetler: () => istek<SohbetOzet[]>('GET', '/pazar/sohbetler'),
+  sohbet: (id: string) => istek<Sohbet>('GET', `/pazar/sohbetler/${q(id)}`),
+  mesaj: (id: string, b: { metin: string; teklifFiyat?: number; teklifMiktar?: number }) =>
+    istek<{ id: number }>('POST', `/pazar/sohbetler/${q(id)}/mesaj`, b),
+  kabul: (id: string, mesajId: number) =>
+    istek('POST', `/pazar/sohbetler/${q(id)}/kabul`, { mesajId }),
+  puan: (id: string, puan: number) => istek('POST', `/pazar/sohbetler/${q(id)}/puan`, { puan }),
+};
