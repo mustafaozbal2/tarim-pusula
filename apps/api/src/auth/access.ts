@@ -56,7 +56,11 @@ export class AccessGuard implements CanActivate {
     if (required && !required.some((r) => principal.roles.includes(r))) {
       throw new ForbiddenException('Bu işlem için yetkiniz yok');
     }
-    if (this.reflector.getAllAndOverride<boolean>(MFA, targets) && !principal.mfa) {
+    // Yönetici uçları her zaman ikinci adım ister (uç başına unutulmasın diye varsayılan).
+    const mfa =
+      this.reflector.getAllAndOverride<boolean>(MFA, targets) ||
+      (!!required?.length && required.every((r) => r === 'admin'));
+    if (mfa && !principal.mfa) {
       throw new ForbiddenException('İkinci adım doğrulaması gerekiyor');
     }
     return true;

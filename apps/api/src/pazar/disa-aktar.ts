@@ -46,6 +46,11 @@ export async function pazarDisaAktar(q: Queryable, userId: string) {
        FROM pazar_puanlar WHERE veren_id = $1 ORDER BY created_at`,
       [userId],
     ),
+    verdigimSikayetler: await q.query(
+      `SELECT hedef_tur AS "hedefTur", hedef_id AS "hedefId", neden, aciklama, durum, created_at AS "createdAt"
+       FROM pazar_sikayetler WHERE sikayet_eden = $1 ORDER BY created_at`,
+      [userId],
+    ),
     aldigimPuanlar: await q.query(
       `SELECT puan, yorum, created_at AS "createdAt" FROM pazar_puanlar WHERE alan_id = $1 ORDER BY created_at`,
       [userId],

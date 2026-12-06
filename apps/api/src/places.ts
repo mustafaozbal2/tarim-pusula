@@ -72,6 +72,54 @@ export class Places {
     );
   }
 
+  private merkezler?: Map<string, { province: string; district: string; lat: number; lon: number }>;
+
+  /** İlçe merkezi: ilçedeki yerleşimlerin enlem/boylam ortalaması (anahtar: "il|ilçe", foldTr). */
+  private ilceMerkezleri() {
+    if (this.merkezler) return this.merkezler;
+    const top = new Map<
+      string,
+      { province: string; district: string; lat: number; lon: number; n: number }
+    >();
+    for (const r of this.rows) {
+      if (!Number.isFinite(r.lat) || !Number.isFinite(r.lon)) continue;
+      const k = `${foldTr(r.province)}|${foldTr(r.district)}`;
+      const t = top.get(k) ?? { province: r.province, district: r.district, lat: 0, lon: 0, n: 0 };
+      t.lat += r.lat;
+      t.lon += r.lon;
+      t.n++;
+      top.set(k, t);
+    }
+    this.merkezler = new Map(
+      [...top].map(([k, t]) => [
+        k,
+        { province: t.province, district: t.district, lat: t.lat / t.n, lon: t.lon / t.n },
+      ]),
+    );
+    return this.merkezler;
+  }
+
+  /**
+   * Komşu ilçeler: merkezi verilen ilçenin merkezine `km` içinde olan öteki ilçeler (il sınırını aşabilir).
+   * Gerçek sınır komşuluğu değil, merkezler arası uzaklıktır; yakın sıradan döner.
+   */
+  komsuIlceler(
+    province: string,
+    district: string,
+    km = 60,
+  ): { province: string; district: string; km: number }[] {
+    const m = this.ilceMerkezleri();
+    const ben = m.get(`${foldTr(province)}|${foldTr(district)}`);
+    if (!ben) return [];
+    const out: { province: string; district: string; km: number }[] = [];
+    for (const [k, c] of m) {
+      if (k === `${foldTr(province)}|${foldTr(district)}`) continue;
+      const d = haversineKm(ben.lat, ben.lon, c.lat, c.lon);
+      if (d <= km) out.push({ province: c.province, district: c.district, km: Math.round(d) });
+    }
+    return out.sort((a, b) => a.km - b.km);
+  }
+
   /**
    * Noktaya en yakın yerleşim (il/ilçe/köy tahmini). `maxKm` içinde yerleşim yoksa undefined.
    * Sınıra yakın noktalarda komşu ili verebilir; çağıran bunu "tahmin" saymalıdır.

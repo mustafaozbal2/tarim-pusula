@@ -10,7 +10,9 @@ type Response = {
 };
 type NextFunction = () => void;
 
-const YZ = /^\/(pusula\/ask|nuvia\/sohbet|nuvia\/bildir|.*\/foto|.*\/analiz)/;
+// Express yolları büyük/küçük harfe duyarsız eşler (/Pusula/Ask aynı uca gider): sınır da öyle saymalı.
+// Yalnız ".../foto" ve ".../analiz" ile BİTEN yollar pahalıdır (ilan fotoğrafı okuma /fotolar/ sayılmaz).
+const YZ = /^\/(pusula\/ask|nuvia\/sohbet|nuvia\/bildir|.*\/foto\/?$|.*\/analiz\/?$)/i;
 
 export function hizSiniri(o: { genel: number; yz: number; simdi?: () => number }) {
   const sayac = new Map<string, { t: number; n: number }>();

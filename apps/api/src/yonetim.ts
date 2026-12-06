@@ -83,12 +83,14 @@ export class YonetimController {
     @Body() b: { kullanici?: unknown; sifre?: unknown },
     @Req() req: { ip?: string; headers: Record<string, string | string[] | undefined> },
   ) {
-    const ip = String(req.headers['x-forwarded-for'] ?? req.ip ?? '?')
-      .split(',')[0]!
-      .trim();
+    // IP, Express'in güvendiği vekil sayısına göre (trust proxy) çözülür; istemcinin yazdığı
+    // X-Forwarded-For'un ilk değerine güvenilmez (her denemede değiştirilip sınır atlatılabiliyordu).
+    const ip = req.ip ?? '?';
     const simdi = Date.now();
     const son = (basarisiz.get(ip) ?? []).filter((t) => simdi - t < 15 * 60_000);
-    if (son.length >= 8)
+    // IP'den bağımsız genel sınır: çok IP'li kaba kuvvete karşı 15 dakikada en çok 40 başarısız deneme.
+    const tum = (basarisiz.get('*') ?? []).filter((t) => simdi - t < 15 * 60_000);
+    if (son.length >= 8 || tum.length >= 40)
       throw new BadRequestException('Çok fazla deneme. 15 dakika sonra tekrar deneyin.');
     const u = process.env['ADMIN_USER'] || 'admin';
     // Üretimde varsayılan şifre kabul edilmez: ADMIN_PASSWORD tanımlı değilse giriş kapalıdır.
@@ -103,6 +105,7 @@ export class YonetimController {
       esit(b.sifre, p);
     if (!ok) {
       basarisiz.set(ip, [...son, simdi]);
+      basarisiz.set('*', [...tum, simdi]);
       throw new UnauthorizedException('Kullanıcı adı ya da şifre hatalı');
     }
     basarisiz.delete(ip);

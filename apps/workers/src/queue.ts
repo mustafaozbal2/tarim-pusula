@@ -27,7 +27,8 @@ export interface ProcessorDeps {
   push: PushClient;
   queue: Pick<NotificationQueue, 'enqueue'>;
   now: () => Date;
-  tokensOf(userId: string): Promise<string[]>;
+  /** Kullanıcının bildirim jetonları; iş (job) verilirse hangi uygulamaya gideceği ondan seçilir. */
+  tokensOf(userId: string, job?: NotificationJob): Promise<string[]>;
   /** Olayı bu kullanıcı için ilk kez mi işliyoruz? Evetse true (kayıt atılır), daha önce gönderildiyse false. */
   claim(job: NotificationJob): Promise<boolean>;
   /** Gönderilemeyen kaydı serbest bırakır ki yeniden denenebilsin. */
@@ -51,7 +52,7 @@ export async function processNotification(
     await deps.queue.enqueue(job, { delayMs: d.until.getTime() - now.getTime() });
     return 'deferred';
   }
-  const tokens = await deps.tokensOf(job.userId);
+  const tokens = await deps.tokensOf(job.userId, job);
   if (tokens.length === 0) return 'no-device';
   if (!(await deps.claim(job))) return 'duplicate';
 

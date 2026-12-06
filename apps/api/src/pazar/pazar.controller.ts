@@ -11,15 +11,28 @@ import {
   Post,
   Put,
   Query,
+  Delete,
+  HttpException,
+  HttpStatus,
+  StreamableFile,
 } from '@nestjs/common';
+import { EventEmitter } from 'node:events';
 import type { NotificationQueue } from '@tarim/workers';
 import { z } from 'zod';
 import { Me, parse, RequireMfa, Roles } from '../auth/access';
 import { trToday } from '../controllers.g4';
 import { DataService } from '../data.service';
 import type { Principal, Queryable } from '../db/db';
+import { PLACES } from '../controllers.g2';
+import type { Places } from '../places';
 import { CLOCK, NOTIFY_QUEUE } from '../weather/tokens';
-import { siralaTalepler, teklifKabulEdilebilir, type TalepSatiri } from './kurallar';
+import {
+  fotoCoz,
+  siralaTalepler,
+  TELEFON_GIBI,
+  teklifKabulEdilebilir,
+  type TalepSatiri,
+} from './kurallar';
 
 /**
  * Pusula Pazar (G39). Ayrı uygulama, Tarım Pusula hesabıyla girilir. Bütün pazar tabloları yalnız sistem
@@ -35,7 +48,13 @@ const il = z.string().trim().min(2).max(40);
 const profilSema = z
   .object({
     rol: z.enum(['ciftci', 'esnaf', 'bayi']),
-    isletmeAdi: z.string().trim().min(2).max(80).nullish(),
+    isletmeAdi: z
+      .string()
+      .trim()
+      .min(2)
+      .max(80)
+      .refine((s) => !TELEFON_GIBI.test(s), 'İşletme adına telefon numarası yazmayın')
+      .nullish(),
     vergiNo: z
       .string()
       .regex(/^\d{10}$/, 'Vergi numarası 10 haneli olmalı')
@@ -99,6 +118,23 @@ const puanSema = z.object({
   yorum: z.string().trim().max(300).nullish(),
 });
 const durumSema = z.object({ durum: z.enum(['onayli', 'askida', 'onay-bekliyor']) });
+const fotoSema = z.object({
+  mime: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  veri: z.string().min(100).max(820_000),
+});
+const siraSema = z.coerce.number().int().min(0).max(2);
+const sikayetSema = z.object({
+  hedefTur: z.enum(['ilan', 'talep', 'sohbet']),
+  hedefId: uuid,
+  neden: z.enum(['dolandiricilik', 'uygunsuz', 'yaniltici', 'taciz', 'diger']),
+  aciklama: z.string().trim().max(500).nullish(),
+});
+const bekleSema = z.object({ son: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER) });
+
+/** Uzun yoklama: yeni mesaj gelince bekleyen istek hemen döner (tek sunucu örneği; çok örnekte süre dolunca döner). */
+export const BEKLEME_MS = 25_000;
+const mesajOlayi = new EventEmitter();
+mesajOlayi.setMaxListeners(0);
 
 export interface PazarProfil {
   rol: 'ciftci' | 'esnaf' | 'bayi';
@@ -114,7 +150,10 @@ interface Puan {
   sayi: number;
 }
 
-const GORUNEN_AD = `coalesce(p.isletme_adi, u.display_name, 'Çiftçi')`;
+/** Görünen ad: telefon numarasına benzeyen ad (kayıtta serbest metin) karşı tarafa hiç gösterilmez. */
+const adSql = (p: string, u: string) =>
+  `coalesce(${p}.isletme_adi, CASE WHEN ${u}.display_name ~ '[0-9]{3}' THEN NULL ELSE ${u}.display_name END, 'Çiftçi')`;
+const GORUNEN_AD = adSql('p', 'u');
 
 async function profilOku(q: Queryable, userId: string): Promise<PazarProfil | null> {
   const [p] = await q.query<PazarProfil>(
@@ -142,7 +181,24 @@ export class PazarController {
     @Inject(DataService) private readonly data: DataService,
     @Inject(CLOCK) private readonly now: () => Date,
     @Inject(NOTIFY_QUEUE) private readonly queue: NotificationQueue,
+    @Inject(PLACES) private readonly places: Places,
   ) {}
+
+  /** Verilen (il, ilçe) çiftlerinin komşu ilçeleri (60 km), çiftlerin kendisi hariç. */
+  private komsular(ciftler: { il: string; ilce: string | null }[]) {
+    const anahtar = (a: string, b: string) =>
+      `${a.toLocaleLowerCase('tr')}|${b.toLocaleLowerCase('tr')}`;
+    const kendi = new Set(ciftler.filter((c) => c.ilce).map((c) => anahtar(c.il, c.ilce!)));
+    const out = new Map<string, { il: string; ilce: string }>();
+    for (const c of ciftler) {
+      if (!c.ilce) continue;
+      for (const k of this.places.komsuIlceler(c.il, c.ilce)) {
+        const a = anahtar(k.province, k.district);
+        if (!kendi.has(a)) out.set(a, { il: k.province, ilce: k.district });
+      }
+    }
+    return [...out.values()];
+  }
 
   private sys<T>(fn: (q: Queryable) => Promise<T>) {
     return this.data.system(fn);
@@ -160,6 +216,12 @@ export class PazarController {
     if (roller && !roller.includes(p.rol))
       throw new ForbiddenException('Bu işlem hesap türünüz için açık değil');
     return p;
+  }
+
+  /** Kişi başına kötüye kullanım sınırı (veritabanından sayılır; sunucu örneğinden bağımsız). */
+  private async sinir(q: Queryable, sql: string, userId: string, azami: number, mesaj: string) {
+    const [{ n }] = (await q.query<{ n: number }>(sql, [userId])) as [{ n: number }];
+    if (n >= azami) throw new HttpException(mesaj, HttpStatus.TOO_MANY_REQUESTS);
   }
 
   private bildir(userId: string, title: string, body: string, dedupeKey: string, data: object) {
@@ -206,6 +268,17 @@ export class PazarController {
     return this.sys(async (q) => {
       const eski = await profilOku(q, me.userId);
       if (eski?.durum === 'askida') throw new ForbiddenException('Hesabınız pazarda askıya alındı');
+      // Aynı vergi numarasıyla ikinci işletme hesabı açılmaz (onay bu bilgiye dayanır).
+      if (b.rol !== 'ciftci' && b.vergiNo) {
+        const [baska] = await q.query(
+          `SELECT 1 FROM pazar_profiller WHERE vergi_no = $1 AND user_id <> $2`,
+          [b.vergiNo, me.userId],
+        );
+        if (baska)
+          throw new BadRequestException(
+            'Bu vergi numarası başka bir hesapta kayıtlı. Sorun varsa bize yazın.',
+          );
+      }
       // Çiftçi kendiliğinden onaylı. Esnaf/bayi: tür, vergi no ya da işletme adı değişirse yeniden onay.
       const ayni =
         eski &&
@@ -281,6 +354,13 @@ export class PazarController {
       throw new BadRequestException('Son tarih bugünden en fazla 60 gün sonrası olabilir');
     const { talep, hedefler, urun } = await this.sys(async (q) => {
       const p = await this.onayliProfil(q, me, ['esnaf']);
+      await this.sinir(
+        q,
+        `SELECT count(*)::int AS n FROM pazar_talepler WHERE esnaf_id = $1 AND created_at > now() - interval '1 day'`,
+        me.userId,
+        10,
+        'Günde en çok 10 talep açabilirsiniz',
+      );
       const [c] = await q.query<{ ad: string }>('SELECT name_tr AS ad FROM crops WHERE id = $1', [
         b.cropId,
       ]);
@@ -299,15 +379,28 @@ export class PazarController {
           p.district,
         ],
       );
-      // Eşleşme: aynı ilde o ürünü yetiştiren, bildirimi açık çiftçiler; aynı ilçe önce (en çok 200).
+      // Eşleşme: aynı ilde ya da komşu ilçelerde (60 km) o ürünü yetiştiren, bildirimi açık çiftçiler;
+      // aynı ilçe önce, sonra aynı il, sonra komşu ilçe (en çok 200).
+      const k = this.komsular([{ il: p.province, ilce: p.district }]);
       const h = await q.query<{ u: string }>(
         `SELECT f.owner_id AS u FROM fields f
-         WHERE lower(f.province) = lower($1) AND f.crop_id = $2 AND f.owner_id <> $3
+         WHERE f.crop_id = $2 AND f.owner_id <> $3
+           AND (lower(f.province) = lower($1)
+             OR (lower(f.province), lower(coalesce(f.district, ''))) IN
+                (SELECT lower(a), lower(b) FROM unnest($5::text[], $6::text[]) AS x(a, b)))
            AND EXISTS (SELECT 1 FROM push_tokens t WHERE t.user_id = f.owner_id)
          GROUP BY f.owner_id
-         ORDER BY bool_or(lower(coalesce(f.district, '')) = lower(coalesce($4, ''))) DESC
+         ORDER BY bool_or(lower(f.province) = lower($1) AND lower(coalesce(f.district, '')) = lower(coalesce($4, ''))) DESC,
+                  bool_or(lower(f.province) = lower($1)) DESC
          LIMIT 200`,
-        [p.province, b.cropId, me.userId, p.district ?? ''],
+        [
+          p.province,
+          b.cropId,
+          me.userId,
+          p.district ?? '',
+          k.map((x) => x.il),
+          k.map((x) => x.ilce),
+        ],
       );
       return { talep: t!, hedefler: h.map((r) => r.u), urun: c.ad };
     });
@@ -319,7 +412,8 @@ export class PazarController {
         `pazar-talep:${talep.id}`,
         { kind: 'pazar-talep', talepId: talep.id },
       );
-    return { id: talep.id, bildirilen: hedefler.length };
+    // Az sayı (5'ten az) bölgedeki tek tek çiftçileri belli etmesin diye gizlenir.
+    return { id: talep.id, bildirilen: hedefler.length >= 5 ? hedefler.length : null };
   }
 
   @Get('talepler')
@@ -351,8 +445,12 @@ export class PazarController {
             .map((x) => x.toLocaleLowerCase('tr')),
         ),
       ];
+      const komsu = this.komsular([
+        ...(p ? [{ il: p.province, ilce: p.district }] : []),
+        ...tarlalar.filter((t) => t.province).map((t) => ({ il: t.province!, ilce: t.district })),
+      ]);
       const satirlar = iller.length
-        ? await q.query<TalepSatiri & { esnafId: string }>(
+        ? await q.query<TalepSatiri & { esnafId: string; province: string }>(
             `SELECT t.id, t.esnaf_id AS "esnafId", t.crop_id AS "cropId", c.name_tr AS "urun",
                     t.miktar_kg AS "miktarKg", t.son_tarih::text AS "sonTarih",
                     t.fiyat_tl_kg::float8 AS "fiyatTlKg", t.aciklama, t.province, t.district,
@@ -361,9 +459,11 @@ export class PazarController {
              FROM pazar_talepler t JOIN crops c ON c.id = t.crop_id
              JOIN users u ON u.id = t.esnaf_id LEFT JOIN pazar_profiller p ON p.user_id = t.esnaf_id
              WHERE t.durum = 'acik' AND t.son_tarih >= $2::date AND t.esnaf_id <> $1
-               AND lower(t.province) = ANY($3::text[])
+               AND (lower(t.province) = ANY($3::text[])
+                 OR (lower(t.province), lower(coalesce(t.district, ''))) IN
+                    (SELECT lower(a), lower(b) FROM unnest($4::text[], $5::text[]) AS x(a, b)))
              ORDER BY t.created_at DESC LIMIT 200`,
-            [me.userId, bugun, iller],
+            [me.userId, bugun, iller, komsu.map((x) => x.il), komsu.map((x) => x.ilce)],
           )
         : [];
       const p2 = await puanlar(q, [...new Set(satirlar.map((s) => s.esnafId))]);
@@ -374,7 +474,11 @@ export class PazarController {
             .filter((x): x is string => !!x)
             .map((x) => x.toLocaleLowerCase('tr')),
         ),
-      }).map(({ esnafId, ...s }) => ({ ...s, esnafPuan: puanOf(p2, esnafId) }));
+      }).map(({ esnafId, ...s }) => ({
+        ...s,
+        esnafPuan: puanOf(p2, esnafId),
+        komsu: !iller.includes(s.province.toLocaleLowerCase('tr')),
+      }));
       return { benim, bolge };
     });
   }
@@ -411,6 +515,14 @@ export class PazarController {
       if (t.esnafId === me.userId)
         throw new BadRequestException('Kendi talebinize teklif veremezsiniz');
       if (t.durum !== 'acik') throw new BadRequestException('Bu talep artık açık değil');
+      await this.sinir(
+        q,
+        `SELECT count(*)::int AS n FROM pazar_sohbetler WHERE (alici_id = $1 OR satici_id = $1)
+           AND created_at > now() - interval '1 day'`,
+        me.userId,
+        50,
+        'Bugün çok sayıda yeni görüşme açtınız; yarın tekrar deneyin',
+      );
       const [s] = await q.query<{ id: string }>(
         `INSERT INTO pazar_sohbetler(talep_id, alici_id, satici_id) VALUES ($1,$2,$3)
          ON CONFLICT (talep_id, satici_id) DO UPDATE SET talep_id = EXCLUDED.talep_id RETURNING id`,
@@ -430,6 +542,8 @@ export class PazarController {
     const b = parse(ilanSema, body);
     return this.sys(async (q) => {
       const p = await this.onayliProfil(q, me, ['ciftci', 'bayi']);
+      // Eşzamanlı ilan vermede sınır aşılmasın: kişinin profil satırı kilitlenir.
+      await q.query('SELECT 1 FROM pazar_profiller WHERE user_id = $1 FOR UPDATE', [me.userId]);
       const [{ n }] = (await q.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM pazar_ilanlar WHERE sahip_id = $1 AND aktif`,
         [me.userId],
@@ -462,7 +576,8 @@ export class PazarController {
       const rows = await q.query<{ sahipId: string }>(
         `SELECT i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.fiyat_tl::float8 AS "fiyatTl",
                 i.durum_urun AS "durumUrun", i.province, i.district, i.created_at AS "createdAt",
-                ${GORUNEN_AD} AS "sahipAdi", p.rol AS "sahipRol", (i.sahip_id = $1) AS "benim"
+                ${GORUNEN_AD} AS "sahipAdi", p.rol AS "sahipRol", (i.sahip_id = $1) AS "benim",
+                (SELECT min(f.sira)::int FROM pazar_ilan_fotolar f WHERE f.ilan_id = i.id) AS "kapakFoto"
          FROM pazar_ilanlar i JOIN users u ON u.id = i.sahip_id
          LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
          WHERE i.aktif AND coalesce(p.durum, 'onayli') <> 'askida'
@@ -492,7 +607,8 @@ export class PazarController {
         `SELECT i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.aciklama, i.fiyat_tl::float8 AS "fiyatTl",
                 i.durum_urun AS "durumUrun", i.province, i.district, i.aktif, i.created_at AS "createdAt",
                 ${GORUNEN_AD} AS "sahipAdi", p.rol AS "sahipRol", (i.sahip_id = $2) AS "benim",
-                (SELECT s.id FROM pazar_sohbetler s WHERE s.ilan_id = i.id AND s.alici_id = $2) AS "sohbetId"
+                (SELECT s.id FROM pazar_sohbetler s WHERE s.ilan_id = i.id AND s.alici_id = $2) AS "sohbetId",
+                coalesce((SELECT array_agg(f.sira ORDER BY f.sira)::int[] FROM pazar_ilan_fotolar f WHERE f.ilan_id = i.id), '{}') AS "fotolar"
          FROM pazar_ilanlar i JOIN users u ON u.id = i.sahip_id
          LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id WHERE i.id = $1`,
         [iid, me.userId],
@@ -532,6 +648,14 @@ export class PazarController {
       if (!i || !i.aktif) throw new NotFoundException('İlan bulunamadı');
       if (i.sahipId === me.userId)
         throw new BadRequestException('Kendi ilanınıza mesaj atamazsınız');
+      await this.sinir(
+        q,
+        `SELECT count(*)::int AS n FROM pazar_sohbetler WHERE (alici_id = $1 OR satici_id = $1)
+           AND created_at > now() - interval '1 day'`,
+        me.userId,
+        50,
+        'Bugün çok sayıda yeni görüşme açtınız; yarın tekrar deneyin',
+      );
       const [s] = await q.query<{ id: string }>(
         `INSERT INTO pazar_sohbetler(ilan_id, alici_id, satici_id) VALUES ($1,$2,$3)
          ON CONFLICT (ilan_id, alici_id) DO UPDATE SET ilan_id = EXCLUDED.ilan_id RETURNING id`,
@@ -551,7 +675,7 @@ export class PazarController {
       q.query(
         `SELECT s.id, s.talep_id AS "talepId", s.ilan_id AS "ilanId",
                 CASE WHEN s.alici_id = $1 THEN 'alici' ELSE 'satici' END AS "benimRolum",
-                coalesce(kp.isletme_adi, ku.display_name, 'Çiftçi') AS "karsiAd",
+                ${adSql('kp', 'ku')} AS "karsiAd",
                 coalesce(i.baslik, c.name_tr || ' talebi') AS "konu",
                 (SELECT m.metin FROM pazar_mesajlar m WHERE m.sohbet_id = s.id ORDER BY m.id DESC LIMIT 1) AS "sonMesaj",
                 (SELECT count(*)::int FROM pazar_mesajlar m WHERE m.sohbet_id = s.id AND m.gonderen_id <> $1 AND NOT m.okundu) AS "okunmamis",
@@ -569,7 +693,7 @@ export class PazarController {
   }
 
   /** Katılımcı değilse 404 (sohbetin varlığı sızmasın). */
-  private async sohbetOku(q: Queryable, me: Principal, id: string) {
+  private async sohbetOku(q: Queryable, me: Principal, id: string, kilitle = false) {
     const [s] = await q.query<{
       id: string;
       talepId: string | null;
@@ -582,7 +706,7 @@ export class PazarController {
     }>(
       `SELECT id, talep_id AS "talepId", ilan_id AS "ilanId", alici_id AS "aliciId", satici_id AS "saticiId",
               anlasma_fiyat::float8 AS "anlasmaFiyat", anlasma_miktar AS "anlasmaMiktar", anlasma_at AS "anlasmaAt"
-       FROM pazar_sohbetler WHERE id = $1 AND $2 IN (alici_id, satici_id)`,
+       FROM pazar_sohbetler WHERE id = $1 AND $2 IN (alici_id, satici_id)${kilitle ? ' FOR UPDATE' : ''}`,
       [id, me.userId],
     );
     if (!s) throw new NotFoundException('Sohbet bulunamadı');
@@ -660,7 +784,14 @@ export class PazarController {
     const { mesajId, karsiId } = await this.sys(async (q) => {
       const p = await profilOku(q, me.userId);
       if (p?.durum === 'askida') throw new ForbiddenException('Hesabınız pazarda askıya alındı');
-      const s = await this.sohbetOku(q, me, sid);
+      const s = await this.sohbetOku(q, me, sid, true);
+      await this.sinir(
+        q,
+        `SELECT count(*)::int AS n FROM pazar_mesajlar WHERE gonderen_id = $1 AND created_at > now() - interval '1 minute'`,
+        me.userId,
+        20,
+        'Çok hızlı mesaj gönderiyorsunuz; biraz bekleyin',
+      );
       if (s.anlasmaAt && m.teklifFiyat)
         throw new BadRequestException('Bu sohbette anlaşma yapıldı; yeni teklif verilemez');
       const [r] = await q.query<{ id: number }>(
@@ -671,6 +802,7 @@ export class PazarController {
       await q.query(`UPDATE pazar_sohbetler SET son_mesaj_at = now() WHERE id = $1`, [sid]);
       return { mesajId: r!.id, karsiId: s.aliciId === me.userId ? s.saticiId : s.aliciId };
     });
+    mesajOlayi.emit(sid);
     await this.bildir(
       karsiId,
       m.teklifFiyat ? 'Pusula Pazar: yeni teklif' : 'Pusula Pazar: yeni mesaj',
@@ -688,7 +820,8 @@ export class PazarController {
     const sid = parse(uuid, id);
     const b = parse(kabulSema, body);
     const sonuc = await this.sys(async (q) => {
-      const s = await this.sohbetOku(q, me, sid);
+      // Aynı sohbette eşzamanlı kabul/teklif sıraya girer (çifte kabul ve eski teklifin kabulü olmaz).
+      const s = await this.sohbetOku(q, me, sid, true);
       const teklifler = await q.query<{
         id: number;
         gonderenId: string;
@@ -702,10 +835,12 @@ export class PazarController {
       const karar = teklifKabulEdilebilir(teklifler, b.mesajId, me.userId, !!s.anlasmaAt);
       if (!karar.ok) throw new BadRequestException(karar.neden);
       const t = karar.teklif;
-      await q.query(
-        `UPDATE pazar_sohbetler SET anlasma_fiyat = $2, anlasma_miktar = $3, anlasma_at = now() WHERE id = $1`,
+      const yazildi = await q.query(
+        `UPDATE pazar_sohbetler SET anlasma_fiyat = $2, anlasma_miktar = $3, anlasma_at = now()
+         WHERE id = $1 AND anlasma_at IS NULL RETURNING id`,
         [sid, t.fiyat, t.miktar],
       );
+      if (!yazildi.length) throw new BadRequestException('Bu sohbette zaten anlaşma yapıldı');
       if (s.talepId && t.miktar)
         await q.query(
           `UPDATE pazar_talepler SET durum = 'anlasildi'
@@ -718,8 +853,10 @@ export class PazarController {
         me.userId,
         'Teklifi kabul ettim.',
       ]);
+      await q.query(`UPDATE pazar_sohbetler SET son_mesaj_at = now() WHERE id = $1`, [sid]);
       return { karsiId: t.gonderenId, fiyat: t.fiyat, miktar: t.miktar };
     });
+    mesajOlayi.emit(sid);
     await this.bildir(
       sonuc.karsiId,
       'Pusula Pazar: teklifiniz kabul edildi',
@@ -746,5 +883,219 @@ export class PazarController {
       );
       return { puan: b.puan };
     });
+  }
+
+  // ---------------------------------------------------------------- ilan fotoğrafı
+
+  @Put('ilanlar/:id/fotolar/:sira')
+  @HttpCode(200)
+  async fotoYukle(
+    @Me() me: Principal,
+    @Param('id') id: string,
+    @Param('sira') siraP: string,
+    @Body() body: unknown,
+  ) {
+    const iid = parse(uuid, id);
+    const sira = parse(siraSema, siraP);
+    const b = parse(fotoSema, body);
+    const f = fotoCoz(b.mime, b.veri);
+    if (!f.ok) throw new BadRequestException(f.neden);
+    return this.sys(async (q) => {
+      await this.onayliProfil(q, me);
+      const [i] = await q.query(
+        `SELECT 1 FROM pazar_ilanlar WHERE id = $1 AND sahip_id = $2 AND aktif`,
+        [iid, me.userId],
+      );
+      if (!i) throw new NotFoundException('İlan bulunamadı');
+      await q.query(
+        `INSERT INTO pazar_ilan_fotolar(ilan_id, sira, mime, veri) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (ilan_id, sira) DO UPDATE SET mime = EXCLUDED.mime, veri = EXCLUDED.veri, created_at = now()`,
+        [iid, sira, b.mime, f.buf],
+      );
+      return { sira, boyut: f.buf.length };
+    });
+  }
+
+  @Delete('ilanlar/:id/fotolar/:sira')
+  @HttpCode(204)
+  async fotoSil(@Me() me: Principal, @Param('id') id: string, @Param('sira') siraP: string) {
+    const iid = parse(uuid, id);
+    const sira = parse(siraSema, siraP);
+    const r = await this.sys((q) =>
+      q.query(
+        `DELETE FROM pazar_ilan_fotolar f USING pazar_ilanlar i
+         WHERE f.ilan_id = $1 AND f.sira = $2 AND i.id = f.ilan_id AND i.sahip_id = $3 RETURNING 1`,
+        [iid, sira, me.userId],
+      ),
+    );
+    if (!r.length) throw new NotFoundException('Fotoğraf bulunamadı');
+  }
+
+  /** Fotoğraf: oturumlu herkes etkin ilanın fotoğrafını görür; kaldırılmış ilanınki yalnız sahibine. */
+  @Get('ilanlar/:id/fotolar/:sira')
+  async foto(@Me() me: Principal, @Param('id') id: string, @Param('sira') siraP: string) {
+    const iid = parse(uuid, id);
+    const sira = parse(siraSema, siraP);
+    const [r] = await this.sys((q) =>
+      q.query<{ mime: string; veri: Buffer | Uint8Array }>(
+        `SELECT f.mime, f.veri FROM pazar_ilan_fotolar f JOIN pazar_ilanlar i ON i.id = f.ilan_id
+         WHERE f.ilan_id = $1 AND f.sira = $2 AND (i.aktif OR i.sahip_id = $3)`,
+        [iid, sira, me.userId],
+      ),
+    );
+    if (!r) throw new NotFoundException('Fotoğraf bulunamadı');
+    return new StreamableFile(Buffer.from(r.veri), {
+      type: r.mime,
+      disposition: 'inline',
+    });
+  }
+
+  // ---------------------------------------------------------------- şikâyet
+
+  @Post('sikayet')
+  @HttpCode(200)
+  async sikayet(@Me() me: Principal, @Body() body: unknown) {
+    const b = parse(sikayetSema, body);
+    return this.sys(async (q) => {
+      // Hedefi görebilen kişi şikâyet edebilir; hedef kullanıcı burada bulunur (yanıtta verilmez).
+      let hedefKullanici: string | undefined;
+      if (b.hedefTur === 'ilan') {
+        const [i] = await q.query<{ u: string }>(
+          `SELECT sahip_id AS u FROM pazar_ilanlar WHERE id = $1 AND (aktif OR sahip_id = $2)`,
+          [b.hedefId, me.userId],
+        );
+        hedefKullanici = i?.u;
+      } else if (b.hedefTur === 'talep') {
+        const [t] = await q.query<{ u: string }>(
+          `SELECT esnaf_id AS u FROM pazar_talepler WHERE id = $1`,
+          [b.hedefId],
+        );
+        hedefKullanici = t?.u;
+      } else {
+        const s = await this.sohbetOku(q, me, b.hedefId);
+        hedefKullanici = s.aliciId === me.userId ? s.saticiId : s.aliciId;
+      }
+      if (!hedefKullanici) throw new NotFoundException('Şikâyet edilecek kayıt bulunamadı');
+      if (hedefKullanici === me.userId)
+        throw new BadRequestException('Kendi kaydınızı şikâyet edemezsiniz');
+      await this.sinir(
+        q,
+        `SELECT count(*)::int AS n FROM pazar_sikayetler WHERE sikayet_eden = $1 AND created_at > now() - interval '1 day'`,
+        me.userId,
+        20,
+        'Bugün çok sayıda şikâyet gönderdiniz',
+      );
+      const r = await q.query(
+        `INSERT INTO pazar_sikayetler(sikayet_eden, hedef_tur, hedef_id, hedef_kullanici, neden, aciklama)
+         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (sikayet_eden, hedef_tur, hedef_id) DO NOTHING RETURNING id`,
+        [me.userId, b.hedefTur, b.hedefId, hedefKullanici, b.neden, b.aciklama || null],
+      );
+      return { kaydedildi: true, yeni: r.length > 0 };
+    });
+  }
+
+  @Get('yonetim/sikayetler')
+  @Roles('admin')
+  @RequireMfa()
+  sikayetler() {
+    return this.sys(async (q) => {
+      const rows = await q.query<{ hedefTur: string; hedefId: string }>(
+        `SELECT k.id, k.hedef_tur AS "hedefTur", k.hedef_id AS "hedefId", k.neden, k.aciklama, k.durum,
+                k.created_at AS "createdAt", k.hedef_kullanici AS "hedefKullanici",
+                ${adSql('hp', 'hu')} AS "hedefAd", hp.durum AS "hedefPazarDurum",
+                (SELECT count(*)::int FROM pazar_sikayetler x WHERE x.hedef_kullanici = k.hedef_kullanici) AS "kisiyeSikayet",
+                CASE k.hedef_tur
+                  WHEN 'ilan' THEN (SELECT baslik FROM pazar_ilanlar WHERE id = k.hedef_id)
+                  WHEN 'talep' THEN (SELECT c.name_tr || ' talebi' FROM pazar_talepler t JOIN crops c ON c.id = t.crop_id WHERE t.id = k.hedef_id)
+                  ELSE 'Sohbet' END AS "konu"
+         FROM pazar_sikayetler k
+         LEFT JOIN users hu ON hu.id = k.hedef_kullanici
+         LEFT JOIN pazar_profiller hp ON hp.user_id = k.hedef_kullanici
+         ORDER BY (k.durum = 'acik') DESC, k.created_at DESC LIMIT 300`,
+      );
+      return rows;
+    });
+  }
+
+  /** Şikâyet edilen sohbetin son 30 mesajı (yalnız yönetici, MFA; gönderen "şikâyet eden"/"karşı taraf"). */
+  @Get('yonetim/sikayetler/:id/mesajlar')
+  @Roles('admin')
+  @RequireMfa()
+  async sikayetMesajlari(@Param('id') id: string) {
+    const kid = parse(uuid, id);
+    return this.sys(async (q) => {
+      const [k] = await q.query<{ hedefId: string; eden: string }>(
+        `SELECT hedef_id AS "hedefId", sikayet_eden AS eden FROM pazar_sikayetler WHERE id = $1 AND hedef_tur = 'sohbet'`,
+        [kid],
+      );
+      if (!k) throw new NotFoundException('Sohbet şikâyeti bulunamadı');
+      const m = await q.query<{ gonderenId: string }>(
+        `SELECT gonderen_id AS "gonderenId", metin, teklif_fiyat::float8 AS "teklifFiyat", created_at AS "createdAt"
+         FROM pazar_mesajlar WHERE sohbet_id = $1 ORDER BY id DESC LIMIT 30`,
+        [k.hedefId],
+      );
+      return m.reverse().map(({ gonderenId, ...x }) => ({
+        ...x,
+        gonderen: gonderenId === k.eden ? 'şikâyet eden' : 'karşı taraf',
+      }));
+    });
+  }
+
+  @Post('yonetim/sikayetler/:id/incelendi')
+  @Roles('admin')
+  @RequireMfa()
+  @HttpCode(200)
+  async sikayetIncelendi(@Param('id') id: string) {
+    const kid = parse(uuid, id);
+    const r = await this.sys((q) =>
+      q.query(`UPDATE pazar_sikayetler SET durum = 'incelendi' WHERE id = $1 RETURNING id`, [kid]),
+    );
+    if (!r.length) throw new NotFoundException('Şikâyet bulunamadı');
+    return { id: kid, durum: 'incelendi' };
+  }
+
+  @Post('yonetim/ilanlar/:id/kaldir')
+  @Roles('admin')
+  @RequireMfa()
+  @HttpCode(200)
+  async yonetimIlanKaldir(@Param('id') id: string) {
+    const iid = parse(uuid, id);
+    const r = await this.sys((q) =>
+      q.query(`UPDATE pazar_ilanlar SET aktif = false WHERE id = $1 RETURNING id`, [iid]),
+    );
+    if (!r.length) throw new NotFoundException('İlan bulunamadı');
+    return { id: iid, aktif: false };
+  }
+
+  // ---------------------------------------------------------------- anlık mesaj (uzun yoklama)
+
+  /**
+   * `son` kimliğinden sonra mesaj gelene ya da 25 sn dolana kadar bekler. Yeni mesaj varsa `yeni: true`;
+   * istemci o zaman sohbeti yeniden okur. Bekleme sırasında veritabanı bağlantısı tutulmaz.
+   */
+  @Get('sohbetler/:id/bekle')
+  async bekle(@Me() me: Principal, @Param('id') id: string, @Query() query: unknown) {
+    const sid = parse(uuid, id);
+    const { son } = parse(bekleSema, query);
+    const var_ = () =>
+      this.sys(async (q) => {
+        await this.sohbetOku(q, me, sid);
+        const [r] = await q.query<{ n: number }>(
+          `SELECT max(id)::int AS n FROM pazar_mesajlar WHERE sohbet_id = $1`,
+          [sid],
+        );
+        return (r?.n ?? 0) > son;
+      });
+    if (await var_()) return { yeni: true };
+    await new Promise<void>((ok) => {
+      const bitti = () => {
+        clearTimeout(t);
+        mesajOlayi.off(sid, bitti);
+        ok();
+      };
+      const t = setTimeout(bitti, BEKLEME_MS);
+      mesajOlayi.on(sid, bitti);
+    });
+    return { yeni: await var_() };
   }
 }

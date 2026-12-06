@@ -94,9 +94,9 @@ export class PushTokenController {
   @Post()
   @HttpCode(200)
   async register(@Me() me: Principal, @Body() body: unknown) {
-    const { token, platform } = parse(pushTokenSchema, body);
+    const { token, platform, uygulama } = parse(pushTokenSchema, body);
     await this.data.run(me, 'push.register', (q) =>
-      q.query('SELECT push_register($1, $2)', [token, platform]),
+      q.query('SELECT push_register($1, $2, $3)', [token, platform, uygulama]),
     );
     return { ok: true };
   }

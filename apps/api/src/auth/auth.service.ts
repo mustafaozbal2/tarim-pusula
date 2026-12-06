@@ -89,6 +89,18 @@ export class AuthService {
       if (!(fixed && this.cfg.demoPhones) && Number(row!.n) >= this.cfg.otpMaxRequests) {
         throw new HttpException('Çok fazla deneme. Biraz bekleyip tekrar deneyin.', 429);
       }
+      if (!(fixed && this.cfg.demoPhones)) {
+        // SMS pompalamaya karşı: numara başına günde 10 kod, bütün numaralarda saatte OTP_SAAT_AZAMI (varsayılan 300).
+        const [g] = await q.query<{ gun: string; saat: string }>(
+          `SELECT count(*) FILTER (WHERE phone = $1 AND created_at > $2)::text AS gun,
+                  count(*) FILTER (WHERE created_at > $3)::text AS saat
+           FROM otp_codes WHERE created_at > $2`,
+          [phone, new Date(now.getTime() - 86_400_000), new Date(now.getTime() - 3_600_000)],
+        );
+        const saatAzami = Number(process.env['OTP_SAAT_AZAMI'] ?? 300);
+        if (Number(g!.gun) >= 10 || Number(g!.saat) >= saatAzami)
+          throw new HttpException('Çok fazla kod istendi. Daha sonra tekrar deneyin.', 429);
+      }
       await q.query(
         'INSERT INTO otp_codes(phone, code_hash, expires_at, created_at) VALUES ($1, $2, $3, $4)',
         [

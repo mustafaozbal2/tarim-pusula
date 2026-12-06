@@ -23,6 +23,7 @@ import {
 import { parseRobots, robotsAllows } from './market/robots';
 import { trToday } from './controllers.g4';
 import { Places } from './places';
+import { mfaGec } from './test-mfa';
 
 const fx = (f: string) =>
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'market', 'fixtures', f), 'utf8');
@@ -278,6 +279,7 @@ beforeAll(async () => {
     admin.userId,
     'admin',
   ]);
+  await mfaGec(call, admin.token);
   const f = await call('POST', '/fields', ali.token, { name: 'Burç Fıstık', lat: 37.1, lon: 37.4 });
   fieldId = f.body.id;
 });

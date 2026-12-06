@@ -175,14 +175,14 @@ describe('sulama komutu kuralları cihaz kaydından sonra da geçerli', () => {
     ).body.id;
   });
 
-  it('nem sensörüne sulama komutu verilemez, sır üretilemez', async () => {
+  it('nem sensörüne sulama komutu verilemez; sır yalnız ölçüm imzası içindir (IoT)', async () => {
     const cmd = await call('POST', `/devices/${sensor}/commands`, ali.token, {
       action: 'open',
       minutes: 5,
       idempotencyKey: 'sensor-komut-1',
     });
     expect(cmd.status).toBe(403);
-    expect((await call('POST', `/devices/${sensor}/provision`, ali.token)).status).toBe(403);
+    expect((await call('POST', `/devices/${sensor}/provision`, ali.token)).status).toBe(201);
   });
 
   it('başkası başkasının vanasını açamaz (403)', async () => {

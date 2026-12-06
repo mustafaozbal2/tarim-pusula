@@ -24,3 +24,4 @@ export * from './haftalik';
 export * from './radar';
 export * from './maliyet';
 export * from './planlama';
+export * from './nemSulama';

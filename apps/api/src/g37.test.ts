@@ -274,7 +274,9 @@ describe('hastalık ve zararlı radarı', () => {
     // Yarın yerel 12:00; teşhisler bir saat öncesine çekilir (test günün saatinden bağımsız).
     const ogle = new Date(Date.now() + 86_400_000);
     ogle.setUTCHours(9, 0, 0, 0);
-    await sql(`UPDATE teshis_kayitlari SET created_at = $1::timestamptz - interval '1 hour'`, [ogle]);
+    await sql(`UPDATE teshis_kayitlari SET created_at = $1::timestamptz - interval '1 hour'`, [
+      ogle,
+    ]);
     const tara = () =>
       new NotifyService(
         app.get(DataService),

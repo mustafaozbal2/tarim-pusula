@@ -8,6 +8,7 @@ import { FakeSmsProvider } from './auth/sms';
 import { migrate, systemTx } from './db/db';
 import { createTestDb } from './db/testdb';
 import { Places } from './places';
+import { mfaGec } from './test-mfa';
 
 const db = createTestDb();
 const sms = new FakeSmsProvider();
@@ -104,6 +105,7 @@ beforeAll(async () => {
     admin.userId,
     'admin',
   ]);
+  await mfaGec(call, admin.token);
   const f = await call('POST', '/fields', ali.token, {
     name: 'Burç Köyü Fıstık',
     lat: 37.1,

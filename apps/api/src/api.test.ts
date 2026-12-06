@@ -6,6 +6,7 @@ import { AppModule } from './app.module';
 import { FakeSmsProvider } from './auth/sms';
 import { migrate, systemTx } from './db/db';
 import { createTestDb } from './db/testdb';
+import { mfaGec } from './test-mfa';
 
 const db = createTestDb();
 const sms = new FakeSmsProvider();
@@ -62,6 +63,7 @@ beforeAll(async () => {
   ali = await login(ALI);
   veli = await login(VELI);
   admin = await login(ADMIN_PHONE);
+  await mfaGec(call, admin.token, new Date(clock));
   const f = await call('POST', '/fields', ali.token, {
     name: 'Fıstık bahçesi',
     lat: 37.06,

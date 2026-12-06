@@ -112,7 +112,8 @@ export class IrrigationService implements OnModuleInit, OnModuleDestroy {
   async provision(me: Principal, deviceId: string) {
     await this.data.runOne(me, 'devices.provision', deviceId, async (q) => {
       const [d] = await q.query<{ id: string }>(
-        `SELECT id FROM devices WHERE id = $1 AND kind = 'sulama' AND can_access_field(field_id, 'write')`,
+        `SELECT id FROM devices WHERE id = $1 AND kind IN ('sulama', 'nem-sensoru', 'hava-istasyonu')
+           AND can_access_field(field_id, 'write')`,
         [deviceId],
       );
       if (d)
@@ -166,6 +167,8 @@ export class IrrigationService implements OnModuleInit, OnModuleDestroy {
         return { row: same, fresh: false };
       }
 
+      // Aynı cihaza eşzamanlı iki komut sıraya girer (aksi halde iki "aç" birlikte geçebiliyordu).
+      await q.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`sulama:${deviceId}`]);
       if (body.action === 'open') {
         // Yarım kalmış bir komut varken ikinci açma gönderilmez (durdurmak her zaman serbest).
         const [busy] = await q.query<{ id: string }>(

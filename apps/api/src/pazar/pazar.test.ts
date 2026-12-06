@@ -226,7 +226,8 @@ describe('Yerel Ürün Köprüsü', () => {
     });
     expect(r.status).toBe(201);
     talepId = r.body.id;
-    expect(r.body.bildirilen).toBe(1);
+    // 5'ten az eşleşme sayısı gizlenir (tek çiftçiyi belli etmesin); bildirim yine gider.
+    expect(r.body.bildirilen).toBeNull();
     expect(jobs.map((j) => j.userId)).toEqual([ciftci.userId]);
     expect(jobs[0]!.title).toContain('Domates');
     // Çiftçi talep açamaz.

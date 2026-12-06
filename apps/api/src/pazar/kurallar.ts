@@ -54,3 +54,35 @@ export function teklifKabulEdilebilir(
   if (sonKarsi?.id !== t.id) return { ok: false, neden: 'Yalnız en son teklif kabul edilebilir' };
   return { ok: true, teklif: t };
 }
+
+/** Telefon numarasına benzeyen yazı (7 ve daha çok rakam, araya boşluk/tire girebilir). */
+export const TELEFON_GIBI = /(\d[\s\-().]*){7,}/;
+
+const IMZA: Record<string, (b: Buffer) => boolean> = {
+  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+  'image/webp': (b) =>
+    b.subarray(0, 4).toString('latin1') === 'RIFF' &&
+    b.subarray(8, 12).toString('latin1') === 'WEBP',
+};
+
+/** En çok 600 KB. */
+export const FOTO_AZAMI = 600 * 1024;
+
+/**
+ * İlan fotoğrafı: base64 çözülür, boyut ve dosya imzası (bildirilen türle aynı mı) denetlenir.
+ * Geçersizse neden döner; dosya içeriğine güvenilmez, yalnız bildirilen türle sunulur.
+ */
+export function fotoCoz(
+  mime: string,
+  veri: string,
+): { ok: true; buf: Buffer } | { ok: false; neden: string } {
+  const temiz = veri.replace(/^data:[^,]*,/, '');
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(temiz)) return { ok: false, neden: 'Fotoğraf okunamadı' };
+  const buf = Buffer.from(temiz, 'base64');
+  if (buf.length < 100) return { ok: false, neden: 'Fotoğraf okunamadı' };
+  if (buf.length > FOTO_AZAMI) return { ok: false, neden: 'Fotoğraf en çok 600 KB olabilir' };
+  const imza = IMZA[mime];
+  if (!imza || !imza(buf)) return { ok: false, neden: 'Yalnız JPEG, PNG ya da WebP fotoğraf' };
+  return { ok: true, buf };
+}

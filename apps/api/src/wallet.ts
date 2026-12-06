@@ -27,6 +27,7 @@ export const EXPORT_COVERAGE: Record<string, { key: string } | { excluded: strin
   pazar_sohbetler: { key: 'pazar' },
   pazar_mesajlar: { key: 'pazar' },
   pazar_puanlar: { key: 'pazar' },
+  pazar_sikayetler: { key: 'pazar' },
   teshis_kayitlari: {
     excluded:
       'radar sayacı: yalnız hastalık kodu, il/ilçe ve tarih (fotoğraf ve soru saklanmaz); hesap silmede silinir',

@@ -33,4 +33,15 @@ describe('hız sınırı', () => {
     expect(cagir(mw, '/pusula/ask', '2.2.2.2')).toBe(200);
     expect(cagir(mw, '/weather')).toBe(200);
   });
+  it('büyük harfli yol yazımıyla yapay zekâ sınırı atlatılamaz (Express harfe duyarsız eşler)', () => {
+    const mw = hizSiniri({ genel: 100, yz: 1, simdi: () => 0 });
+    expect(cagir(mw, '/robot/foto')).toBe(200);
+    expect(cagir(mw, '/Robot/FOTO')).toBe(429);
+    expect(cagir(mw, '/PUSULA/ASK', '3.3.3.3')).toBe(200);
+    expect(cagir(mw, '/pusula/ask', '3.3.3.3')).toBe(429);
+  });
+  it('ilan fotoğrafı okuma yapay zekâ sınırına girmez', () => {
+    const mw = hizSiniri({ genel: 100, yz: 1, simdi: () => 0 });
+    for (let i = 0; i < 5; i++) expect(cagir(mw, '/pazar/ilanlar/x/fotolar/0')).toBe(200);
+  });
 });

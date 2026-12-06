@@ -90,14 +90,18 @@ export class NotifyService implements OnModuleInit, OnModuleDestroy {
       push: this.push,
       queue: this.queue,
       now: this.now,
-      tokensOf: (userId) =>
-        this.data.system(async (q) =>
-          (
-            await q.query<{ token: string }>('SELECT token FROM push_tokens WHERE user_id = $1', [
-              userId,
-            ])
-          ).map((r) => r.token),
-        ),
+      // Pazar bildirimi önce Pusula Pazar uygulamasına; o kurulu değilse Tarım Pusula'ya. Diğerleri yalnız Tarım Pusula'ya.
+      tokensOf: (userId, job) =>
+        this.data.system(async (q) => {
+          const rows = await q.query<{ token: string; uygulama: string }>(
+            'SELECT token, uygulama FROM push_tokens WHERE user_id = $1',
+            [userId],
+          );
+          const of = (u: string) => rows.filter((r) => r.uygulama === u).map((r) => r.token);
+          if (job?.data?.['uygulama'] !== 'pazar') return of('pusula');
+          const pazar = of('pazar');
+          return pazar.length ? pazar : of('pusula');
+        }),
       // Toplu bildirimde içindeki her uyarı da gönderildi sayılır; sonraki tarama onları yeniden göndermez.
       claim: (job) =>
         this.data.system(async (q) => {

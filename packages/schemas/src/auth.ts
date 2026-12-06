@@ -69,6 +69,8 @@ export const roleGrantSchema = z.object({ role: roleSchema });
 export const pushTokenSchema = z.object({
   token: z.string().min(10).max(200),
   platform: z.enum(['ios', 'android', 'web']),
+  /** Hangi uygulama: Tarım Pusula (varsayılan) ya da Pusula Pazar. */
+  uygulama: z.enum(['pusula', 'pazar']).default('pusula'),
 });
 export type PushTokenInput = z.infer<typeof pushTokenSchema>;
 

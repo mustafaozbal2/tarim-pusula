@@ -1,3 +1,4 @@
+import { hizSiniri } from './hiz-siniri';
 import { securityHeaders } from './security';
 import { GovdeHatasiFiltresi } from './govde-hatasi';
 import 'reflect-metadata';
@@ -214,6 +215,10 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
   app.use(securityHeaders({ hsts: true }));
   app.useGlobalFilters(new GovdeHatasiFiltresi());
   app.useBodyParser('json', { limit: '2mb' }); // duyuru görseli (~300 KB) ve yapay zekâ fotoğrafı (~900 KB)
+  // Canlı sunucu bu dosyayla açılır: hız sınırı ve gerçek istemci IP'si (Render önünde tek vekil) burada da
+  // uygulanmalı (yalnız main.ts'de vardı; canlıda hiç hız sınırı yoktu).
+  app.set('trust proxy', 1);
+  app.use(hizSiniri({ genel: 300, yz: 20 }));
   await app.listen(o.apiPort, o.host ?? '127.0.0.1');
   const base = `http://127.0.0.1:${o.apiPort}`;
 
