@@ -224,3 +224,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 
 - Yapıldı: arka uç `apps/api/src/pazar` (profil, esnaf talebi + bölge çiftçisine bildirim, mesaj/teklif/kabul/puan, ilan pazarı, MFA'lı yönetici onayı, KVKK dışa aktarımı), göç 0030, 15 test. Ön yüz `apps/pazar` (Expo; giriş/kayıt, profil, Talepler, İlanlar, Mesajlar, Profil). Tarayıcıda yerel demo sunucusuyla uçtan uca denendi; açılışta oturum silinme hatası düzeltildi.
 - Yarım: ilan fotoğrafı, pazar uygulamasından push jetonu, anlık mesaj (şimdilik 15 sn yoklama), şikâyet, yönetici panel ekranı, EAS derlemesi/telefon denemesi, kurye ve emanet ödeme. Ayrıntı KARARLAR G39.
+
+## 2026-12-06 — G40 Son geliştirme turu
+- Yapıldı: KARARLAR G40'taki her şey. Testler: api 619 (saldırgan 21 dahil), pazar 14, mobil iot testi, agro-core nemSulama 5. Saldırgan test + kırmızı takım: 19 bulgu, 14'ü kodla kapatıldı (kalanlar: MQTT sırrı yetki iptalinde dönmüyor, ağır gövde sınırı 30 MB, mobil cleartext/APK özeti, ne-eksem küçük hücre).
+- Yayın YAPILMADI: `scripts/yayinla.ps1` otomatik izin denetimince reddedildi. Yapılacak: `git push origin dev`, Render, `eas update` (Tarım Pusula), Pusula Pazar 0.2.0 için `eas build` + APK + `site/pazar-surum.json`.
+- Yarım: telefonda elle deneme yok; pamuk fiyatı; Copernicus anahtarı; kurye ve emanet ödeme (şirket gerekir).
