@@ -4,13 +4,18 @@
     "slug": "pusula-pazar",
     "owner": "kumsal27s-team",
     "scheme": "pusulapazar",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        { "photosPermission": "Ilan fotografi secmek icin galeriye erisim gerekir." }
+      ],
       [
         "expo-splash-screen",
         {
@@ -24,7 +29,7 @@
     ],
     "android": {
       "package": "tr.tarimpusula.pazar",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#134F4A"
@@ -53,7 +58,7 @@
         "projectId": "11582262-6210-45e8-bc15-bb80015cb1a6"
       }
     },
-    "runtimeVersion": "0.1.1",
+    "runtimeVersion": "0.2.0",
     "updates": {
       "url": "https://u.expo.dev/11582262-6210-45e8-bc15-bb80015cb1a6",
       "checkAutomatically": "ON_LOAD",

@@ -674,6 +674,41 @@ export interface KcRowDto {
   needsBadge: boolean;
 }
 
+export type IotOneriDto =
+  | {
+      durum:
+        'cihaz-yok' | 'olcum-yok' | 'toprak-sec' | 'urun-verisi-yok' | 'veri-eski' | 'gecersiz';
+    }
+  | {
+      durum: 'gerek-yok' | 'sulayin';
+      tawMm: number;
+      rawMm: number;
+      drMm: number;
+      kalanMm: number;
+      netMm: number;
+      hacimM3: number | null;
+      acil: boolean;
+    };
+
+export interface IotOzetDto {
+  fieldId: string;
+  fieldName: string;
+  cihazlar: {
+    id: string;
+    name: string;
+    kind: string;
+    son: Record<string, { value: number; at: string }>;
+  }[];
+  nemSeri: { saat: string; nem: number }[];
+  oneri: IotOneriDto;
+  azamiYasSaat: number;
+  kaynaklar: {
+    yontem: string;
+    toprak: { ad: string; kaynak: string; surum: string } | null;
+    bitki: { kaynak: string; surum: string } | null;
+  };
+}
+
 export interface SoilRowDto {
   key: string;
   nameTr: string;
@@ -1097,6 +1132,14 @@ export function createApi(opts: ApiOptions) {
     devices: () => request<DeviceDto[]>('GET', '/devices'),
     registerDevice: (body: DeviceRegister) =>
       request<DeviceDto & { sample: boolean; message: string }>('POST', '/devices', body),
+    iotOzet: (fieldId: string, toprak?: string) =>
+      request<IotOzetDto>(
+        'GET',
+        `/fields/${q(fieldId)}/iot${toprak ? `?toprak=${q(toprak)}` : ''}`,
+      ),
+    /** Cihaz anahtarını (yeniden) üretir; sır yalnız bu yanıtta görünür. */
+    cihazAnahtari: (id: string) =>
+      request<{ deviceId: string; secret: string }>('POST', `/devices/${q(id)}/provision`),
     deleteDevice: (id: string) => request<undefined>('DELETE', `/devices/${q(id)}`),
     readings: (id: string, metric = 'soil-moisture', hours = 72) =>
       request<ReadingsDto>('GET', `/devices/${q(id)}/readings?metric=${q(metric)}&hours=${hours}`),

@@ -10,6 +10,8 @@ import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { withDeadline } from '../src/load/deadline';
 import { Screen } from '../src/components/Screen';
 import { loadCalendar } from '../src/calendar/load';
+import { loadNdvi, type NdviResult } from '../src/ndvi/load';
+import { latestPoint, sourceLine, trendText } from '../src/ndvi/model';
 import { rangeText } from '../src/calendar/model';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
@@ -44,12 +46,17 @@ export default function PlanScreen() {
   );
   const [pl, setPl] = useState<UretimPlanlamaDto | null | 'error'>(null);
   const [suzgec, setSuzgec] = useState<Suzgec>('hepsi');
+  const [uydu, setUydu] = useState<NdviResult | null | 'yok'>(null);
   const load = useCallback(() => {
     setRes(undefined);
     setPl(null);
     void withDeadline(loadCalendar(api, kv))
       .then((r) => setRes(r ? { name: r.field.name, cal: r.data } : null))
       .catch(() => setRes('error'));
+    // Uydu: seçili tarlanın Sentinel-2 yeşillik eğilimi (tarla sağlığı; ürün/alan tahmini değil).
+    void withDeadline(loadNdvi(api, kv))
+      .then((r) => setUydu(r ?? 'yok'))
+      .catch(() => setUydu('yok'));
     void withDeadline(api.uretimPlanlama())
       .then(setPl)
       .catch(() => setPl('error'));
@@ -165,6 +172,32 @@ export default function PlanScreen() {
             ))}
           </View>
         </>
+      ) : null}
+
+      {uydu && uydu !== 'yok' && uydu.data.kind === 'series' ? (
+        <Bolum title={`${uydu.field.name}: uydudan yeşillik`}>
+          <Card style={styles.kart} testID="plan-uydu" ref={hedefRef('plan.uydu')}>
+            <Text style={styles.body}>
+              Son yeşillik değeri {latestPoint(uydu.data)?.value ?? '-'} (
+              {latestPoint(uydu.data)?.date ?? ''})
+            </Text>
+            <Text style={styles.small}>
+              {trendText(uydu.data).title ? `${trendText(uydu.data).title}. ` : ''}
+              {trendText(uydu.data).body}
+            </Text>
+            {uydu.data.sample ? (
+              <Text style={styles.small}>Örnek veri: gerçek uydu verisi değildir.</Text>
+            ) : null}
+            {sourceLine(uydu.data) ? (
+              <Text style={styles.kaynak}>{sourceLine(uydu.data)}</Text>
+            ) : null}
+            <Button
+              label="Yeşillik eğrisini aç"
+              variant="secondary"
+              onPress={() => router.push('/ndvi')}
+            />
+          </Card>
+        </Bolum>
       ) : null}
 
       {res === undefined ? <Iskelet /> : null}

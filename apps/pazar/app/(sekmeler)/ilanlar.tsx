@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
-import { api, KATEGORILER, kategoriAdi, type Kategori } from '../../src/api';
+import { Image, View } from 'react-native';
+import { api, fotoBasligi, fotoUri, KATEGORILER, kategoriAdi, type Kategori } from '../../src/api';
 import { tl } from '../../src/bicim';
 import { useOturum } from '../../src/oturum';
 import {
@@ -84,6 +84,14 @@ export default function Ilanlar() {
               {i.sahipRol === 'bayi' ? <Rozet>Bayi</Rozet> : null}
               {i.benim ? <Rozet ton="gri">Sizin ilanınız</Rozet> : null}
             </View>
+            {i.kapakFoto !== null ? (
+              <Image
+                source={{ uri: fotoUri(i.id, i.kapakFoto), headers: fotoBasligi() }}
+                style={{ width: '100%', height: 140, borderRadius: 10, backgroundColor: '#E5E7EB' }}
+                resizeMode="cover"
+                accessibilityLabel={`${i.baslik} fotoğrafı`}
+              />
+            ) : null}
             <Yazi kalin>{i.baslik}</Yazi>
             <Yazi>{tl(i.fiyatTl)}</Yazi>
             <Yazi soluk>

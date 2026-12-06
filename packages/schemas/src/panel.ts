@@ -80,6 +80,7 @@ export const PANEL_MENU: readonly PanelMenuItem[] = [
   { path: '/cihazlar', label: 'Cihazlar', icon: 'chip', roles: ['admin'] },
   { path: '/denetim', label: 'Denetim kaydı', icon: 'audit', roles: ['admin'] },
   { path: '/kullanicilar', label: 'Kullanıcılar', icon: 'users', roles: ['admin'] },
+  { path: '/pazar', label: 'Pusula Pazar', icon: 'chat', roles: ['admin'] },
 ];
 
 export const hasPanelAccess = (roles: readonly string[]) =>

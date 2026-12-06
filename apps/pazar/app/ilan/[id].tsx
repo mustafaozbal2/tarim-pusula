@@ -1,8 +1,27 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { api, kategoriAdi } from '../../src/api';
+import { Image, ScrollView } from 'react-native';
+import {
+  api,
+  fotoBasligi,
+  fotoUri,
+  kategoriAdi,
+  SIKAYET_NEDENLERI,
+  type SikayetNeden,
+} from '../../src/api';
 import { puanYazi, tl } from '../../src/bicim';
-import { Alan, Dugme, Kart, Not, Rozet, Sayfa, useVeri, Yazi, Yukleniyor } from '../../src/ui';
+import {
+  Alan,
+  Dugme,
+  Kart,
+  Not,
+  Rozet,
+  Sayfa,
+  Secim,
+  useVeri,
+  Yazi,
+  Yukleniyor,
+} from '../../src/ui';
 
 export default function IlanAyrinti() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -11,6 +30,9 @@ export default function IlanAyrinti() {
   const [metin, setMetin] = useState('Merhaba, ilan hâlâ geçerli mi?');
   const [mesgul, setMesgul] = useState(false);
   const [islemHata, setIslemHata] = useState<string | null>(null);
+  const [sikayetAcik, setSikayetAcik] = useState(false);
+  const [sikayetNeden, setSikayetNeden] = useState<SikayetNeden | null>(null);
+  const [sikayetSonuc, setSikayetSonuc] = useState<string | null>(null);
 
   if (hata)
     return (
@@ -34,6 +56,25 @@ export default function IlanAyrinti() {
 
   return (
     <Sayfa>
+      {i.fotolar.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {i.fotolar.map((sira) => (
+            <Image
+              key={sira}
+              source={{ uri: fotoUri(i.id, sira), headers: fotoBasligi() }}
+              style={{
+                width: 280,
+                height: 210,
+                borderRadius: 12,
+                marginRight: 8,
+                backgroundColor: '#E5E7EB',
+              }}
+              resizeMode="cover"
+              accessibilityLabel={`${i.baslik} fotoğraf ${sira + 1}`}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
       <Kart>
         <Rozet ton="gri">{kategoriAdi(i.kategori)}</Rozet>
         <Yazi kalin>{i.baslik}</Yazi>
@@ -51,6 +92,30 @@ export default function IlanAyrinti() {
         </Yazi>
       </Kart>
       {islemHata ? <Not>{islemHata}</Not> : null}
+      {sikayetSonuc ? <Not ton="bilgi">{sikayetSonuc}</Not> : null}
+      {!i.benim ? (
+        sikayetAcik ? (
+          <Kart>
+            <Yazi kalin>Neden şikâyet ediyorsunuz?</Yazi>
+            <Secim secenekler={SIKAYET_NEDENLERI} deger={sikayetNeden} sec={setSikayetNeden} />
+            <Dugme
+              etiket="Şikâyeti gönder"
+              tur="tehlike"
+              mesgul={mesgul}
+              devreDisi={!sikayetNeden}
+              onPress={() =>
+                void calistir(async () => {
+                  await api.sikayet({ hedefTur: 'ilan', hedefId: i.id, neden: sikayetNeden! });
+                  setSikayetAcik(false);
+                  setSikayetSonuc('Şikâyetiniz alındı. Yöneticiler inceleyecek.');
+                })
+              }
+            />
+          </Kart>
+        ) : (
+          <Dugme etiket="Şikâyet et" tur="ikinci" onPress={() => setSikayetAcik(true)} />
+        )
+      ) : null}
       {i.benim ? (
         i.aktif ? (
           <Dugme

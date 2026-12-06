@@ -144,6 +144,8 @@ export interface BolgeTalep extends Talep {
   sohbetId: string | null;
   benimUrunum: boolean;
   ayniIlce: boolean;
+  /** Başka ilçeden (komşu ilçe genişlemesi). */
+  komsu: boolean;
 }
 export interface BenimTalep extends Talep {
   durum: 'acik' | 'anlasildi' | 'kapandi';
@@ -173,11 +175,13 @@ export interface Ilan {
   sahipRol: Rol | null;
   sahipPuan: Puan;
   benim: boolean;
+  kapakFoto: number | null;
 }
 export interface IlanAyrinti extends Ilan {
   aciklama: string;
   aktif: boolean;
   sohbetId: string | null;
+  fotolar: number[];
 }
 export interface SohbetOzet {
   id: string;
@@ -250,7 +254,7 @@ export const api = {
     sonTarih: string;
     fiyatTlKg?: number | null;
     aciklama?: string | null;
-  }) => istek<{ id: string; bildirilen: number }>('POST', '/pazar/talepler', b),
+  }) => istek<{ id: string; bildirilen: number | null }>('POST', '/pazar/talepler', b),
   talepKapat: (id: string) => istek('POST', `/pazar/talepler/${q(id)}/kapat`),
   talepIlgi: (id: string, metin?: string) =>
     istek<{ sohbetId: string }>('POST', `/pazar/talepler/${q(id)}/ilgi`, metin ? { metin } : {}),
@@ -281,4 +285,34 @@ export const api = {
   kabul: (id: string, mesajId: number) =>
     istek('POST', `/pazar/sohbetler/${q(id)}/kabul`, { mesajId }),
   puan: (id: string, puan: number) => istek('POST', `/pazar/sohbetler/${q(id)}/puan`, { puan }),
+  /** Uzun yoklama: `son` kimliğinden sonra mesaj gelince (ya da ~25 sn sonra) döner. */
+  bekle: (id: string, son: number) =>
+    istek<{ yeni: boolean }>('GET', `/pazar/sohbetler/${q(id)}/bekle?son=${son}`),
+  sikayet: (b: {
+    hedefTur: 'ilan' | 'talep' | 'sohbet';
+    hedefId: string;
+    neden: SikayetNeden;
+    aciklama?: string;
+  }) => istek<{ kaydedildi: boolean; yeni: boolean }>('POST', '/pazar/sikayet', b),
+  fotoYukle: (ilanId: string, sira: number, mime: string, veri: string) =>
+    istek('PUT', `/pazar/ilanlar/${q(ilanId)}/fotolar/${sira}`, { mime, veri }),
+  fotoSil: (ilanId: string, sira: number) =>
+    istek('DELETE', `/pazar/ilanlar/${q(ilanId)}/fotolar/${sira}`),
+  /** Bildirim jetonu: bu uygulamaya (pazar) özel kaydedilir. */
+  pushKaydet: (token: string, platform: 'ios' | 'android') =>
+    istek('POST', '/me/push-token', { token, platform, uygulama: 'pazar' }),
 };
+
+export type SikayetNeden = 'dolandiricilik' | 'uygunsuz' | 'yaniltici' | 'taciz' | 'diger';
+export const SIKAYET_NEDENLERI: readonly (readonly [SikayetNeden, string])[] = [
+  ['dolandiricilik', 'Dolandırıcılık şüphesi'],
+  ['yaniltici', 'Yanıltıcı bilgi'],
+  ['uygunsuz', 'Uygunsuz içerik'],
+  ['taciz', 'Taciz'],
+  ['diger', 'Diğer'],
+];
+
+/** İlan fotoğrafı adresi; görüntülerken oturum başlığı (fotoBasligi) gerekir. */
+export const fotoUri = (ilanId: string, sira: number) =>
+  `${API_URL}/pazar/ilanlar/${encodeURIComponent(ilanId)}/fotolar/${sira}`;
+export const fotoBasligi = () => (token ? { authorization: `Bearer ${token}` } : undefined);

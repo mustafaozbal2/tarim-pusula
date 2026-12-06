@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, oturumDusunce, tokenYaz, tokenYukle, type ProfilYanit } from './api';
+import { pushKaydol } from './push';
 
 interface Oturum {
   hazir: boolean;
@@ -34,6 +35,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
       if (await tokenYukle()) {
         setGirisli(true);
         await profilYenile();
+        void pushKaydol(api);
       }
       setHazir(true);
     })();
@@ -48,6 +50,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
       await tokenYaz(t);
       setGirisli(true);
       await profilYenile();
+      void pushKaydol(api);
     },
     cikis: async () => {
       await api.cikis().catch(() => undefined);

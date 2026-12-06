@@ -86,6 +86,12 @@ export default function DevicesScreen() {
         </Card>
       ))}
       <Button
+        label="Sensör verisi ve sulama önerisi"
+        variant="secondary"
+        testID="cihaz-iot"
+        onPress={() => router.push('/iot-sulama')}
+      />
+      <Button
         label={t.add}
         ref={hedefRef('cihaz.ekle')}
         testID="cihaz-ekle-dugme"

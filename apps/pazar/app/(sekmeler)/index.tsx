@@ -112,6 +112,7 @@ function BolgeKart({ t }: { t: BolgeTalep }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {t.benimUrunum ? <Rozet>Sizin ürününüz</Rozet> : null}
         {t.ayniIlce ? <Rozet ton="bugday">İlçenizde</Rozet> : null}
+        {t.komsu ? <Rozet ton="gri">Komşu ilçe</Rozet> : null}
       </View>
       <Yazi kalin>
         {kg(t.miktarKg)} {t.urun}

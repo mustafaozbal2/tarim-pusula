@@ -8,6 +8,7 @@ import {
   parseBorsaBulletin,
   parseIbbHal,
   parseIzmirHal,
+  parseTobbBorsa,
   parseTepge,
   type PriceRecord,
 } from './parse';
@@ -122,7 +123,47 @@ export function defaultMarketSources(env: NodeJS.ProcessEnv = process.env): Mark
         approx: true,
       },
     },
+    ...tobbKaynaklari(env),
   ];
+}
+
+/**
+ * TOBB (Türkiye Odalar ve Borsalar Birliği) borsa fiyat sayfası: Antep fıstığı, zeytin, buğday, arpa için
+ * resmî kamuya açık kaynak. Borsa başına bir kaynak. Eskişehir hariç (birim hatalı: TL/ton "KG" yazılmış).
+ * Yalnız http (https sertifika hatası veriyor). `MARKET_TOBB=0` ile kapatılır.
+ */
+export const TOBB_BORSALAR = [
+  { kod: '5GA10', ad: 'Gaziantep', il: 'Gaziantep', lat: 37.0662, lon: 37.3833 },
+  { kod: '5ED10', ad: 'Edirne', il: 'Edirne', lat: 41.6771, lon: 26.5557 },
+  { kod: '5ED20', ad: 'Edremit', il: 'Balıkesir', lat: 39.5963, lon: 27.0245 },
+  { kod: '5NA10', ad: 'Nazilli', il: 'Aydın', lat: 37.9115, lon: 28.3202 },
+  { kod: '5CO20', ad: 'Çorum', il: 'Çorum', lat: 40.5506, lon: 34.9556 },
+  { kod: '5SU10', ad: 'Sungurlu', il: 'Çorum', lat: 40.1675, lon: 34.3737 },
+  { kod: '5BA20', ad: 'Bandırma', il: 'Balıkesir', lat: 40.3522, lon: 27.9767 },
+  { kod: '5IL10', ad: 'Ilgın', il: 'Konya', lat: 38.2788, lon: 31.9144 },
+  { kod: '5AL05', ad: 'Alaca', il: 'Çorum', lat: 40.1686, lon: 35.1478 },
+  { kod: '5UZ10', ad: 'Uzunköprü', il: 'Edirne', lat: 41.2667, lon: 26.6867 },
+] as const;
+
+export function tobbKaynaklari(env: NodeJS.ProcessEnv = process.env): MarketSourceConfig[] {
+  if (env['MARKET_TOBB'] === '0') return [];
+  return TOBB_BORSALAR.map((b) => ({
+    id: `tobb-${b.kod}`,
+    name: `${b.ad} Ticaret Borsası (TOBB)`,
+    url: `http://borsa.tobb.org.tr/fiyat_borsa.php?borsakod=${b.kod}`,
+    licenseNote:
+      'TOBB Ticaret Borsaları ürün fiyat bilgileri (borsa.tobb.org.tr), herkese açık; borsa adı ve son işlem tarihiyle gösterilir.',
+    formatVersion: 'tobb-borsa-v1',
+    parse: (body: string) => parseTobbBorsa(body),
+    place: {
+      id: `tobb-${b.kod}`,
+      name: `${b.ad} Ticaret Borsası`,
+      province: b.il,
+      lat: b.lat,
+      lon: b.lon,
+      approx: true,
+    },
+  }));
 }
 
 type FetchFn = (

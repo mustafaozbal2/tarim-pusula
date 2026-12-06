@@ -2,11 +2,11 @@ import { colors, radius } from '@tarim/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
-import { api, type Mesaj, type Sohbet } from '../../src/api';
+import { api, SIKAYET_NEDENLERI, type Mesaj, type SikayetNeden, type Sohbet } from '../../src/api';
 import { bugunTr, gun, kg, puanYazi, sayi, tl } from '../../src/bicim';
 import { Alan, Dugme, Kart, Not, Sayfa, Secim, useVeri, Yazi, Yukleniyor } from '../../src/ui';
 
-/** Sohbet: mesaj, teklif (talepte TL/kg + kg, ilanda toplam TL), kabul ve puan. 15 sn'de bir yenilenir. */
+/** Sohbet: mesaj, teklif (talepte TL/kg + kg, ilanda toplam TL), kabul, puan ve şikâyet. Yeni mesaj anında gelir (uzun yoklama). */
 export default function SohbetEkrani() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { veri: s, hata, yenile } = useVeri(() => api.sohbet(id), [id]);
@@ -17,11 +17,36 @@ export default function SohbetEkrani() {
   const [mesgul, setMesgul] = useState(false);
   const [islemHata, setIslemHata] = useState<string | null>(null);
 
+  const [sikayetAcik, setSikayetAcik] = useState(false);
+  const [sikayetNeden, setSikayetNeden] = useState<SikayetNeden | null>(null);
+  const [sikayetSonuc, setSikayetSonuc] = useState<string | null>(null);
+  const sonMesaj = s?.mesajlar.at(-1)?.id ?? 0;
+  const hazir = !!s;
+
   useEffect(() => {
-    // shortcut: anlık mesaj için 15 sn yoklama; kullanıcı sayısı artınca WebSocket/Durable Object'e geç.
-    const t = setInterval(() => void yenile(), 15_000);
-    return () => clearInterval(t);
-  }, [yenile]);
+    // Uzun yoklama: sunucu yeni mesaj gelene (ya da ~25 sn) kadar yanıtı tutar; gelince sohbet yenilenir.
+    // Ağ koparsa 5 sn beklenip tekrar denenir; ekrandan çıkınca durur.
+    if (!hazir) return;
+    let dur = false;
+    void (async () => {
+      while (!dur) {
+        try {
+          const r = await api.bekle(id, sonMesaj);
+          if (dur) return;
+          if (r.yeni) {
+            await yenile();
+            return; // sonMesaj değişince efekt yeniden kurulur
+          }
+        } catch {
+          if (dur) return;
+          await new Promise((ok) => setTimeout(ok, 5_000));
+        }
+      }
+    })();
+    return () => {
+      dur = true;
+    };
+  }, [id, sonMesaj, yenile, hazir]);
 
   if (hata && !s)
     return (
@@ -110,6 +135,28 @@ export default function SohbetEkrani() {
           />
         ) : null}
         {islemHata ? <Not>{islemHata}</Not> : null}
+        {sikayetSonuc ? <Not ton="bilgi">{sikayetSonuc}</Not> : null}
+        {sikayetAcik ? (
+          <Kart>
+            <Yazi kalin>Neden şikâyet ediyorsunuz?</Yazi>
+            <Secim secenekler={SIKAYET_NEDENLERI} deger={sikayetNeden} sec={setSikayetNeden} />
+            <Dugme
+              etiket="Şikâyeti gönder"
+              tur="tehlike"
+              mesgul={mesgul}
+              devreDisi={!sikayetNeden}
+              onPress={() =>
+                void calistir(async () => {
+                  await api.sikayet({ hedefTur: 'sohbet', hedefId: s.id, neden: sikayetNeden! });
+                  setSikayetAcik(false);
+                  setSikayetSonuc('Şikâyetiniz alındı. Yöneticiler inceleyecek.');
+                })
+              }
+            />
+          </Kart>
+        ) : (
+          <Dugme etiket="Şikâyet et" tur="ikinci" onPress={() => setSikayetAcik(true)} />
+        )}
         <Kart>
           {teklifAcik ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>

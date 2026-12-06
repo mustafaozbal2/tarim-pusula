@@ -115,7 +115,9 @@ describe('panel menüsü', () => {
       '/uzman',
     ]);
     const admin = panelMenu(['admin']).map((m) => m.path);
-    expect(admin).toEqual(expect.arrayContaining(['/denetim', '/cihazlar', '/kullanicilar']));
+    expect(admin).toEqual(
+      expect.arrayContaining(['/denetim', '/cihazlar', '/kullanicilar', '/pazar']),
+    );
     // kurum yöneticisi yönetim sayfalarını göremez
     for (const p of [
       '/arazi',
@@ -126,6 +128,7 @@ describe('panel menüsü', () => {
       '/cihazlar',
       '/denetim',
       '/kullanicilar',
+      '/pazar',
     ])
       expect(canOpen(p, ['institution_admin']), p).toBe(false);
     expect(canOpen('/', ['institution_admin'])).toBe(true);

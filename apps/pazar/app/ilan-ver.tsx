@@ -1,7 +1,10 @@
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Image, View } from 'react-native';
 import { api, KATEGORILER, type Kategori } from '../src/api';
 import { sayi } from '../src/bicim';
+import { sigdir } from '../src/foto';
 import { useOturum } from '../src/oturum';
 import { Alan, Dugme, Kart, Not, Sayfa, Secim, Yazi } from '../src/ui';
 
@@ -13,8 +16,32 @@ export default function IlanVer() {
   const [baslik, setBaslik] = useState('');
   const [aciklama, setAciklama] = useState('');
   const [fiyat, setFiyat] = useState('');
+  const [fotolar, setFotolar] = useState<{ uri: string; veri: string; mime: string }[]>([]);
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+
+  const fotoSec = async () => {
+    setHata(null);
+    if (fotolar.length >= 3) return;
+    try {
+      let son: string | null = null;
+      const r = await sigdir(async (kalite) => {
+        const x = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          quality: kalite,
+          base64: true,
+        });
+        if (x.canceled || !x.assets[0]?.base64) return null;
+        son = x.assets[0].uri;
+        return x.assets[0].base64;
+      });
+      if (r === 'buyuk') return setHata('Fotoğraf çok büyük; daha küçük bir fotoğraf seçin');
+      if (!r || !son) return;
+      setFotolar((f) => [...f, { uri: son!, veri: r.veri, mime: r.mime }]);
+    } catch {
+      setHata('Fotoğraf seçilemedi. Galeri iznini kontrol edin.');
+    }
+  };
 
   const gonder = async () => {
     setHata(null);
@@ -32,6 +59,12 @@ export default function IlanVer() {
         fiyatTl: f,
         durumUrun: durum,
       });
+      // Fotoğraflar ilandan sonra yüklenir; biri yüklenmezse ilan yine de yayında kalır, ayrıntıda söylenir.
+      let yuklenmeyen = 0;
+      for (const [sira, f] of fotolar.entries())
+        await api.fotoYukle(r.id, sira, f.mime, f.veri).catch(() => void yuklenmeyen++);
+      if (yuklenmeyen)
+        setHata(`${yuklenmeyen} fotoğraf yüklenemedi; ilan yayında, sonra tekrar ekleyemezsiniz.`);
       router.replace(`/ilan/${r.id}`);
     } catch (e) {
       setHata((e as Error).message);
@@ -80,6 +113,29 @@ export default function IlanVer() {
           keyboardType="decimal-pad"
         />
         <Yazi soluk>İlan, pazar profilinizdeki il ve ilçeyle yayınlanır.</Yazi>
+      </Kart>
+      <Kart>
+        <Yazi kalin>Fotoğraf (en çok 3)</Yazi>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {fotolar.map((f, i) => (
+            <Image
+              key={f.uri + i}
+              source={{ uri: f.uri }}
+              style={{ width: 96, height: 72, borderRadius: 8 }}
+              accessibilityLabel={`Seçilen fotoğraf ${i + 1}`}
+            />
+          ))}
+        </View>
+        {fotolar.length < 3 ? (
+          <Dugme etiket="Fotoğraf ekle" tur="ikinci" onPress={() => void fotoSec()} />
+        ) : null}
+        {fotolar.length ? (
+          <Dugme
+            etiket="Sonuncuyu çıkar"
+            tur="ikinci"
+            onPress={() => setFotolar((f) => f.slice(0, -1))}
+          />
+        ) : null}
       </Kart>
       {hata ? <Not>{hata}</Not> : null}
       <Dugme etiket="İlanı yayınla" mesgul={mesgul} onPress={() => void gonder()} />

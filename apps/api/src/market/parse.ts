@@ -30,7 +30,7 @@ export function normalizeName(s: string): string {
 /** Ürün adından ürün kimliği (data/crops_tr.csv). Yer fıstığı ve zeytinyağı Antep fıstığı/zeytin DEĞİLDİR. */
 export function cropIdFor(name: string): string | null {
   const n = normalizeName(name);
-  if (/yer fistigi|zeytinyag|fistik ezmesi/.test(n)) return null;
+  if (/yer fistigi|zeytin ?yagi|fistik ezmesi|\bunu\b/.test(n)) return null;
   if (/antep fistigi|^fistik\b|\bfistik\b/.test(n)) return 'antep-fistigi';
   if (/\bzeytin\b/.test(n)) return 'zeytin';
   if (/\bbugday\b/.test(n)) return 'bugday';
@@ -225,6 +225,33 @@ export function parseBorsaBulletin(html: string): PriceRecord[] {
       parseTrNumber(hi),
       day,
     );
+  }
+  return out;
+}
+
+/** Tahıl TL/kg için makul üst sınır: bunun üstü birim hatasıdır (ör. TL/ton'un kg diye yazılması). */
+const TAHIL_UST = 100;
+const TOBB_ESKI_GUN = 45;
+
+/**
+ * TOBB Ticaret Borsaları ürün fiyat sayfası (borsa.tobb.org.tr/fiyat_borsa.php?borsakod=...), borsa başına
+ * son işlem fiyatları: Ürün | Birim | Son işlem tarihi | En az | En çok | Ortalama | ... Tarih her satırda ayrıdır;
+ * `simdi`den 45 günden eski satır güncel fiyat sayılmaz, atlanır. Tahıl için makul olmayan fiyat atılır.
+ */
+export function parseTobbBorsa(html: string, simdi: Date = new Date()): PriceRecord[] {
+  const out: PriceRecord[] = [];
+  const sinir = simdi.getTime() - TOBB_ESKI_GUN * 86_400_000;
+  for (const row of html.match(/<tr[\s\S]*?<\/tr>/gi) ?? []) {
+    const cells = (row.match(/<td[\s\S]*?<\/td>/gi) ?? []).map(stripTags);
+    if (cells.length < 6) continue;
+    const [name, unit, when, lo, hi] = cells as [string, string, string, string, string];
+    const day = parseDay(when);
+    if (!day || Date.parse(day) < sinir) continue;
+    const before = out.length;
+    push(out, name, unit, parseTrNumber(lo), parseTrNumber(hi), day);
+    const r = out[before];
+    if (r && (r.cropId === 'bugday' || r.cropId === 'arpa') && r.priceMax > TAHIL_UST)
+      out.length = before;
   }
   return out;
 }
