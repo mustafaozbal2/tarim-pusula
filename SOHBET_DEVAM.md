@@ -1,5 +1,10 @@
 # SOHBET_DEVAM — Yeni sohbet buradan başlar
 
+> **EN GÜNCEL DURUM 06.12.2026 (G40):** Aşağıdaki 15.11 notu eskidir. Son yapılanlar ve yarım kalanlar için önce
+> `.overnight/NOTES.md`'nin sonundaki G39–G40 bölümlerini ve `docs/KARARLAR.md`'nin sonunu oku. Özet: Pusula Pazar
+> mobil uygulaması 0.2.0 APK sitede (fotoğraf, şikâyet, anlık mesaj, bildirim); TOBB borsa fiyatları, IoT sulama ekranı,
+> uydudan yeşillik planlamada eklendi. Commit edilmemiş: `docs/Tarim_Pusula_Yerel_Urun_Koprusu_Onerisi.docx`, `docs/tarama/`, `docs/toplanti/`.
+
 ## Durum — 15.11.2026
 
 **Son iş (G36, 15.11): SON SÜRÜM 1.0.0.** Uygulama içi tanıtım (karşılama + 32 sayfa turu + mavi ampul), uzman onayı aşaması kapalı (`UZMAN_ONAYI=1` ile açılır; CLAUDE.md kural 1 güncellendi), ülke geneli kaynaklar ve duyuru ömrü, haberlerin sekmelere dağılması, Nuvia sohbeti yenilendi, "Cevabı bildir" (Play), kabartmalı tasarım, hız. Ayrıntı: docs/KARARLAR.md G36 ve .overnight/NOTES.md G36. Yerel kod değişmedi: `runtimeVersion` 0.3.0 sabit, sürüm OTA ile gider. Mustafa'dan beklenenler: TÜİK SDMX servisi başvurusu, Play Console hesabı ve AAB derlemesi, `site/config.js` iletişim bilgisi, gerçek SMS sağlayıcısı (isteğe bağlı).
