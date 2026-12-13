@@ -92,7 +92,7 @@
         "REQUEST_INSTALL_PACKAGES"
       ],
       "blockedPermissions": ["READ_CONTACTS", "READ_SMS", "SYSTEM_ALERT_WINDOW"],
-      "versionCode": 4
+      "versionCode": 5
     },
     "extra": {
       "router": {
