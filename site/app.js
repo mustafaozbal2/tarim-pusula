@@ -8,10 +8,11 @@
   };
 
   // Ücretsiz sunucu 15 dk boşta kalınca uyur; site açılırken uyandır ki uygulama ilk açılışta beklemesin.
-  try {
-    fetch('https://tarim-pusula-api.onrender.com/health', { mode: 'no-cors', cache: 'no-store' });
-  } catch (e) {
-    /* önemsiz */
+  // no-cors değil: API'nin CORP: same-site başlığı opak yanıtı engelleyip konsola hata düşürüyordu; API CORS'a açık.
+  if (window.fetch) {
+    fetch('https://tarim-pusula-api.onrender.com/health', { cache: 'no-store' }).catch(function () {
+      /* önemsiz */
+    });
   }
 
   // Üst çubuk: kaydırınca dolgu
