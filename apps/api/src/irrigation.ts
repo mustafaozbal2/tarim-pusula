@@ -108,12 +108,29 @@ export class IrrigationService implements OnModuleInit, OnModuleDestroy {
     this.bus?.disconnect();
   }
 
+  /**
+   * Yazma yetkisi kalkan kişi, kurduğu cihazın sırrını biliyor: sır iptal edilir ve cihaz aracıdan düşer.
+   * Tarla sahibi cihazı yeniden kurar (yeni sır).
+   */
+  async sirIptal(fieldId: string, userId: string): Promise<void> {
+    const rows = await this.data.system((q) =>
+      q.query<{ id: string }>(
+        `DELETE FROM device_secrets s USING devices d
+         WHERE d.id = s.device_id AND d.field_id = $1 AND EXISTS (
+           SELECT 1 FROM audit_log a
+           WHERE a.actor_id = $2 AND a.action = 'device.provision' AND a.entity_id = s.device_id::text)
+         RETURNING s.device_id AS id`,
+        [fieldId, userId],
+      ),
+    );
+    for (const r of rows) this.broker.removeUser(r.id);
+  }
+
   /** Cihaz kimliği üretir (ya da döndürür). Sır yalnız bu yanıtta görünür. */
   async provision(me: Principal, deviceId: string) {
     await this.data.runOne(me, 'devices.provision', deviceId, async (q) => {
       const [d] = await q.query<{ id: string }>(
-        `SELECT id FROM devices WHERE id = $1 AND kind IN ('sulama', 'nem-sensoru', 'hava-istasyonu')
-           AND can_access_field(field_id, 'write')`,
+        `SELECT id FROM devices WHERE id = $1 AND can_access_field(field_id, 'write')`,
         [deviceId],
       );
       if (d)

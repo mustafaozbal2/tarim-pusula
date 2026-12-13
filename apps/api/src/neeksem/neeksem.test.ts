@@ -190,7 +190,8 @@ describe('niyet beyanı', () => {
 
     const t = await call('GET', `/fields/${nizip}/ne-eksem`, ali.token);
     const ay = t.body.ranked.find((x: any) => x.cropId === 'aycicegi');
-    expect(ay.intents).toEqual({ decare: 32, count: 2 });
+    // 2 kişi: küçük hücre gizlenir, kendi beyanı görünür
+    expect(ay.intents).toEqual({ decare: 0, count: 0 });
     expect(ay.mine).toBe(12);
     expect(t.body.myIntents).toEqual([
       { id: a.body.id, cropId: 'aycicegi', name: 'Ayçiçeği', dekar: 12 },
@@ -201,7 +202,28 @@ describe('niyet beyanı', () => {
     expect(d.status).toBe(204);
     const t2 = await call('GET', `/fields/${nizip}/ne-eksem`, ali.token);
     expect(t2.body.myIntents).toEqual([]);
-    expect(t2.body.ranked.find((x: any) => x.cropId === 'aycicegi').intents.decare).toBe(20);
+    // 5 kişiye ulaşınca toplam açılır (Veli + 4 yeni beyan = 5 kişi, 20 + 4*5 dekar)
+    for (let g = 1; g <= 4; g++) {
+      const u = await login(`+9053212310${g}0`);
+      const alan = {
+        name: 'T',
+        province: 'Gaziantep',
+        district: 'Nizip',
+        lat: 37,
+        lon: 37.8,
+        areaDecare: 10,
+      };
+      const f = await call('POST', '/fields', u.token, alan);
+      await call('POST', `/fields/${f.body.id}/ne-eksem/niyet`, u.token, {
+        cropId: 'aycicegi',
+        dekar: 5,
+      });
+    }
+    const t3 = await call('GET', `/fields/${nizip}/ne-eksem`, ali.token);
+    expect(t3.body.ranked.find((x: any) => x.cropId === 'aycicegi').intents).toEqual({
+      decare: 40,
+      count: 5,
+    });
   });
 
   it('tarla alanından büyük beyan, bilinmeyen ürün ve başkasının tarlası reddedilir', async () => {

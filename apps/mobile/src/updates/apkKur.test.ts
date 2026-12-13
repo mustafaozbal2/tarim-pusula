@@ -40,6 +40,7 @@ describe('uygulama içi APK kurulumu', () => {
     const { k } = kurucu();
     expect(await apkKur('http://x.com/a.apk', k)).toBe('hata');
     expect(await apkKur('https://x.com/a.html', k)).toBe('hata');
+    expect(await apkKur('https://kotu.example/a.apk', k)).toBe('hata'); // yabancı site
     const bozuk = kurucu({ indir: async () => Promise.reject(new Error('ağ')) });
     expect(await apkKur('https://x.com/a.apk', bozuk.k)).toBe('hata');
     const ac = kurucu({ kurucuyuAc: async () => Promise.reject(new Error('intent')) });

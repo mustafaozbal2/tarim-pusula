@@ -44,6 +44,7 @@ import { AuthService } from './auth/auth.service';
 import type { SmsProvider } from './auth/sms';
 import { WHATSAPP } from './weather/tokens';
 import { DataService } from './data.service';
+import { IrrigationService } from './irrigation';
 import { buildExport } from './wallet';
 import { pazarDisaAktar } from './pazar/disa-aktar';
 import type { Principal, Queryable } from './db/db';
@@ -127,6 +128,7 @@ export class FieldsController {
   constructor(
     @Inject(DataService) private readonly data: DataService,
     @Inject(PLACES) private readonly places: Places,
+    @Inject(IrrigationService) private readonly irrigation: IrrigationService,
   ) {}
 
   @Post()
@@ -189,9 +191,9 @@ export class FieldsController {
 
   /** Sahibi yakın/danışmana erişim verir (okuma ya da yazma). */
   @Post(':id/access')
-  grant(@Me() me: Principal, @Param('id') id: string, @Body() body: unknown) {
+  async grant(@Me() me: Principal, @Param('id') id: string, @Body() body: unknown) {
     const g = parse(fieldAccessGrantSchema, body);
-    return this.data.runOne(me, 'fields.access.grant', id, async (q) => {
+    const sonuc = await this.data.runOne(me, 'fields.access.grant', id, async (q) => {
       const [row] = await q.query(
         `INSERT INTO field_access(field_id, user_id, level) VALUES ($1,$2,$3)
          ON CONFLICT (field_id, user_id) DO UPDATE SET level = EXCLUDED.level
@@ -200,6 +202,8 @@ export class FieldsController {
       );
       return row;
     });
+    if (g.level !== 'write') await this.irrigation.sirIptal(id, g.userId);
+    return sonuc;
   }
 
   @Delete(':id/access/:userId')
@@ -212,6 +216,7 @@ export class FieldsController {
       );
       return row;
     });
+    await this.irrigation.sirIptal(id, userId);
   }
 }
 

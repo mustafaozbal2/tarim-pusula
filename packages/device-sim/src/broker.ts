@@ -84,6 +84,9 @@ export class InMemoryBroker {
 
   removeUser(user: string): void {
     this.creds.delete(user);
+    // Açık bağlantı da düşer: eski parolayla dinlemeye devam edilemez.
+    this.sessions.get(user)?.client?.disconnect();
+    this.sessions.delete(user);
   }
 
   /** `persistent`: bağlantı kopunca kuyruğa alınan mesajlar yeniden bağlanınca teslim edilir. */

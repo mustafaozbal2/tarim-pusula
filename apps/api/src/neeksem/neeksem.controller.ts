@@ -136,7 +136,9 @@ export class NeEksemController {
       ? await this.data.system((q) =>
           q.query<{ cropId: string; decare: number; count: number }>(
             `SELECT crop_id AS "cropId", sum(dekar)::float8 AS decare, count(*)::int AS count
-             FROM ekim_niyetleri WHERE season = $1 AND province = $2 GROUP BY crop_id`,
+             FROM ekim_niyetleri WHERE season = $1 AND province = $2 GROUP BY crop_id
+             -- Küçük hücre gizleme: 5 kişiden az beyanda tek kişinin dekarı çıkarılabilirdi.
+             HAVING count(DISTINCT user_id) >= 5`,
             [season, f.province],
           ),
         )

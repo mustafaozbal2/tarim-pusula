@@ -46,6 +46,7 @@ describe('G18 EAS ve uygulama yapılandırması', () => {
     expect(app.plugins).toContain('./plugins/with-cleartext');
     const plugin = readFileSync(join(ROOT, 'plugins/with-cleartext.js'), 'utf8');
     expect(plugin).toMatch(/usesCleartextTraffic/);
+    expect(plugin).toMatch(/startsWith\('http:\/\/'\)/); // https derlemesinde kapalı
   });
 
   it('simge, uyarlanabilir simge ve açılış ekranı var; yeni palet', () => {

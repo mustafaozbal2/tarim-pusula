@@ -48,8 +48,8 @@ async function bootstrap() {
           : new FakePushClient(),
     }),
   );
-  // PDF yükleme base64 geldiğinden gövde sınırı varsayılandan (100 kb) yüksek.
-  app.useBodyParser('json', { limit: '30mb' });
+  // Canlı sunucuyla (demo-server) aynı sınır: görsel/PDF base64 gelir, daha büyüğü belleği şişirmeye açıktır.
+  app.useBodyParser('json', { limit: '2mb' });
   app.disable('x-powered-by');
   app.useGlobalFilters(new GovdeHatasiFiltresi());
   app.use(securityHeaders({ hsts: process.env['NODE_ENV'] === 'production' }));

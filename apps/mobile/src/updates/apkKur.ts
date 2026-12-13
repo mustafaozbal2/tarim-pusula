@@ -18,7 +18,8 @@ export async function apkKur(
   k: ApkKurucu,
   ilerleme: (oran: number) => void = () => undefined,
 ): Promise<KurSonuc> {
-  if (!/^https:\/\/[^\s]+\.apk(\?[^\s]*)?$/i.test(adres)) return 'hata';
+  // Yalnız kendi sitemizden: sürüm yanıtı değiştirilse bile başka yerden APK indirilmez. İmzayı Android doğrular.
+  if (!/^https:\/\/tarimpusula\.onrender\.com\/[^\s]+\.apk(\?[^\s]*)?$/i.test(adres)) return 'hata';
   try {
     const dosya = await k.indir(adres, ilerleme);
     await k.kurucuyuAc(await k.icerikAdresi(dosya));

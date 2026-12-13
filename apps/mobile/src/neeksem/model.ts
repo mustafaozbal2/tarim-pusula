@@ -61,7 +61,7 @@ export function niyetSatiri(
     parca.push(
       `Bölgende ${r.intents.count} çiftçi toplam ${Math.round(r.intents.decare)} dekar niyet bildirdi`,
     );
-  else parca.push('Bölgende henüz niyet beyanı yok');
+  else parca.push('Bölge toplamı en az 5 çiftçi beyan edince görünür');
   if (r.remainingQuota !== null) parca.push(`kalan kota ≈ ${Math.round(r.remainingQuota)} dekar`);
   if (r.mine !== null) parca.push(`senin beyanın ${r.mine} dekar`);
   return parca.join(' · ');

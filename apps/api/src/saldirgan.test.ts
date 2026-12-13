@@ -613,3 +613,70 @@ describe('IoT: sahte ve tekrar oynatılan veri', () => {
     ).toBe(400);
   });
 });
+
+describe('yetki iptali: cihaz sırrı', () => {
+  it('yazma yetkisi kalkan kişinin kurduğu cihazın sırrı geçersizleşir', async () => {
+    const [d] = await sql<{ id: string }>(
+      `INSERT INTO devices(field_id, name, kind) VALUES ($1, 'Nem İptal', 'nem-sensoru') RETURNING id`,
+      [ciftciTarla],
+    );
+    const yetki = { userId: komsu.userId, level: 'write' };
+    expect((await call('POST', `/fields/${ciftciTarla}/access`, ciftci.token, yetki)).status).toBe(
+      201,
+    );
+    const p = await call('POST', `/devices/${d!.id}/provision`, komsu.token);
+    expect(p.status).toBe(201);
+    const del = await call('DELETE', `/fields/${ciftciTarla}/access/${komsu.userId}`, ciftci.token);
+    expect(del.status).toBe(204);
+
+    const olcumler = [{ at: new Date().toISOString(), metric: 'soil-moisture', value: 0.2 }];
+    const z = Date.now();
+    const r = await call(
+      'POST',
+      '/iot/olcum',
+      undefined,
+      { olcumler },
+      {
+        'x-cihaz': d!.id,
+        'x-zaman': String(z),
+        'x-imza': iotImzala(p.body.secret, imzaMetni(d!.id, z, olcumler as never)),
+      },
+    );
+    expect(r.status).toBe(401);
+    expect(await sql('SELECT 1 FROM device_secrets WHERE device_id = $1', [d!.id])).toEqual([]);
+  });
+});
+
+describe('cihaz konumu ve çizim ucu', () => {
+  it('drone anahtar alır, konum gönderir; olmayan konum reddedilir', async () => {
+    const [d] = await sql<{ id: string }>(
+      `INSERT INTO devices(field_id, name, kind) VALUES ($1, 'Drone', 'drone') RETURNING id`,
+      [ciftciTarla],
+    );
+    const p = await call('POST', `/devices/${d!.id}/provision`, ciftci.token);
+    expect(p.status).toBe(201);
+    const at = new Date().toISOString();
+    const olcumler = [
+      { at, metric: 'lat', value: 39.12 },
+      { at, metric: 'lon', value: 27.18 },
+      { at: new Date(Date.now() - 1000).toISOString(), metric: 'lat', value: 500 },
+    ];
+    const z = Date.now();
+    const r = await call(
+      'POST',
+      '/iot/olcum',
+      undefined,
+      { olcumler },
+      {
+        'x-cihaz': d!.id,
+        'x-zaman': String(z),
+        'x-imza': iotImzala(p.body.secret, imzaMetni(d!.id, z, olcumler as never)),
+      },
+    );
+    expect(r.body).toEqual({ yazilan: 2, tekrar: 0, reddedilen: 1 });
+  });
+  it('çizim ucu: olmayan duyuru ve bozuk ad 404, hata sızdırmaz', async () => {
+    for (const ad of ['00000000-0000-0000-0000-000000000000.jpg', '..%2F..%2Fx', 'a.jpg'])
+      expect((await call('GET', `/cizim/duyuru/${ad}`)).status).toBe(404);
+  });
+});
