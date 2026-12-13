@@ -23,6 +23,9 @@ export async function loadCalendar(
   kv: KV,
   pick?: string,
 ): Promise<CalendarResult | null> {
+  // Hız: arazi listesi ve takvim sırayla değil birlikte istenir (önbellekteki seçili araziye göre).
+  const onceki = await oncekiArazi(kv, pick);
+  const takvimSozu = onceki ? api.calendar(onceki, CALENDAR_DAYS).catch(() => null) : null;
   let fields: FieldDto[];
   try {
     fields = await api.fields();
@@ -36,7 +39,8 @@ export async function loadCalendar(
   const field = fields.find((f) => f.id === chosenId) ?? fields[0]!;
   await kv.set(SELECTED, field.id);
   try {
-    const data = await api.calendar(field.id, CALENDAR_DAYS);
+    const hazir = field.id === onceki ? await takvimSozu : null;
+    const data = hazir ?? (await api.calendar(field.id, CALENDAR_DAYS));
     const at = new Date().toISOString();
     await kv.set(key(field.id), JSON.stringify({ at, data }));
     return { field, fields, data, at, offline: false };
@@ -46,4 +50,22 @@ export async function loadCalendar(
     const c = JSON.parse(raw) as { at: string; data: CalendarDto };
     return { field, fields, data: c.data, at: c.at, offline: true };
   }
+}
+
+async function oncekiArazi(kv: KV, pick?: string): Promise<string | null> {
+  if (pick) return pick;
+  return kv.get(SELECTED);
+}
+
+/** Ekran açılır açılmaz gösterilecek son takvim (ağ beklenmez); yoksa null. */
+export async function onbellekTakvim(kv: KV, pick?: string): Promise<CalendarResult | null> {
+  const raw = await kv.get(FIELDS_CACHE);
+  const fields = raw ? (JSON.parse(raw) as { fields: FieldDto[] }).fields : [];
+  const id = pick ?? (await kv.get(SELECTED));
+  const field = fields.find((f) => f.id === id) ?? fields[0];
+  if (!field) return null;
+  const c = await kv.get(key(field.id));
+  if (!c) return null;
+  const v = JSON.parse(c) as { at: string; data: CalendarDto };
+  return { field, fields, data: v.data, at: v.at, offline: false };
 }

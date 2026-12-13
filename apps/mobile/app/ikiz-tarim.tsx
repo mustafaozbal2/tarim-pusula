@@ -291,7 +291,18 @@ export default function IkizTarimScreen() {
       </View>
       {offline ? <Notice tone="warn">Sunucuya ulaşılamadı; son hesap gösteriliyor.</Notice> : null}
       {dto.weather.sample ? (
-        <Notice tone="warn">Hava verisi örnek veridir; gerçek tahmin değildir.</Notice>
+        <Card style={[styles.card, styles.prototip]} testID="ikiz-prototip">
+          <Text style={styles.prototipBaslik}>Örnek tarla gösteriliyor</Text>
+          <Text style={styles.body}>
+            Ekran nasıl çalıştığını örnek havayla gösteriyor. Sensörünü ekleyince toprağındaki su,
+            sulama günü ve senaryolar senin tarlanla hesaplanır.
+          </Text>
+          <Button
+            label="Sensör ekle"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/cihaz-ekle', params: { fieldId: field.id } })}
+          />
+        </Card>
       ) : null}
 
       {/* Bugün */}
@@ -411,7 +422,7 @@ export default function IkizTarimScreen() {
                   </Pressable>
                 ))}
               </View>
-              <Text style={styles.etiket}>Kaç mm? (1 mm = dekara 1 ton su)</Text>
+              <Text style={styles.etiket}>Kaç mm? (1 mm = dönüme 1 ton su)</Text>
               <TextInput
                 testID="ikiz-kayit-mm"
                 value={kayitMm}
@@ -522,7 +533,9 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   body: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
   tarlaAdi: { fontFamily: fontFamily.extrabold, fontSize: 19, color: colors.forest, flex: 1 },
-  basili: { transform: [{ translateY: 2 }], borderBottomWidth: 1.5, opacity: 0.94 },
+  basili: { transform: [{ scale: 1.03 }], elevation: 6, shadowOpacity: 0.3 },
+  prototip: { gap: 6, backgroundColor: '#FFF6E0', borderColor: '#E0A21A' },
+  prototipBaslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: '#8A5A00' },
   small: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.small,

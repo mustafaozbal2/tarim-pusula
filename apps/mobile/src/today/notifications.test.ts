@@ -33,7 +33,7 @@ function today(over: Partial<TodayDto['frost']> = {}, water: TodayDto['waterNeed
 describe('buildNotifications', () => {
   it('onaysız eşikte don ve su satırı hiç yoktur; "onay bekliyor" yazısı çıkmaz', () => {
     const rows = buildNotifications(today());
-    expect(rows.length).toBeGreaterThanOrEqual(3);
+    expect(rows.length).toBeGreaterThanOrEqual(1);
     expect(rows.some((r) => r.id === 'don' || r.id === 'su')).toBe(false);
     expect(rows.some((r) => r.tone === 'warning')).toBe(false);
     expect(JSON.stringify(rows)).not.toMatch(/onayı bekl/i);
@@ -41,7 +41,11 @@ describe('buildNotifications', () => {
 
   it('sıcaklık satırı yuvarlanmış değer verir, yağış yokken yağış satırı yoktur', () => {
     const rows = buildNotifications(today());
-    expect(rows.find((r) => r.id === 'sicaklik')?.title).toBe('En düşük 3°, en yüksek 18°');
+    expect(rows.find((r) => r.id === 'hava')?.title).toBe(
+      'Bugün hava parçalı bulutlu. En düşük 3°, en yüksek 18°',
+    );
+    // Günlük olgu tek satır: ayrı "hava", "sıcaklık", "su kaybı" satırları yok.
+    expect(rows.map((r) => r.id)).toEqual(['hava']);
     expect(rows.some((r) => r.id === 'yagis')).toBe(false);
   });
 

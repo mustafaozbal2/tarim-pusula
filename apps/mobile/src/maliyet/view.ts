@@ -96,3 +96,14 @@ ${hal ? `<p>${kacis(hal)} Kaynak: ${kacis(d.hal!.kaynak)}, ${d.hal!.tarih}.</p>`
 <h2>Kayıtlar</h2><table>${kayitlar || '<tr><td>Kayıt yok</td></tr>'}</table>
 <p>Tarım Pusula · Bu rapor çiftçinin kendi girdiği kayıtlardan hazırlanmıştır.</p></body></html>`;
 }
+
+/** Çiftçinin yazdığı verimi toplam kiloya çevirir: "ton" → ×1000; "dönüm başına kilo" → × dönüm. */
+export function verimKilo(
+  deger: number | null,
+  birim: 'ton' | 'donum',
+  donum: number | null,
+): number | null {
+  if (!deger || deger <= 0) return null;
+  if (birim === 'ton' || !donum) return Math.round(deger * 1000);
+  return Math.round(deger * donum);
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MaliyetDefteriDto } from '../api/client';
-import { halCumlesi, raporHtml, tl, tutarOku } from './view';
+import { halCumlesi, raporHtml, tl, tutarOku, verimKilo } from './view';
 
 const defter: MaliyetDefteriDto = {
   sezon: '2026',
@@ -76,5 +76,17 @@ describe('maliyet görünümü', () => {
     expect(h).toContain('Zarar');
     expect(h).toContain('Zeytinlik &lt;A&gt;');
     expect(h).not.toContain('<script>');
+  });
+});
+
+describe('verim birimi (çiftçi ton ya da dönüm başına kilo yazar)', () => {
+  it('toplam kiloya çevirir', () => {
+    expect(verimKilo(4, 'ton', 12)).toBe(4000);
+    expect(verimKilo(0.5, 'ton', null)).toBe(500);
+    expect(verimKilo(350, 'donum', 12)).toBe(4200);
+    // Alan bilinmiyorsa dönüm başına hesap yapılamaz: ton sayılır.
+    expect(verimKilo(3, 'donum', null)).toBe(3000);
+    expect(verimKilo(null, 'ton', 5)).toBeNull();
+    expect(verimKilo(0, 'ton', 5)).toBeNull();
   });
 });

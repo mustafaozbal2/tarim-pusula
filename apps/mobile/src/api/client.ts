@@ -725,6 +725,11 @@ export interface DailyDto {
   tMinC: number;
   tMaxC: number;
   precipMm: number | null;
+  rhMeanPct?: number | null;
+  windMeanMs?: number | null;
+  gustMaxMs?: number | null;
+  snowCm?: number | null;
+  et0OpenMeteoMm?: number | null;
 }
 
 export type FrostAssessmentDto =

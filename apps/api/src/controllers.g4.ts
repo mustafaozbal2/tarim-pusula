@@ -191,10 +191,20 @@ export class FieldCalendarController {
             )
           : [];
         const gorselOf = new Map(gorseller.map((g) => [g.id, g.imageDataUrl]));
-        return uyan.map((a) => ({ ...a, imageDataUrl: gorselOf.get(a.id) ?? null }));
+        const [urun] = s.cropId
+          ? await q.query<{ nameTr: string }>(
+              'SELECT name_tr AS "nameTr" FROM crops WHERE id = $1',
+              [s.cropId],
+            )
+          : [];
+        return {
+          urunAdi: urun?.nameTr,
+          liste: uyan.map((a) => ({ ...a, imageDataUrl: gorselOf.get(a.id) ?? null })),
+        };
       },
     );
-    const cards = (extra as AnnouncementRow[]).map((a) => ({
+    const { urunAdi, liste } = extra as { urunAdi?: string; liste: AnnouncementRow[] };
+    const cards = liste.map((a) => ({
       id: a.id,
       sourceOrg: a.sourceOrg,
       title: a.title,
@@ -211,7 +221,7 @@ export class FieldCalendarController {
       // Ülke geneli (hedef yeri olmayan) duyuru: ekranda yerel haberlerin arkasına sıralanır.
       nationwide: (a.targeting.places ?? []).length === 0 && !a.targeting.circle,
       needsBadge: needsDraftBadge(a.reviewStatus),
-      why: explainMatch(a.targeting, site),
+      why: explainMatch(a.targeting, site, { tarlaAdi: f.name, urunAdi }),
     }));
     return { fieldId: f.id, announcements: cards };
   }

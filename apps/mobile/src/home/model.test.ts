@@ -12,6 +12,7 @@ import {
   fitFontSize,
   homeCards,
   nextCardIndex,
+  yumusak,
   placeLine,
   rowsForTab,
   havaUyariSatirlari,
@@ -217,6 +218,12 @@ describe('yardımcılar', () => {
   it('kayan şerit döngüsel ilerler; boş şeritte 0', () => {
     expect(nextCardIndex(0, 5)).toBe(1);
     expect(nextCardIndex(4, 5)).toBe(0);
+    // Kayma eğrisi: uçlarda yavaş, ortada simetrik, tekdüze artan.
+    expect(yumusak(0)).toBe(0);
+    expect(yumusak(1)).toBe(1);
+    expect(yumusak(0.5)).toBeCloseTo(0.5);
+    expect(yumusak(0.1)).toBeLessThan(0.1);
+    expect(yumusak(0.9)).toBeGreaterThan(0.9);
     expect(nextCardIndex(2, 0)).toBe(0);
   });
   it('il, ilçe satırı', () => {

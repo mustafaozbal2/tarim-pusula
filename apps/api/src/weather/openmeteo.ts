@@ -110,6 +110,8 @@ export interface OpenMeteoOptions {
   forecastDays?: number;
 }
 
+import { hissedilenSicaklik } from './hissedilen';
+
 const SOURCE = 'Open-Meteo (open-meteo.com, CC BY 4.0)';
 const DAILY =
   'temperature_2m_max,temperature_2m_min,shortwave_radiation_sum,relative_humidity_2m_mean,wind_speed_10m_mean,precipitation_sum,et0_fao_evapotranspiration,snowfall_sum,wind_gusts_10m_max';
@@ -128,7 +130,8 @@ export class OpenMeteoClient implements WeatherProvider {
 
   constructor(private readonly opts: OpenMeteoOptions = {}) {
     this.doFetch = opts.fetchImpl ?? fetch;
-    this.ttl = opts.ttlMs ?? 30 * 60_000;
+    // Anlık sıcaklık telefonun hava uygulamasından çok geri kalmasın: 15 dk.
+    this.ttl = opts.ttlMs ?? 15 * 60_000;
     this.now = opts.now ?? Date.now;
   }
 
@@ -336,7 +339,13 @@ export function parseBundle(
             time: String(cur?.['time'] ?? ''),
             tempC: t,
             weatherCode: code,
-            apparentC: num(cur?.['apparent_temperature']),
+            apparentC:
+              num(cur?.['apparent_temperature']) ??
+              hissedilenSicaklik(
+                t,
+                num(cur?.['relative_humidity_2m']),
+                num(cur?.['wind_speed_10m']),
+              ),
             rhPct: num(cur?.['relative_humidity_2m']),
             windMs: num(cur?.['wind_speed_10m']),
             precipMm: num(cur?.['precipitation']),

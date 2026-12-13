@@ -59,11 +59,11 @@ export function niyetSatiri(
   const parca: string[] = [];
   if (r.intents.count > 0)
     parca.push(
-      `Bölgende ${r.intents.count} çiftçi toplam ${Math.round(r.intents.decare)} dekar niyet bildirdi`,
+      `Bölgende ${r.intents.count} çiftçi toplam ${Math.round(r.intents.decare)} dönüm niyet bildirdi`,
     );
   else parca.push('Bölge toplamı en az 5 çiftçi beyan edince görünür');
-  if (r.remainingQuota !== null) parca.push(`kalan kota ≈ ${Math.round(r.remainingQuota)} dekar`);
-  if (r.mine !== null) parca.push(`senin beyanın ${r.mine} dekar`);
+  if (r.remainingQuota !== null) parca.push(`kalan kota ≈ ${Math.round(r.remainingQuota)} dönüm`);
+  if (r.mine !== null) parca.push(`senin beyanın ${r.mine} dönüm`);
   return parca.join(' · ');
 }
 
@@ -101,6 +101,6 @@ export function niyetDogrula(
   const v = Number(metin.replace(',', '.'));
   if (!Number.isFinite(v) || v <= 0) return { ok: false, hata: 'Dekar olarak bir sayı yaz.' };
   if (alan !== null && v > alan * 1.05)
-    return { ok: false, hata: `Tarlan ${Math.round(alan)} dekar; daha fazlasını beyan edemezsin.` };
+    return { ok: false, hata: `Tarlan ${Math.round(alan)} dönüm; daha fazlasını beyan edemezsin.` };
   return { ok: true, dekar: Math.round(v * 10) / 10 };
 }

@@ -193,7 +193,7 @@ export function TarihBasliSatir(props: {
       accessibilityRole="button"
       accessibilityLabel={`${formatDateBox(props.date)} ${props.title}${props.badge ? `. ${props.badge}` : ''}`}
       onPress={props.onPress}
-      style={styles.dateRow}
+      style={({ pressed }) => [styles.dateRow, pressed && styles.pressed]}
     >
       <View style={styles.dateBox}>
         <Text style={styles.dateText}>{formatDateBox(props.date)}</Text>
@@ -225,7 +225,7 @@ export function HizliErisimSeridi(props: { items: HizliErisimOgesi[]; testID?: s
           accessibilityRole="button"
           accessibilityLabel={i.label}
           onPress={i.onPress}
-          style={styles.quickItem}
+          style={({ pressed }) => [styles.quickItem, pressed && styles.pressed]}
         >
           <View style={styles.quickCircle}>{i.icon}</View>
           <Text style={styles.quickLabel} numberOfLines={2}>
@@ -371,16 +371,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     ...elevation.raised,
   },
-  // Basılı düğme: alt şerit incelir, düğme aşağı iner, gölge kısalır.
+  // Basılı düğme: hafifçe büyür ve gölgesi uzar (dokunulduğu belli olur).
   buttonPressed: {
-    borderBottomWidth: 1,
-    transform: [{ translateY: 2 }],
-    shadowOpacity: 0.08,
-    elevation: 1,
+    transform: [{ scale: 1.04 }],
+    shadowOpacity: 0.3,
+    elevation: 6,
   },
   buttonDisabled: { opacity: 0.55 },
   buttonText: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, letterSpacing: 0.2 },
-  pressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
+  pressed: { transform: [{ scale: 1.03 }], shadowOpacity: 0.25, elevation: 5 },
   // Kart: üstte ışık çizgisi, altta bir ton koyu kenar (hafif kabartı).
   card: {
     ...cardStyle,

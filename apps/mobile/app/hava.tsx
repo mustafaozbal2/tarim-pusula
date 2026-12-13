@@ -1,6 +1,7 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useRouter } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   Card,
   colors,
@@ -24,7 +25,13 @@ import { placeLine } from '../src/home/model';
 import { tr } from '../src/i18n/tr';
 import { localIso } from '../src/home/model';
 import { donGorunumu, frostCardModel, weatherText } from '../src/today/model';
-import { currentRows, forecastRows } from '../src/today/weatherView';
+import {
+  currentRows,
+  forecastRows,
+  gunAyrinti,
+  gunYorumu,
+  olcumSaati,
+} from '../src/today/weatherView';
 
 const t = tr.weather;
 
@@ -36,6 +43,7 @@ const t = tr.weather;
 export default function WeatherScreen() {
   const router = useRouter();
   const { data, state, reload } = useToday();
+  const [secili, setSecili] = useState(0);
   if (state !== 'ready' || !data) {
     return (
       <Screen title={t.title}>
@@ -63,7 +71,10 @@ export default function WeatherScreen() {
   const warn = frost.kind === 'warning' || frost.kind === 'watch';
   const temp = w.current?.tempC;
   const now = currentRows(w.current);
-  const days = forecastRows(w.days ?? [w.today], localIso());
+  const gunler = (w.days ?? [w.today]).slice(0, 7);
+  const days = forecastRows(gunler, localIso());
+  const seciliGun = gunler[Math.min(secili, gunler.length - 1)];
+  const saat = olcumSaati(w.current?.time);
   const don = donGorunumu(today.frost.outlook, localIso());
   const metricIcon: Record<string, IconName> = {
     Sıcaklık: 'sun',
@@ -92,6 +103,7 @@ export default function WeatherScreen() {
           {tr.today.minMax
             .replace('{{min}}', String(Math.round(w.today.tMinC)))
             .replace('{{max}}', String(Math.round(w.today.tMaxC)))}
+          {saat ? `  ·  ${saat} ölçümü` : ''}
         </Text>
       </View>
 
@@ -115,19 +127,50 @@ export default function WeatherScreen() {
           contentContainerStyle={styles.days}
           testID="hava-tahmin"
         >
-          {days.map((d, i) => (
-            <View key={d.key} style={[styles.day, i === 0 && styles.dayToday]} testID="hava-gun">
-              <Text style={[styles.dayName, i === 0 && styles.onBand]}>{d.day}</Text>
-              <Icon
-                name={d.rain !== '-' && d.rain !== '0 mm' ? 'drop' : 'sun'}
-                size={26}
-                color={i === 0 ? homeColors.text : homeColors.tabSelected}
-              />
-              <Text style={[styles.dayTemp, i === 0 && styles.onBand]}>{d.minMax}</Text>
-              <Text style={[styles.dayRain, i === 0 && styles.onBand]}>{d.rain}</Text>
-            </View>
-          ))}
+          {days.map((d, i) => {
+            const on = i === secili;
+            return (
+              <Pressable
+                key={d.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${d.day} ${d.minMax}`}
+                onPress={() => setSecili(i)}
+                style={({ pressed }) => [
+                  styles.day,
+                  on && styles.dayToday,
+                  pressed && { transform: [{ scale: 1.05 }] },
+                ]}
+                testID="hava-gun"
+              >
+                <Text style={[styles.dayName, on && styles.onBand]}>{d.day}</Text>
+                <Icon
+                  name={d.rain !== '-' && d.rain !== '0 mm' ? 'drop' : 'sun'}
+                  size={26}
+                  color={on ? homeColors.text : homeColors.tabSelected}
+                />
+                <Text style={[styles.dayTemp, on && styles.onBand]}>{d.minMax}</Text>
+                <Text style={[styles.dayRain, on && styles.onBand]}>{d.rain}</Text>
+              </Pressable>
+            );
+          })}
         </ScrollView>
+        {seciliGun ? (
+          <Card style={styles.gunKart} testID="hava-gun-ayrinti">
+            <Text style={styles.gunBaslik}>{days[secili]?.day ?? ''}</Text>
+            <Text style={styles.gunYorum} testID="hava-gun-yorum">
+              {gunYorumu(seciliGun)}
+            </Text>
+            <View style={styles.gunIzgara}>
+              {gunAyrinti(seciliGun).map((r) => (
+                <View key={r.label} style={styles.gunSatir}>
+                  <Text style={styles.gunDeger}>{r.value}</Text>
+                  <Text style={styles.cellLabel}>{r.label}</Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        ) : null}
       </Bolum>
 
       {showFrost ? (
@@ -263,6 +306,12 @@ const styles = StyleSheet.create({
   dayTemp: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
   dayRain: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
   onBand: { color: homeColors.text },
+  gunKart: { gap: 6, marginTop: 10 },
+  gunBaslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
+  gunYorum: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.water },
+  gunIzgara: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  gunSatir: { width: '50%' },
+  gunDeger: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.forest },
   frost: { gap: 4 },
   frostHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   warn: { backgroundColor: colors.amberSoft, borderColor: colors.amber },

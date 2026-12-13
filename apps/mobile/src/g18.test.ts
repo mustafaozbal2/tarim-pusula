@@ -59,9 +59,10 @@ describe('G18 EAS ve uygulama yapılandırması', () => {
     );
     expect(splash, 'expo-splash-screen eklentisi').toBeDefined();
     const opt = splash[1];
-    // Simge yalnız yuvarlak amblemdir; açılış ve uyarlanabilir simge zemini amblemin koyu yeşilidir.
-    expect(opt.backgroundColor).toBe('#0E3B37');
-    expect(opt.dark.backgroundColor).toBe('#0E3B37');
+    // 13.12 (Mustafa): yerel açılış beyaz zeminde küçük amblem (Android 12 dairesel maskesi kenarı kesmesin);
+    // ardından uygulama içi animasyonlu açılış (src/components/Acilis.tsx) aynı zeminden başlar.
+    expect(opt.backgroundColor).toBe('#FFFFFF');
+    expect(opt.dark.backgroundColor).toBe('#FFFFFF');
     expect(app.android.adaptiveIcon.backgroundColor).toBe('#0E3B37');
     const katmanlar = [
       app.icon,

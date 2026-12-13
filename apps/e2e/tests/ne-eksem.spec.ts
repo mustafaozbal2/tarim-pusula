@@ -55,7 +55,7 @@ test('Ne Eksem: sıralama, niyet beyanı, tarla değiştirme, neden kartı', asy
   await expect(page.getByTestId('neeksem-ozet')).toBeVisible();
   await expect(page.getByTestId('neeksem-bolge')).toContainText('Gaziantep');
   await expect(page.getByText('Bilgi notu', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('neeksem-ozet')).toContainText('bilgi notudur');
+  await expect(page.getByTestId('neeksem-ozet')).toContainText('Bilgi notudur');
   // Nizip: ayçiçeği açık + resmî planda → birinci.
   await expect(page.getByTestId('neeksem-urun-aycicegi')).toBeVisible();
   await expect(page.getByTestId('neeksem-urun-aycicegi')).toContainText('Resmî planda');
@@ -70,8 +70,8 @@ test('Ne Eksem: sıralama, niyet beyanı, tarla değiştirme, neden kartı', asy
   await expect(page.getByText(/daha fazlasını beyan edemezsin/)).toBeVisible();
   await page.getByTestId('neeksem-niyet-dekar').fill('8');
   await page.getByTestId('neeksem-niyet-gonder').click();
-  await expect(page.getByTestId('neeksem-niyetim-aycicegi')).toContainText('8 dekar');
-  await expect(page.getByTestId('neeksem-urun-aycicegi')).toContainText('senin beyanın 8 dekar');
+  await expect(page.getByTestId('neeksem-niyetim-aycicegi')).toContainText('8 dönüm');
+  await expect(page.getByTestId('neeksem-urun-aycicegi')).toContainText('senin beyanın 8 dönüm');
 
   // Tarla değiştir: Konya seçilince bölge yazısı değişir.
   await page.getByTestId(`neeksem-tarla-${konya}`).click();

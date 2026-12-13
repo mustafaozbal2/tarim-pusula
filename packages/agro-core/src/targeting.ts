@@ -109,7 +109,11 @@ export function isActive(
 }
 
 /** Kartta "Neden?" için düz Türkçe: hangi koşul bu duyuruyu bu tarlaya getirdi. */
-export function explainMatch(t: Targeting, f: FieldSite): string {
+export function explainMatch(
+  t: Targeting,
+  f: FieldSite,
+  ek: { tarlaAdi?: string; urunAdi?: string } = {},
+): string {
   const parts: string[] = [];
   const places = t.places ?? [];
   if (places.length === 0 && !t.circle) {
@@ -124,6 +128,19 @@ export function explainMatch(t: Targeting, f: FieldSite): string {
     }
   }
   const crops = t.cropIds ?? [];
-  if (crops.length > 0 && f.cropId) parts.push('ürününüz duyurunun kapsamında');
-  return parts.join(', ') + '.';
+  if (crops.length > 0 && f.cropId) {
+    parts.push(
+      ek.urunAdi
+        ? `tarlanızda ${ek.urunAdi} ekili ve haber ${ek.urunAdi} üreticilerini ilgilendiriyor`
+        : 'ürününüz duyurunun kapsamında',
+    );
+  }
+  const temel = parts.join(', ') + '.';
+  // Ad verilince kişisel açıklama: hangi tarla için seçildiği ve ne yapılabileceği (13.12, Mustafa).
+  if (!ek.tarlaAdi) return temel;
+  const urun =
+    crops.length === 0 && ek.urunAdi
+      ? ` ${ek.urunAdi} dahil bölgedeki her ürünü ilgilendiriyor.`
+      : '';
+  return `Bu haberi "${ek.tarlaAdi}" için seçtik. ${temel}${urun} Sizin için takip ediyoruz; ayrıntı ve başvuru için özgün sayfaya göz atabilirsiniz.`;
 }

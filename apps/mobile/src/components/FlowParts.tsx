@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     ...elevation.card,
   },
-  choicePressed: { borderBottomWidth: 2, transform: [{ translateY: 2 }], opacity: 0.94 },
+  choicePressed: { transform: [{ scale: 1.03 }], elevation: 6, shadowOpacity: 0.3 },
   choiceTitle: { fontFamily: fontFamily.extrabold, fontSize: 17 },
   choiceHint: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, marginTop: 2 },
   notice: {

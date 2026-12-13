@@ -7,7 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { fontFamily } from '@tarim/ui';
 import { IMAGE_FILES, type ImageName } from '../assets';
 import { hedefRef } from '../tanitim/hedef';
@@ -161,6 +161,74 @@ export function Glyph({ k, size }: { k: HomeIconKey; size: number }) {
   }
 }
 
+/** Süs boncuklarının renkleri: kırmızı, yeşil, altın (yılbaşı çelengi gibi, çok hafif). */
+const BONCUK = ['#D7263D', '#2E8B57', '#E9B730'];
+
+/**
+ * Beyaz dairenin dış kenarına dolanan ince çelenk: dairenin çevresinde dalgalı altın sim ve aralıklı
+ * küçük boncuklar. Göz yormasın diye ince ve yarı saydam çizilir.
+ */
+export function Celenk({ size }: { size: number }) {
+  const pay = 5;
+  const w = size + pay * 2;
+  const c = w / 2;
+  const r = size / 2 + 0.6;
+  const dalga = 14;
+  const nokta: string[] = [];
+  for (let i = 0; i <= 168; i++) {
+    const a = (i / 168) * Math.PI * 2;
+    const rr = r + Math.sin(a * dalga) * 1.4;
+    nokta.push(`${(c + rr * Math.cos(a)).toFixed(2)},${(c + rr * Math.sin(a)).toFixed(2)}`);
+  }
+  const boncuklar = Array.from({ length: dalga }, (_, i) => {
+    const a = ((i + 0.25) / dalga) * Math.PI * 2;
+    const rr = r + 1.4;
+    return { x: c + rr * Math.cos(a), y: c + rr * Math.sin(a), renk: BONCUK[i % 3]! };
+  });
+  return (
+    <Svg
+      width={w}
+      height={w}
+      pointerEvents="none"
+      style={{ position: 'absolute', left: -pay, top: -pay }}
+      testID="ikon-celenk"
+    >
+      <Path
+        d={`M${nokta.join(' L')}Z`}
+        stroke="#E9C46A"
+        strokeOpacity={0.85}
+        strokeWidth={0.9}
+        fill="none"
+      />
+      {boncuklar.map((b, i) => (
+        <Circle key={i} cx={b.x} cy={b.y} r={1.25} fill={b.renk} fillOpacity={0.8} />
+      ))}
+    </Svg>
+  );
+}
+
+/** Kabartma ışığı: dairenin üstü parlak, altı hafif gölgeli (basılı düğme değil, yükseltilmiş görünür). */
+function Kabartma({ size }: { size: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 0, top: 0 }}
+    >
+      <Defs>
+        <LinearGradient id="kabartma" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+          <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="0.75" stopColor="#0B3B3C" stopOpacity={0} />
+          <Stop offset="1" stopColor="#0B3B3C" stopOpacity={0.16} />
+        </LinearGradient>
+      </Defs>
+      <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#kabartma)" />
+    </Svg>
+  );
+}
+
 /** Yuvarlak beyaz ikon düğmesi (hedefteki gibi 38 px; dokunma alanı hitSlop ile 44+ px). */
 export function HomeIconButton({
   item,
@@ -193,7 +261,7 @@ export function HomeIconButton({
         styles.touch,
         { marginHorizontal: (pitch - TOUCH) / 2 },
         style,
-        pressed && { transform: [{ scale: 0.92 }] },
+        pressed && { transform: [{ scale: 1.1 }] },
       ]}
     >
       {/* Gerçek ikon görseli beyaz daireyi kendi içerir: tam çapta çizilir. */}
@@ -220,6 +288,8 @@ export function HomeIconButton({
         ) : (
           <Glyph k={item.key} size={size * 0.72} />
         )}
+        <Kabartma size={size} />
+        <Celenk size={size} />
       </View>
       {badge && badge > 0 ? (
         <View style={styles.badge} testID="ikon-bildirim-sayi">
@@ -243,10 +313,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.7)',
     shadowColor: '#0B3B3C',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.28,
-    shadowRadius: 4,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.34,
+    shadowRadius: 5,
+    elevation: 7,
   },
   clear: { backgroundColor: '#E9F4F1' },
   badge: {

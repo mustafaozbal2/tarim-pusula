@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MALIYET_KATEGORILERI, maliyetKategorisi } from '@tarim/agro-core';
 import {
   Button,
@@ -18,7 +18,7 @@ import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { gunTr } from '../src/haftalik/view';
 import { withDeadline } from '../src/load/deadline';
-import { halCumlesi, raporHtml, tl, tutarOku } from '../src/maliyet/view';
+import { halCumlesi, raporHtml, tl, tutarOku, verimKilo } from '../src/maliyet/view';
 import { listen } from '../src/pusula/voice';
 import { api } from '../src/session';
 import { hedefRef } from '../src/tanitim/hedef';
@@ -86,30 +86,44 @@ export default function MaliyetDefteri() {
   const o = defter?.ozet;
   return (
     <Screen title="Maliyet defteri">
-      <Text style={styles.small}>
-        Masraflarınızı ve satışlarınızı yazın; kârınızı, kilo maliyetinizi ve hal fiyatına göre
-        durumunuzu görün.
-      </Text>
+      <Text style={styles.small}>Masrafını ve satışını yaz; kâr-zararını gör.</Text>
 
       {genel ? (
-        <View style={styles.chipler} ref={hedefRef('maliyet.tarla')}>
-          <Chip label="Tüm tarlalar" selected={secim === null} onPress={() => setSecim(null)} />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.araziSerit}
+          ref={hedefRef('maliyet.tarla')}
+        >
+          <AraziKarti
+            ad="Tüm tarlalar"
+            alt={`${genel.tarlalar.length} tarla`}
+            net={genel.genel.net}
+            secili={secim === null}
+            onPress={() => setSecim(null)}
+          />
           {genel.tarlalar.map((t) => (
-            <Chip
+            <AraziKarti
               key={t.id}
-              label={`${t.name}${t.cropName ? ` · ${t.cropName}` : ''}`}
-              selected={secim === t.id}
+              ad={t.name}
+              alt={[t.cropName, t.area ? `${t.area.toLocaleString('tr-TR')} dönüm` : null]
+                .filter(Boolean)
+                .join(' · ')}
+              net={t.kayit ? t.net : null}
+              secili={secim === t.id}
               onPress={() => setSecim(t.id)}
             />
           ))}
           {genel.tarlasiz.kayit ? (
-            <Chip
-              label="Tarlasız kayıtlar"
-              selected={secim === 'genel'}
+            <AraziKarti
+              ad="Tarlasız kayıtlar"
+              alt={`${genel.tarlasiz.kayit} kayıt`}
+              net={genel.tarlasiz.net}
+              secili={secim === 'genel'}
               onPress={() => setSecim('genel')}
             />
           ) : null}
-        </View>
+        </ScrollView>
       ) : null}
       {defter && defter.sezonlar.length > 1 ? (
         <View style={styles.chipler}>
@@ -148,7 +162,7 @@ export default function MaliyetDefteri() {
               />
             </View>
             {o.dekarBasiGider !== null ? (
-              <Text style={styles.body}>Dekar başına gider: {tl(o.dekarBasiGider)}</Text>
+              <Text style={styles.body}>Dönüm başına masraf: {tl(o.dekarBasiGider)}</Text>
             ) : null}
             {o.kiloMaliyeti !== null ? (
               <Text style={styles.body}>
@@ -258,6 +272,56 @@ export default function MaliyetDefteri() {
   );
 }
 
+function AraziKarti({
+  ad,
+  alt,
+  net,
+  secili,
+  onPress,
+}: {
+  ad: string;
+  alt: string;
+  net: number | null;
+  secili: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: secili }}
+      accessibilityLabel={ad}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.arazi,
+        secili && styles.araziSecili,
+        pressed && { transform: [{ scale: 1.04 }] },
+      ]}
+    >
+      <Text style={[styles.araziAd, secili && styles.araziAdSecili]} numberOfLines={1}>
+        {ad}
+      </Text>
+      {alt ? (
+        <Text style={[styles.small, secili && styles.araziAltSecili]} numberOfLines={1}>
+          {alt}
+        </Text>
+      ) : null}
+      {net !== null ? (
+        <Text
+          style={[
+            styles.araziNet,
+            { color: secili ? '#FFFFFF' : net >= 0 ? colors.forest : colors.brick },
+          ]}
+        >
+          {net >= 0 ? 'Kâr ' : 'Zarar '}
+          {tl(Math.abs(net))}
+        </Text>
+      ) : (
+        <Text style={[styles.small, secili && styles.araziAltSecili]}>Kayıt yok</Text>
+      )}
+    </Pressable>
+  );
+}
+
 function Kutu({ ad, deger, renk }: { ad: string; deger: string; renk: string }) {
   return (
     <View style={styles.kutu}>
@@ -304,14 +368,19 @@ function KayitSatiri({
 }
 
 function VerimAlani({ defter, onKaydet }: { defter: MaliyetDefteriDto; onKaydet: () => void }) {
-  const [v, setV] = useState(defter.verimKg ? String(defter.verimKg) : '');
+  const alan = defter.tarla?.area ?? null;
+  // Çiftçi kilo kilo saymaz: ya toplam ton ya da dönüm başına kilo yazar; sunucuya toplam kilo gider.
+  const [birim, setBirim] = useState<'ton' | 'donum'>(alan ? 'donum' : 'ton');
+  const ilk = (kg: number | null | undefined) =>
+    !kg ? '' : birim === 'ton' || !alan ? String(kg / 1000) : String(Math.round(kg / alan));
+  const [v, setV] = useState(ilk(defter.verimKg));
   const [durum, setDurum] = useState<string | null>(null);
-  useEffect(() => setV(defter.verimKg ? String(defter.verimKg) : ''), [defter.verimKg]);
+  useEffect(() => setV(ilk(defter.verimKg)), [defter.verimKg, birim]);
+  const toplamKg = verimKilo(tutarOku(v), birim, alan);
   const kaydet = async () => {
-    const n = tutarOku(v);
-    if (!n || !defter.tarla) return setDurum('Geçerli bir kilo yazın.');
+    if (!toplamKg || !defter.tarla) return setDurum('Geçerli bir sayı yazın.');
     try {
-      await api.maliyetVerim(defter.tarla.id, defter.sezon, n);
+      await api.maliyetVerim(defter.tarla.id, defter.sezon, toplamKg);
       setDurum('Kaydedildi.');
       onKaydet();
     } catch {
@@ -320,13 +389,29 @@ function VerimAlani({ defter, onKaydet }: { defter: MaliyetDefteriDto; onKaydet:
   };
   return (
     <Card style={styles.card}>
+      <Text style={styles.body}>Bu sezon ne kadar ürün bekliyorsun?</Text>
+      {alan ? (
+        <SekmeAnahtari
+          options={[
+            { key: 'donum', label: 'Dönüm başına kilo' },
+            { key: 'ton', label: 'Toplam ton' },
+          ]}
+          value={birim}
+          onChange={setBirim}
+        />
+      ) : null}
       <FormAlani
-        label="Bu sezon beklediğiniz toplam verim (kg)"
+        label={birim === 'ton' || !alan ? 'Toplam (ton)' : `Dönüm başına (kg), ${alan} dönüm`}
         value={v}
         onChangeText={setV}
         keyboardType="numeric"
-        placeholder="ör. 4000"
+        placeholder={birim === 'ton' || !alan ? 'ör. 4' : 'ör. 350'}
       />
+      {toplamKg ? (
+        <Text style={styles.small}>
+          Toplam {(toplamKg / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ton ürün.
+        </Text>
+      ) : null}
       <Button label="Verimi kaydet" variant="secondary" onPress={() => void kaydet()} />
       {durum ? <Text style={styles.small}>{durum}</Text> : null}
     </Card>
@@ -421,7 +506,7 @@ function KayitFormu({
         onPress={() => void sesle()}
       />
       <Text style={styles.small}>
-        Örnek: "Bugün 2 dekara gübre attım 4.200 lira" ya da "500 kilo domates sattım 6 bin lira".
+        Örnek: "Bugün 2 dönüme gübre attım 4.200 lira" ya da "500 kilo domates sattım 6 bin lira".
       </Text>
       <SekmeAnahtari
         options={[
@@ -478,6 +563,32 @@ const styles = StyleSheet.create({
   liste: { gap: 8 },
   card: { gap: 8 },
   chipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  araziSerit: { gap: 8, paddingVertical: 4, paddingRight: 4 },
+  arazi: {
+    width: 150,
+    gap: 2,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomWidth: 3,
+    borderBottomColor: '#BFDCD7',
+    shadowColor: '#0B3B3C',
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  araziSecili: {
+    backgroundColor: colors.forest,
+    borderColor: colors.forest,
+    borderBottomColor: '#14504F',
+  },
+  araziAd: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
+  araziAdSecili: { color: '#FFFFFF' },
+  araziAltSecili: { color: '#DDF1EE' },
+  araziNet: { fontFamily: fontFamily.bold, fontSize: fontSize.small },
   dugmeler: { gap: 8 },
   ozetSatir: { flexDirection: 'row', gap: 8 },
   kutu: { flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 8, gap: 2 },

@@ -233,3 +233,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 ## 2026-12-13 — G41
 - Yapıldı: KARARLAR G41. api ve mobil testler, ilgili e2e (anasayfa, g22, sulama, tanitim, tasarim) geçti.
 - Yarım: `site/cizim` 125 resimden 70'i (günlük kota); kalanı `python scripts/ciz.py`. Duyuru çizimi için Render'a anahtar: `scripts/cizim-anahtari.ps1`. Telefonda elle deneme yok.
+
+## G42 (2026-12-13)
+- Yapıldı: KARARLAR G42'deki her şey. Hoca metinleri `docs/hocalara/`, Pusula Pazar notu `docs/tasks/PUSULA_PAZAR_YENIDEN.md`.
+- Yarım: yerel açılış ekranı yeni APK ister. Telefonda elle denenmedi. Sayfalardaki yazı azaltma yalnız Ne Eksem ve maliyet defterinde yapıldı; diğer sayfalar sırada.
+- Sonraki: Pusula Pazar baştan elden geçirme.

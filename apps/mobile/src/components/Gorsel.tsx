@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   tileHalf: { width: '48.4%', minHeight: 132, alignItems: 'center' },
   tileWide: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
   tileDanger: { borderColor: colors.brickSoft },
-  pressed: { opacity: 0.9, borderBottomWidth: 1, transform: [{ translateY: 2 }] },
+  pressed: { transform: [{ scale: 1.04 }], shadowOpacity: 0.3, elevation: 6 },
   tileText: { alignItems: 'center', gap: 2 },
   tileTextWide: { flex: 1, gap: 2 },
   tileTitle: {

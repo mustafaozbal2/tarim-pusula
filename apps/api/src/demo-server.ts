@@ -112,7 +112,16 @@ export function demoWeather(env: NodeJS.ProcessEnv = process.env): WeatherProvid
     new MetNorwayClient(),
   ]);
   // Canlıda örnek hava gösterilmez: kaynak yoksa "alınamadı" denir (yanıltıcı örnek veri yok).
-  if (env['ORNEK_TOHUM'] === '0') return gercek;
+  if (env['ORNEK_TOHUM'] === '0') {
+    // Canlıda anlık hava ve don için örnek veri yok. Yalnız İkiz Tarım, gerçek paket (Open-Meteo) alınamazsa
+    // "Örnek veri" etiketli paketle çalışır: ekran prototip olarak nasıl işlediğini gösterir (13.12, Mustafa).
+    const ikiz = new FallbackWeatherProvider(gercek, demoSampleWeather());
+    return {
+      get: (lat, lon) => gercek.get(lat, lon),
+      history: (lat, lon, gun) => gercek.history(lat, lon, gun),
+      twin: (lat, lon, from) => ikiz.twin(lat, lon, from),
+    };
+  }
   return new FallbackWeatherProvider(
     new ChainWeatherProvider([
       new OpenMeteoClient({ timeoutMs: 6000, apiKey: env['OPEN_METEO_API_KEY'] || undefined }),

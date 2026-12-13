@@ -1,7 +1,7 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { BigChoice, Button, Card, colors, Durum, FormAlani, fontFamily, fontSize } from '@tarim/ui';
 import type { DeviceKind } from '@tarim/schemas';
 import type { FieldDto } from '../src/api/client';
@@ -9,7 +9,7 @@ import { SayfaGorseli } from '../src/components/Gorsel';
 import { Screen } from '../src/components/Screen';
 import { Iskelet } from '../src/components/Yukleme';
 import { buildRegisterBody, DEVICE_KIND_LABELS, DEVICE_KINDS } from '../src/devices/model';
-import { SITE_ADRESI } from '../src/home/cizim';
+import { BaglantiPaneli } from '../src/iot/BaglantiPaneli';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
 import { ApiError } from '../src/api/client';
@@ -156,16 +156,14 @@ export default function AddDeviceScreen() {
                   {t.deviceKey}: {eklenen.secret}
                 </Text>
                 <Text style={styles.hint}>{t.howTo}</Text>
-                <Button
-                  label={t.sample}
-                  variant="secondary"
-                  onPress={() => void Linking.openURL(`${SITE_ADRESI}/cihaz-ornek.py`)}
-                />
               </>
             ) : (
               <Text style={styles.hint}>{t.keyLater}</Text>
             )}
           </Card>
+          {eklenen.secret && field ? (
+            <BaglantiPaneli fieldId={field.id} cihazId={eklenen.id} anahtar={eklenen.secret} />
+          ) : null}
           <Button label={tr.devices.title} onPress={() => router.replace('/cihazlar')} />
         </>
       ) : null}

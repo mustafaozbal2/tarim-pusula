@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
+import { Acilis } from '../src/components/Acilis';
 import { AltCubuk } from '../src/components/AltCubuk';
 import { i18n } from '../src/i18n';
 import { onPushTap } from '../src/push';
@@ -102,6 +103,7 @@ export default function RootLayout() {
         <TanitimKatmani etkin={!!token && kind !== undefined && kind !== 'yetkili'} />
         {/* Yeni sürüm arka planda iner; hazır olunca üstte "Yeniden başlat" şeridi çıkar (bekletmez). */}
         <UpdateGate api={expoUpdates} installed={installedVersion()} />
+        <Acilis />
       </View>
     </I18nextProvider>
   );

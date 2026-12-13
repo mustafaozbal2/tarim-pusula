@@ -80,7 +80,7 @@ describe('satırlar', () => {
   });
   it('niyet ve fiyat', () => {
     expect(niyetSatiri({ intents: { decare: 32, count: 2 }, mine: 12, remainingQuota: null })).toBe(
-      'Bölgende 2 çiftçi toplam 32 dekar niyet bildirdi · senin beyanın 12 dekar',
+      'Bölgende 2 çiftçi toplam 32 dönüm niyet bildirdi · senin beyanın 12 dönüm',
     );
     expect(
       niyetSatiri({ intents: { decare: 0, count: 0 }, mine: null, remainingQuota: 500 }),

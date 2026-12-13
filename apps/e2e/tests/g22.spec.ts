@@ -150,8 +150,9 @@ const TARGET: Record<string, { x: number; y: number; w: number; h: number; label
   amblem: { x: 6.7, y: 2.8, w: 77, h: 97, label: 'Amblem (TARIM PUSULA yazısı dahil)' },
   'ikon-gorsel-arazilerim': { x: 84.8, y: 25.1, w: 42, h: 42, label: 'İkon 1 (Arazilerim)' },
   'ikon-gorsel-menu': { x: 344, y: 25.1, w: 42, h: 42, label: 'İkon 7 (Menü)' },
-  'kart-gorsel-1': { x: 6, y: 133, w: 90.8, h: 141, label: 'Kart 1 görseli' },
-  'kart-gorsel-2': { x: 101.8, y: 133, w: 90.8, h: 141, label: 'Kart 2 görseli' },
+  // 13.12: kart kabartma çerçevesi (2 px dolgu + 0,5 px kenar) görseli içeri alır.
+  'kart-gorsel-1': { x: 8.5, y: 135.5, w: 86.8, h: 137, label: 'Kart 1 görseli' },
+  'kart-gorsel-2': { x: 104.3, y: 135.5, w: 86.8, h: 137, label: 'Kart 2 görseli' },
   ciftci: { x: 84.3, y: 336, w: 44, h: 86, label: 'Çiftçi görseli' },
   'ana-sekme-basligi': { x: 8.7, y: 429.7, w: 373.9, h: 52.6, label: 'Sekme başlığı' },
   'tarih-kutusu': { x: 17.3, y: 489.7, w: 61.3, h: 61.3, label: '1. satır tarih kutusu' },

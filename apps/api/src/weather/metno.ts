@@ -5,6 +5,7 @@ import {
   type WeatherBundle,
   type WeatherProvider,
 } from './openmeteo';
+import { hissedilenSicaklik } from './hissedilen';
 
 /**
  * MET Norway Locationforecast 2.0 (yr.no; https://api.met.no/weatherapi/locationforecast/2.0/documentation).
@@ -121,7 +122,11 @@ export function parseMetno(j: Json, lat: number, lon: number, fetchedAt: string)
             time: String(first['time']),
             tempC: t0,
             weatherCode: symbolToWmo(typeof symbol === 'string' ? symbol : null),
-            apparentC: null,
+            apparentC: hissedilenSicaklik(
+              t0,
+              num(fdet['relative_humidity']),
+              num(fdet['wind_speed']),
+            ),
             rhPct: num(fdet['relative_humidity']),
             windMs: num(fdet['wind_speed']),
             precipMm: num(
@@ -151,7 +156,7 @@ export class MetNorwayClient implements WeatherProvider {
     const now = (this.opts.now ?? Date.now)();
     const key = `${(Math.round(lat * 20) / 20).toFixed(2)},${(Math.round(lon * 20) / 20).toFixed(2)}`;
     const hit = this.cache.get(key);
-    if (hit && now - hit.at < (this.opts.ttlMs ?? 30 * 60_000)) return hit.bundle;
+    if (hit && now - hit.at < (this.opts.ttlMs ?? 15 * 60_000)) return hit.bundle;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.opts.timeoutMs ?? 8000);
     try {

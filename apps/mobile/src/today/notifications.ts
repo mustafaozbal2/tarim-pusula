@@ -17,49 +17,31 @@ export function buildNotifications(today: TodayDto): NotificationRow[] {
   const date = today.generatedAt;
   const rows: NotificationRow[] = [];
   const frost = frostCardModel(today.frost);
-  // Onaysız bilgi satırı çiftçiye hiç gösterilmez (ne uyarı ne "onay bekliyor" yazısı).
-  if (frost.kind !== 'pending' && frost.kind !== 'unavailable') {
-    rows.push({
-      id: 'don',
-      date,
-      title: frost.title,
-      tone: frost.kind === 'warning' || frost.kind === 'watch' ? 'warning' : 'normal',
-    });
+  // Bildirim yalnız işe yarayan olgudan çıkar: don yalnız uyarı/izleme düzeyindeyse (sakin "bilgi yok" satırı
+  // bildirim değildir), su ihtiyacı, yağış ve günün tek satırlık hava özeti (13.12, Mustafa: "çocuk işi gibi").
+  if (frost.kind === 'warning' || frost.kind === 'watch') {
+    rows.push({ id: 'don', date, title: frost.title, tone: 'warning' });
   }
   const water = waterNeedText(today.waterNeed);
   if (water) {
     rows.push({ id: 'su', date, title: `Bitkinin bugünkü su ihtiyacı ${water}`, tone: 'normal' });
   }
+  const d = today.weather.today;
   rows.push({
     id: 'hava',
     date,
-    title: weatherText(today.weather.current?.weatherCode),
-    tone: 'normal',
-  });
-  const d = today.weather.today;
-  rows.push({
-    id: 'sicaklik',
-    date,
-    title: `En düşük ${Math.round(d.tMinC)}°, en yüksek ${Math.round(d.tMaxC)}°`,
+    title: `${weatherText(today.weather.current?.weatherCode)}. En düşük ${Math.round(d.tMinC)}°, en yüksek ${Math.round(d.tMaxC)}°`,
     tone: 'normal',
   });
   if (d.precipMm !== null && d.precipMm > 0) {
     rows.push({
       id: 'yagis',
       date,
-      title: `Bahçenizin bulunduğu konumda yağış var (${d.precipMm.toLocaleString('tr-TR', {
+      title: `Tarlanın olduğu yerde yağış var (${d.precipMm.toLocaleString('tr-TR', {
         maximumFractionDigits: 1,
       })} mm)`,
       tone: 'normal',
     });
   }
-  rows.push({
-    id: 'et0',
-    date,
-    title: `Bitkilerin su kaybı bugün ${today.et0.mmPerDay.toLocaleString('tr-TR', {
-      maximumFractionDigits: 1,
-    })} mm/gün (referans)`,
-    tone: 'normal',
-  });
   return rows;
 }

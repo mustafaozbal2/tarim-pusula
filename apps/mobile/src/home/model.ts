@@ -456,6 +456,9 @@ export function nextCardIndex(current: number, count: number): number {
 
 export const CARD_INTERVAL_MS = 3000;
 
+/** Yavaş başlayıp yavaş duran geçiş eğrisi (kübik giriş-çıkış): 0→0, 0.5→0.5, 1→1. */
+export const yumusak = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+
 /** İl, ilçe satırı: "Isparta, Merkez". */
 export function placeLine(f: {
   province: string | null;

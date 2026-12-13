@@ -8,7 +8,7 @@ import { eventSource, groupEvents, rangeText } from '../src/calendar/model';
 import { exportableEvents, type PhoneCalendarResult } from '../src/calendar/export';
 import { MonthView } from '../src/calendar/MonthView';
 import { addEventsToPhoneCalendar, shareIcs } from '../src/calendar/phone';
-import { loadCalendar, type CalendarResult } from '../src/calendar/load';
+import { loadCalendar, onbellekTakvim, type CalendarResult } from '../src/calendar/load';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
 import { SayfaGorseli } from '../src/components/Gorsel';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
@@ -54,11 +54,17 @@ export default function CalendarScreen() {
   const load = useCallback(
     async (pick?: string) => {
       setState((s) => (s === 'error' ? 'loading' : s));
+      // Son takvim hemen görünür; güncel olan gelince yerini alır.
+      const hizli = await onbellekTakvim(kv, pick ?? fieldId).catch(() => null);
+      if (hizli) {
+        setRes((r) => r ?? hizli);
+        setState('ready');
+      }
       try {
         setRes(await withDeadline(loadCalendar(api, kv, pick ?? fieldId)));
         setState('ready');
       } catch {
-        setState('error');
+        if (!hizli) setState('error');
       }
     },
     [fieldId],

@@ -28,7 +28,8 @@ export type IconName =
   | 'arrowUp'
   | 'arrowDown'
   | 'arrowFlat'
-  | 'route';
+  | 'route'
+  | 'check';
 
 /** Prototipteki çizgi ikonları (24x24, çizgi kalınlığı 2). Anlam her zaman yazıyla da verilir. */
 export function Icon({
@@ -92,6 +93,8 @@ function shape(name: IconName) {
       return <Path d="M6 9l6 6 6-6" />;
     case 'chevronRight':
       return <Path d="M9 6l6 6-6 6" />;
+    case 'check':
+      return <Path d="M4 12.5l5 5L20 6.5" />;
     case 'bell':
       return (
         <>

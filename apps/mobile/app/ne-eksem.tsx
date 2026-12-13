@@ -181,7 +181,7 @@ export default function NeEksemScreen() {
       setNiyetUrun(null);
       setNiyetDekar('');
       setNiyetHata(null);
-      setNiyetMesaj('Niyetin kaydedildi. Bölge toplamına kişisiz (yalnız dekar) olarak girer.');
+      setNiyetMesaj('Niyetin kaydedildi. Bölge toplamına kişisiz (yalnız dönüm) olarak girer.');
       await load(field.id);
     } catch {
       setNiyetHata('Kayıt gönderilemedi. Bağlantını kontrol et.');
@@ -346,7 +346,7 @@ export default function NeEksemScreen() {
       </View>
       <Text style={styles.small} testID="neeksem-bolge">
         {bolgeBasligi(dto)}
-        {field.areaDecare ? ` · ${Math.round(field.areaDecare)} dekar` : ''}
+        {field.areaDecare ? ` · ${Math.round(field.areaDecare)} dönüm` : ''}
       </Text>
       {offline ? <Notice tone="warn">Sunucuya ulaşılamadı; son hesap gösteriliyor.</Notice> : null}
 
@@ -360,10 +360,7 @@ export default function NeEksemScreen() {
             ? `Bölgende açığı en yüksek görünen ürün: ${birinci.name}`
             : 'Bu bölge için sıralanacak ürün verisi yok'}
         </Text>
-        <Text style={styles.koyuAlt}>
-          Bu bir ekim emri değil, bilgi notudur. Tarla, su ve pazar koşullarını sen bilirsin; karar
-          senin.
-        </Text>
+        <Text style={styles.koyuAlt}>Bilgi notudur; karar senin.</Text>
       </Card>
 
       {/* İlk üç */}
@@ -371,9 +368,7 @@ export default function NeEksemScreen() {
         {ilkUc.length > 0 ? (
           <Card ref={hedefRef('neeksem.halka')} style={styles.card}>
             <PayHalkasi paylar={paylar} adlar={ilkUc.map((r) => r.name)} />
-            <Text style={styles.small}>
-              Halka, ilk üçün sıralama puanı payını gösterir; verim ya da kazanç payı değildir.
-            </Text>
+            <Text style={styles.small}>Halka: ilk üçün sıralama puanı.</Text>
           </Card>
         ) : null}
         {ilkUc.map(kart)}
@@ -415,8 +410,7 @@ export default function NeEksemScreen() {
               </Text>
             ))}
             <Text style={styles.small}>
-              Yeterliliği %150'yi aşan meyve türlerinde yeni bahçe tesisi izne bağlıdır. Dikmeden
-              önce il ya da ilçe tarım müdürlüğüne sor.
+              Bu meyvelerde yeni bahçe izne bağlı; dikmeden önce tarım müdürlüğüne sor.
             </Text>
           </Card>
         </Bolum>
@@ -426,12 +420,12 @@ export default function NeEksemScreen() {
       <Bolum title="Ekim niyeti">
         <Card ref={hedefRef('neeksem.niyet')} style={styles.card} testID="neeksem-niyet-kart">
           <Text style={styles.small}>
-            Hangi ürüne kaç dekar ayırmayı düşünüyorsun? Beyanın bağlayıcı değildir; bölge toplamı
-            herkese kişisiz gösterilir, böylece herkes aynı ürüne yığılmaz.
+            Neyi kaç dönüm ekmeyi düşünüyorsun? Bölge toplamı adsız görünür; herkes aynı ürüne
+            yığılmaz.
           </Text>
           {niyetUrun ? (
             <>
-              <Text style={styles.etiket}>{seciliAd} için kaç dekar?</Text>
+              <Text style={styles.etiket}>{seciliAd} için kaç dönüm?</Text>
               <TextInput
                 testID="neeksem-niyet-dekar"
                 value={niyetDekar}
@@ -460,7 +454,7 @@ export default function NeEksemScreen() {
               {dto.myIntents.map((n) => (
                 <View key={n.id} style={styles.rowBetween} testID={`neeksem-niyetim-${n.cropId}`}>
                   <Text style={styles.small}>
-                    {n.name}: {n.dekar} dekar
+                    {n.name}: {n.dekar} dönüm
                   </Text>
                   <Pressable
                     accessibilityRole="button"
@@ -517,7 +511,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   body: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
   tarlaAdi: { fontFamily: fontFamily.extrabold, fontSize: 19, color: colors.forest, flex: 1 },
-  basili: { transform: [{ translateY: 2 }], borderBottomWidth: 1.5, opacity: 0.94 },
+  basili: { transform: [{ scale: 1.03 }], elevation: 6, shadowOpacity: 0.3 },
   small: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.small,

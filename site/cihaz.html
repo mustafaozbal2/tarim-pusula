@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cihaz bağlama rehberi | Tarım Pusula</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+        color: #14302d;
+        background: #f6f8f7;
+      }
+      h1 {
+        font-size: 24px;
+        color: #0e3b37;
+      }
+      h2 {
+        font-size: 19px;
+        margin-top: 28px;
+        color: #1f6e6d;
+      }
+      .kutu {
+        background: #fff;
+        border: 1px solid #cfe3df;
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin: 12px 0;
+        box-shadow: 0 2px 6px rgba(14, 59, 55, 0.08);
+      }
+      ol li {
+        margin: 6px 0;
+      }
+      pre {
+        background: #0e3b37;
+        color: #e8f6f3;
+        padding: 12px;
+        border-radius: 10px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      code {
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      td,
+      th {
+        border: 1px solid #cfe3df;
+        padding: 6px 8px;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cihazını Tarım Pusula'ya bağla</h1>
+    <div class="kutu">
+      <ol>
+        <li>
+          Uygulamada <b>Cihaz ekle</b> ile cihazını kaydet. Ekranda <b>Cihaz kimliği</b> ve
+          <b>Anahtar</b> çıkar.
+        </li>
+        <li>Bu iki bilgiyi cihazın yazılımına yaz (aşağıdaki örneklerden birini kullan).</li>
+        <li>
+          Cihaz internete çıkınca ölçümünü kendisi gönderir. İlk veri gelince uygulamadaki ışık
+          yeşil yanar.
+        </li>
+      </ol>
+      Cihazın yoksa: uygulamada <b>Bu telefonla dene</b> düğmesi telefonun konumunu cihaz adına
+      gönderir.
+    </div>
+
+    <h2>Hangi cihazlar bağlanır?</h2>
+    <div class="kutu">
+      İnternete çıkabilen her cihaz: ESP32, Arduino (Wi-Fi ya da GSM kartlı), Raspberry Pi, GPS
+      takip cihazı, açık yazılımlı drone (yardımcı bilgisayarlı), traktöre bağlanan eski bir
+      telefon. Yalnız kendi kumandasıyla konuşan hazır drone'lar doğrudan bağlanmaz; üstüne küçük
+      bir GPS takip cihazı takılır.
+    </div>
+
+    <h2>Gönderilebilen ölçümler</h2>
+    <table>
+      <tr>
+        <th>Ad</th>
+        <th>Ne</th>
+        <th>Birim ve aralık</th>
+      </tr>
+      <tr>
+        <td><code>soil-moisture</code></td>
+        <td>Toprak nemi</td>
+        <td>m³/m³, 0 ile 1 arası</td>
+      </tr>
+      <tr>
+        <td><code>soil-temp</code></td>
+        <td>Toprak sıcaklığı</td>
+        <td>°C</td>
+      </tr>
+      <tr>
+        <td><code>air-temp</code></td>
+        <td>Hava sıcaklığı</td>
+        <td>°C</td>
+      </tr>
+      <tr>
+        <td><code>rain</code></td>
+        <td>Yağış</td>
+        <td>mm</td>
+      </tr>
+      <tr>
+        <td><code>lat</code>, <code>lon</code></td>
+        <td>Konum</td>
+        <td>derece (enlem, boylam)</td>
+      </tr>
+    </table>
+
+    <h2>Nasıl gönderilir?</h2>
+    <div class="kutu">
+      <b>Adres:</b> <code>POST https://tarim-pusula-api.onrender.com/iot/olcum</code><br />
+      <b>Başlıklar:</b> <code>x-cihaz</code> (kimlik), <code>x-zaman</code> (Unix milisaniye, saat
+      en çok 5 dk sapabilir), <code>x-imza</code>.<br />
+      <b>İmza:</b> HMAC-SHA256(anahtar, metin), onaltılık. Metin satırları: kimlik, zaman, sonra her
+      ölçüm için <code>at|metric|value</code>.<br />
+      <b>Gövde:</b>
+      <code>{"olcumler":[{"at":"2026-12-13T08:00:00Z","metric":"lat","value":37.06}]}</code><br />
+      Dakikada en çok 30 istek. Anahtarı kimseyle paylaşma; arazi yetkisi geri alınınca anahtar
+      iptal olur.
+    </div>
+
+    <h2>ESP32 (Arduino)</h2>
+    <pre><code>#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;time.h&gt;
+#include "mbedtls/md.h"
+
+const char* WIFI = "WIFI-ADI";
+const char* SIFRE = "WIFI-SIFRESI";
+const char* CIHAZ = "CIHAZ-KIMLIGI";
+const char* ANAHTAR = "CIHAZ-ANAHTARI";
+const char* ADRES = "https://tarim-pusula-api.onrender.com/iot/olcum";
+
+String hmac(const String&amp; metin) {
+  byte out[32];
+  mbedtls_md_context_t c;
+  mbedtls_md_init(&amp;c);
+  mbedtls_md_setup(&amp;c, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1);
+  mbedtls_md_hmac_starts(&amp;c, (const unsigned char*)ANAHTAR, strlen(ANAHTAR));
+  mbedtls_md_hmac_update(&amp;c, (const unsigned char*)metin.c_str(), metin.length());
+  mbedtls_md_hmac_finish(&amp;c, out);
+  mbedtls_md_free(&amp;c);
+  String h;
+  for (int i = 0; i &lt; 32; i++) { if (out[i] &lt; 16) h += "0"; h += String(out[i], HEX); }
+  return h;
+}
+
+// Sayıyı sondaki sıfırlar olmadan yaz (sunucu da böyle okur: 0.18, 37.06)
+String sayi(float v) {
+  String s = String(v, 4);
+  while (s.endsWith("0")) s.remove(s.length() - 1);
+  if (s.endsWith(".")) s.remove(s.length() - 1);
+  return s;
+}
+
+void setup() {
+  WiFi.begin(WIFI, SIFRE);
+  while (WiFi.status() != WL_CONNECTED) delay(500);
+  configTime(0, 0, "pool.ntp.org");
+}
+
+void loop() {
+  time_t simdi = time(nullptr);
+  char at[25];
+  strftime(at, sizeof at, "%Y-%m-%dT%H:%M:%SZ", gmtime(&amp;simdi));
+  String nem = sayi(analogRead(34) / 4095.0);  // kendi sensörüne göre çevir
+  String zaman = String((uint64_t)simdi * 1000);
+  String metin = String(CIHAZ) + "\n" + zaman + "\n" + at + "|soil-moisture|" + nem;
+  String govde = String("{\"olcumler\":[{\"at\":\"") + at +
+                 "\",\"metric\":\"soil-moisture\",\"value\":" + nem + "}]}";
+  HTTPClient http;
+  http.begin(ADRES);
+  http.addHeader("content-type", "application/json");
+  http.addHeader("x-cihaz", CIHAZ);
+  http.addHeader("x-zaman", zaman);
+  http.addHeader("x-imza", hmac(metin));
+  http.POST(govde);
+  http.end();
+  delay(15UL * 60UL * 1000UL);  // 15 dakikada bir
+}</code></pre>
+
+    <h2>Python (Raspberry Pi, bilgisayar, drone yardımcı bilgisayarı)</h2>
+    <div class="kutu">
+      Hazır dosya: <a href="cihaz-ornek.py">cihaz-ornek.py</a>. Ek paket gerekmez. İçindeki kimlik
+      ve anahtarı değiştirip <code>python3 cihaz-ornek.py</code> ile çalıştır.
+    </div>
+  </body>
+</html>

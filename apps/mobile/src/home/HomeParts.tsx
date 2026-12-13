@@ -33,9 +33,13 @@ import {
   type HomeCard,
   type HomeRow,
   type HomeTab,
+  yumusak,
 } from './model';
 
 const t = tr.home;
+
+/** Kartın bir sonrakine kayma süresi (ms): göz takip edebilsin diye yavaş. */
+const KAYIS_MS = 850;
 
 /**
  * Hedef görselden (docs/referans/anasayfa_hedef.png) ölçülen yerleşim, 390 px genişlik için. Ekran
@@ -178,20 +182,40 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
   // Kopya yalnız kartlar ekrana sığmıyorsa çizilir; 2-3 haberde aynı kart iki kez görünmesin.
   const loop = shown.length > perView;
 
+  // Kaydırma konumu elle izlenir; geçiş kendi zamanlayıcısıyla yumuşak (yavaş başlar, yavaş durur) yapılır.
+  const konum = useRef(0);
   useEffect(() => {
     if (paused || !loop) return;
+    let kare: number | undefined;
+    const kay = (hedef: number) => {
+      const bas = konum.current;
+      const t0 = Date.now();
+      const adim = () => {
+        const p = Math.min(1, (Date.now() - t0) / KAYIS_MS);
+        const x = bas + (hedef - bas) * yumusak(p);
+        ref.current?.scrollTo({ x, animated: false });
+        konum.current = x;
+        if (p < 1) kare = requestAnimationFrame(adim);
+      };
+      kare = requestAnimationFrame(adim);
+    };
     const timer = setInterval(() => {
       index.current = nextCardIndex(index.current, shown.length + 1);
       if (index.current === 0) {
+        // Kopya listenin başı asıl listenin başıyla aynı görünür: sessizce başa dönülür.
         ref.current?.scrollTo({ x: 0, animated: false });
+        konum.current = 0;
         index.current = 1;
       }
-      ref.current?.scrollTo({ x: index.current * step, animated: true });
+      kay(index.current * step);
     }, CARD_INTERVAL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (kare !== undefined) cancelAnimationFrame(kare);
+    };
   }, [paused, loop, shown.length, step]);
 
-  const block = { height: cardH + L.strip.title, marginTop: L.strip.top * k };
+  const block = { height: cardH + L.strip.title + 3, marginTop: L.strip.top * k - 3 };
   if (shown.length === 0) return <View style={block} testID="kart-seridi-bos" />;
   const card = (c: HomeCard, i: number, copy: boolean) => (
     <Pressable
@@ -202,15 +226,21 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
       importantForAccessibility={copy ? 'no-hide-descendants' : 'auto'}
       testID={copy ? 'kart-seridi-kopya' : 'kart-seridi-kart'}
       onPress={() => onOpen(c)}
-      style={{ width: cardW }}
+      style={({ pressed }) => [
+        { width: cardW },
+        pressed && { transform: [{ scale: 1.05 }], zIndex: 2 },
+      ]}
     >
-      <ImageSlot
-        name={c.image}
-        uri={c.uri}
-        label={c.title}
-        testID={copy ? undefined : `kart-gorsel-${i + 1}`}
-        style={{ width: cardW, height: cardH, borderRadius: 10 * k }}
-      />
+      {/* Kabartma: ince beyaz çerçeve, üstte ışık, altta gölge. */}
+      <View style={[styles.kartKabartma, { borderRadius: 10 * k }]}>
+        <ImageSlot
+          name={c.image}
+          uri={c.uri}
+          label={c.title}
+          testID={copy ? undefined : `kart-gorsel-${i + 1}`}
+          style={{ width: cardW - 4, height: cardH - 4, borderRadius: 9 * k }}
+        />
+      </View>
       <Text style={styles.cardTitle} numberOfLines={4}>
         {c.title}
       </Text>
@@ -225,7 +255,7 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
       horizontal
       showsHorizontalScrollIndicator={false}
       testID="kart-seridi"
-      contentContainerStyle={{ paddingHorizontal: pad, gap }}
+      contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 3, gap }}
       snapToInterval={step}
       decelerationRate="fast"
       // Parmak üstündeyken bekler; kaldırınca döngü sürer.
@@ -234,8 +264,13 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
       onTouchCancel={() => setPaused(false)}
       onScrollBeginDrag={() => setPaused(true)}
       onScrollEndDrag={() => setPaused(false)}
+      onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        konum.current = e.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={32}
       onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
         setPaused(false);
+        konum.current = e.nativeEvent.contentOffset.x;
         index.current = Math.round(e.nativeEvent.contentOffset.x / step) % shown.length;
       }}
       style={[styles.strip, block]}
@@ -468,6 +503,19 @@ const styles = StyleSheet.create({
   },
   demo: { position: 'absolute', right: 6, bottom: 6 },
   strip: { flexGrow: 0 },
+  kartKabartma: {
+    padding: 2,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 0.5,
+    borderColor: 'rgba(11,59,60,0.12)',
+    borderBottomWidth: 1.5,
+    borderBottomColor: 'rgba(11,59,60,0.25)',
+    shadowColor: '#0B3B3C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.28,
+    shadowRadius: 4,
+    elevation: 5,
+  },
   liste: { flex: 1 },
   cardTitle: {
     fontFamily: fontFamily.medium,

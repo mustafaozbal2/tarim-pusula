@@ -8,6 +8,7 @@ import {
   parseBorsaBulletin,
   parseIbbHal,
   parseIzmirHal,
+  parseKonyaHal,
   parseTobbBorsa,
   parseTepge,
   type PriceRecord,
@@ -123,6 +124,27 @@ export function defaultMarketSources(env: NodeJS.ProcessEnv = process.env): Mark
         approx: true,
       },
     },
+    ...(env['MARKET_KONYA'] === '0'
+      ? []
+      : [
+          {
+            id: 'konya-hal',
+            name: 'Konya Büyükşehir Belediyesi Hal Fiyatları',
+            url: 'https://www.konya.bel.tr/hal-fiyatlari',
+            licenseNote:
+              'Konya Büyükşehir Belediyesi herkese açık günlük hal fiyat listesi (robots.txt izinli); kaynak ve liste tarihiyle gösterilir.',
+            formatVersion: 'konya-hal-v1',
+            parse: parseKonyaHal,
+            place: {
+              id: 'konya-hal',
+              name: 'Konya Hali',
+              province: 'Konya',
+              lat: 37.8746,
+              lon: 32.4932,
+              approx: true,
+            },
+          },
+        ]),
     ...tobbKaynaklari(env),
   ];
 }

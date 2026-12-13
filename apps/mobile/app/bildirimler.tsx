@@ -40,6 +40,7 @@ export default function NotificationsScreen() {
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [unreadKeys, setUnreadKeys] = useState<Set<string>>(new Set());
+  const [okunanAcik, setOkunanAcik] = useState(false);
   const router = useRouter();
 
   const load = useCallback(async () => {
@@ -91,38 +92,73 @@ export default function NotificationsScreen() {
     }, [load]),
   );
 
-  const groups = items ? groupNotifications(items, localIso()) : [];
+  const yeni = items?.filter((i) => unreadKeys.has(i.key)) ?? [];
+  const okunan = items?.filter((i) => !unreadKeys.has(i.key)) ?? [];
+  const satir = (n: NotificationItem, soluk: boolean) => {
+    const look = notificationLook(n.id, n.tone);
+    return (
+      <Pressable
+        accessibilityRole="button"
+        key={n.key}
+        style={({ pressed }) => [
+          styles.card,
+          styles[`serit_${look.kind}` as 'serit_hava'],
+          look.kind === 'uyari' && styles.cardWarn,
+          soluk && styles.soluk,
+          pressed && { transform: [{ scale: 1.02 }] },
+        ]}
+        testID="liste-satiri"
+        accessibilityLabel={`${n.title}${soluk ? '' : `, ${t.unread}`}`}
+        onPress={() => void ac(n)}
+      >
+        <View style={[styles.iconBox, styles[`icon_${look.kind}` as 'icon_hava']]}>
+          <Icon name={look.icon} size={22} color="#FFFFFF" />
+        </View>
+        <View style={styles.body}>
+          <Text style={[styles.title, soluk && styles.titleSoluk]}>{n.title}</Text>
+          <Text style={styles.date}>{formatDateBox(n.date)}</Text>
+        </View>
+        {soluk ? null : <View style={styles.yeniNokta} />}
+      </Pressable>
+    );
+  };
+  const gruplar = (list: NotificationItem[], soluk: boolean) =>
+    groupNotifications(list, localIso()).map((g) => (
+      <View key={`${soluk ? 'o' : 'y'}-${g.title}`} style={styles.group}>
+        <Text style={styles.groupTitle}>{g.title}</Text>
+        {g.items.map((n) => satir(n, soluk))}
+      </View>
+    ));
   return (
     <Screen title={t.title}>
       <View style={styles.hero} ref={hedefRef('bildirim.ozet')}>
         {/* Çizimle zil (görseldeki sabit "1" rozeti gerçek sayıyla çelişiyordu). */}
         <View style={styles.heroIcon}>
           <Glyph k="bildirim" size={42} />
-          {items && unreadKeys.size > 0 ? (
+          {yeni.length > 0 ? (
             <View style={styles.heroBadge}>
               <Text style={styles.heroBadgeText}>
-                {unreadKeys.size > 9 ? '9+' : String(unreadKeys.size)}
+                {yeni.length > 9 ? '9+' : String(yeni.length)}
               </Text>
             </View>
           ) : null}
         </View>
         <View style={styles.heroText}>
           <Text style={styles.heroTitle}>
-            {items && unreadKeys.size > 0
-              ? t.unreadCount.replace('{{n}}', String(unreadKeys.size))
-              : t.allRead}
+            {yeni.length > 0 ? t.unreadCount.replace('{{n}}', String(yeni.length)) : t.allRead}
           </Text>
           <Text style={styles.heroSub}>{t.note}</Text>
         </View>
       </View>
-      {items && unreadKeys.size > 0 ? (
+      {yeni.length > 0 ? (
         <Pressable
           accessibilityRole="button"
           ref={hedefRef('bildirim.hepsi')}
           testID="hepsini-okundu"
           onPress={() => void hepsiniOku()}
-          style={styles.readAll}
+          style={({ pressed }) => [styles.readAll, pressed && { transform: [{ scale: 1.05 }] }]}
         >
+          <Icon name="check" size={16} color="#FFFFFF" />
           <Text style={styles.readAllText}>{t.markAllRead}</Text>
         </Pressable>
       ) : null}
@@ -130,42 +166,31 @@ export default function NotificationsScreen() {
       {failed ? <YuklemeHatasi onRetry={() => void load()} /> : null}
       {items?.length === 0 ? <Durum kind="bos" text={t.empty} /> : null}
       <View style={styles.list} ref={hedefRef('bildirim.liste')} testID="bildirim-listesi">
-        {groups.map((g) => (
-          <View key={g.title} style={styles.group}>
-            <Text style={styles.groupTitle}>{g.title}</Text>
-            {g.items.map((n) => {
-              const look = notificationLook(n.id, n.tone);
-              const unread = unreadKeys.has(n.key);
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  key={n.key}
-                  style={({ pressed }) => [
-                    styles.card,
-                    look.kind === 'uyari' && styles.cardWarn,
-                    pressed && { transform: [{ translateY: 2 }], opacity: 0.92 },
-                  ]}
-                  testID="liste-satiri"
-                  accessibilityLabel={`${n.title}${unread ? `, ${t.unread}` : ''}`}
-                  onPress={() => void ac(n)}
-                >
-                  <View style={[styles.iconBox, styles[`icon_${look.kind}` as 'icon_hava']]}>
-                    <Icon name={look.icon} size={22} color="#FFFFFF" />
-                  </View>
-                  <View style={styles.body}>
-                    <Text style={styles.title}>{n.title}</Text>
-                    <Text style={styles.date}>{formatDateBox(n.date)}</Text>
-                  </View>
-                  {unread ? (
-                    <View style={styles.newBadge}>
-                      <Text style={styles.newText}>{t.unread}</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
+        {items && items.length > 0 && yeni.length === 0 ? (
+          <View style={styles.temiz} testID="bildirim-temiz">
+            <Icon name="check" size={26} color={colors.forest} />
+            <Text style={styles.temizYazi}>
+              Yeni bildirim yok. Yeni bir şey olunca burada görünür.
+            </Text>
           </View>
-        ))}
+        ) : null}
+        {gruplar(yeni, false)}
+        {okunan.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            testID="okunanlar"
+            onPress={() => setOkunanAcik(!okunanAcik)}
+            style={({ pressed }) => [
+              styles.okunanDugme,
+              pressed && { transform: [{ scale: 1.02 }] },
+            ]}
+          >
+            <Text style={styles.okunanYazi}>
+              {okunanAcik ? 'Okunanları gizle' : `Okunanlar (${okunan.length})`}
+            </Text>
+          </Pressable>
+        ) : null}
+        {okunanAcik ? gruplar(okunan, true) : null}
       </View>
     </Screen>
   );
@@ -173,6 +198,9 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   readAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-end',
     minHeight: 44,
     justifyContent: 'center',
@@ -229,6 +257,37 @@ const styles = StyleSheet.create({
     ...elevation.card,
   },
   cardWarn: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
+  soluk: { opacity: 0.7, elevation: 0, shadowOpacity: 0 },
+  titleSoluk: { fontFamily: fontFamily.medium },
+  serit_uyari: { borderLeftWidth: 5, borderLeftColor: '#C77A00' },
+  serit_su: { borderLeftWidth: 5, borderLeftColor: colors.water },
+  serit_duyuru: { borderLeftWidth: 5, borderLeftColor: homeColors.tabSelected },
+  serit_hava: { borderLeftWidth: 5, borderLeftColor: '#E39B1B' },
+  yeniNokta: { width: 12, height: 12, borderRadius: 6, backgroundColor: homeColors.badge },
+  temiz: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: radius.card,
+    backgroundColor: colors.pistachio,
+  },
+  temizYazi: {
+    flex: 1,
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.body,
+    color: colors.forest,
+  },
+  okunanDugme: {
+    alignSelf: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  okunanYazi: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
   iconBox: {
     width: 42,
     height: 42,
@@ -243,11 +302,4 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 2 },
   title: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
   date: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
-  newBadge: {
-    backgroundColor: homeColors.badge,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  newText: { fontFamily: fontFamily.extrabold, fontSize: 12, color: '#FFFFFF' },
 });

@@ -143,6 +143,22 @@ describe('explainMatch', () => {
     expect(s).toContain('Gaziantep / Nizip');
     expect(s).toContain('ürününüz');
   });
+
+  it('tarla ve ürün adı verilince kişisel açıklama yapar', () => {
+    const s = explainMatch(
+      { places: [{ province: 'Gaziantep' }], cropIds: ['antep-fistigi'] },
+      gaziantepFistik,
+      { tarlaAdi: 'Burç Köyü Bahçesi', urunAdi: 'Antep fıstığı' },
+    );
+    expect(s).toMatch(/^Bu haberi "Burç Köyü Bahçesi" için seçtik\./);
+    expect(s).toContain('tarlanızda Antep fıstığı ekili');
+    expect(s).toContain('özgün sayfaya');
+    const genel = explainMatch({ places: [{ province: 'Gaziantep' }] }, gaziantepFistik, {
+      tarlaAdi: 'Bahçe',
+      urunAdi: 'Antep fıstığı',
+    });
+    expect(genel).toContain('Antep fıstığı dahil bölgedeki her ürünü');
+  });
 });
 
 describe('takvim pencereleri', () => {

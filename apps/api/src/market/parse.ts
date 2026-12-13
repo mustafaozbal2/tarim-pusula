@@ -255,3 +255,21 @@ export function parseTobbBorsa(html: string, simdi: Date = new Date()): PriceRec
   }
   return out;
 }
+
+/**
+ * Konya Büyükşehir Belediyesi meyve-sebze hali (www.konya.bel.tr/hal-fiyatlari): başlıkta
+ * "gg.aa.yyyy Tarihli Meyve-Sebze Hali Fiyat Listesi"; tablolarda satır Ürün | Birim | En Düşük | En Yüksek.
+ * Rakam hücresinde ok simgesi (<i>) olabilir; etiketler silinir. Kg dışı birim (Bağ, Adet) atlanır.
+ */
+export function parseKonyaHal(html: string): PriceRecord[] {
+  const m = /(\d{2}\.\d{2}\.\d{4})\s*Tarihli/i.exec(html);
+  const day = m ? parseDay(m[1]!) : null;
+  const out: PriceRecord[] = [];
+  for (const row of html.match(/<tr[\s\S]*?<\/tr>/gi) ?? []) {
+    const cells = (row.match(/<td[\s\S]*?<\/td>/gi) ?? []).map(stripTags);
+    if (cells.length !== 4) continue;
+    const [name, unit, lo, hi] = cells as [string, string, string, string];
+    push(out, name, unit, parseTrNumber(lo), parseTrNumber(hi), day);
+  }
+  return out;
+}

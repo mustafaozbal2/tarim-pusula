@@ -74,8 +74,8 @@ export function AnnouncementCard({ a }: { a: AnnouncementDto }) {
         {announcementSource(a)}
       </Text>
       {open ? (
-        <View>
-          <Text style={styles.muted} testID="duyuru-neden-metin">
+        <View style={styles.neden}>
+          <Text style={styles.nedenYazi} testID="duyuru-neden-metin">
             {a.why}
           </Text>
         </View>
@@ -118,6 +118,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pistachio,
     borderRadius: 8,
     padding: 8,
+  },
+  neden: {
+    backgroundColor: colors.pistachio,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.forest,
+    borderRadius: 8,
+    padding: 10,
+  },
+  nedenYazi: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.small,
+    lineHeight: 19,
+    color: colors.forest,
   },
   muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
 });

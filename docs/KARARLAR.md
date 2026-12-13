@@ -514,3 +514,21 @@ Hocalar toplantısı (28.11) kararı: Yerel Ürün Köprüsü ve İlan Pazarı T
 - **Çizim motoru:** örnek kartlar `scripts/ciz.py` ile bir kez çizilip `site/cizim/`e konur; duyurular `GET /cizim/duyuru/:id.jpg` ile sunucuda bir kez çizilip `cizimler` tablosunda saklanır. Cloudflare Workers AI (Fındıklı Köyü çizimlerinde kullanılan FLUX), ücretsiz günlük kota. Anahtar yoksa uygulama hazır fotoğrafa düşer.
 - **Cihaz bağlama:** "üretici bulutu" (örnek veriyle çalışan) seçenekleri arayüzden kaldırıldı. Her tür cihaz eklenince kimlik + anahtar alır ve `POST /iot/olcum` ile ölçüm ve konum (`lat`, `lon`) gönderir. Mağaza drone'larının kendi kumanda/bulut protokollerine bağlanılmaz (üretici SDK'sı ve ayrı native entegrasyon gerekir); çözüm GPS takip cihazı.
 - **Ana sayfa (Mustafa):** şeritte tam 4 kart, 3 sn'de bir döngü, parmak kalkınca sürer; bant, şerit ve arazi sabit, liste kendi içinde kayar; "Sensör Verileri" sekmesi; alt çubuğun üstündeki açık şerit ve çizgi kaldırıldı. `anasayfa_hedef.png` ölçüleri şerit ve altı için artık geçerli değil.
+
+## G42 (13.12.2026) — Açılış, yumuşak slider, kabartma, gerçek cihaz bağlantısı, hava, bildirim, hal kaynağı
+
+- **Açılış:** Yerel açılış beyaz zemin, amblem tuvalin %50'si (Android 12 dairesel maskesi kenarı kesiyordu); yeni APK ile gelir. Uygulama içi animasyonlu açılış (`src/components/Acilis.tsx`, ~1,8 sn, dokunuşu engellemez, web'de yok) OTA ile gelir.
+- **Slider:** `scrollTo(animated)` yerine kendi kübik giriş-çıkış geçişi (850 ms, `yumusak`). Kartlar beyaz çerçeve + gölgeyle kabartmalı.
+- **Üst simgeler:** Kabartma ışığı (üst parlak, alt gölge) + ince altın "çelenk" (dalgalı sim ve kırmızı/yeşil/altın boncuk, yarı saydam). Amblem ve mavi ampule çelenk/kabartma yok; ampul parlak küre + sarı ampul olarak yeniden çizildi.
+- **Basınca büyüme:** Ortak düğme, kart, seçim, satır basılınca %3-10 büyür (eskiden içe basılıyordu).
+- **Cihaz bağlantısı:** Telefon, cihazın kimliği ve anahtarıyla gerçek cihazla aynı imzalı isteği (HMAC-SHA256, saf TS; Node crypto ile testli) gönderebilir: "Bu telefonla dene" ve "Telefonu takip cihazı yap" (20 sn'de bir konum). Durum ışığı 5 sn'de bir sunucudan okunur. Kurulum rehberi `site/cihaz.html` (ESP32 + Python).
+- **Hissedilen sıcaklık:** Canlıda MET Norway kaynağı hissedilen vermiyordu. Steadman (1994) / BoM formülü (Open-Meteo ile aynı) eklendi, elle hesaplanan değerlerle testli. Hava önbelleği 30 → 15 dk. Telefonun hava uygulamasıyla 1-2 °C fark: başka model ve 5 km ızgara; ölçüm saati ekranda yazılır.
+- **Hava sayfası:** 7 gün kartlarına dokununca o günün ayrıntısı (nem, rüzgâr, sert rüzgâr, kar, su kaybı) ve tek cümlelik iş yorumu.
+- **İkiz Tarım:** Canlıda gerçek ikiz paketi alınamazsa "Örnek veri" etiketli paketle çalışır (yalnız ikiz; anlık hava/don örnek vermez). Ekranda "Örnek tarla gösteriliyor" kartı ve "Sensör ekle".
+- **Bildirimler:** Günlük olgu tek satır (hava + sıcaklık); sakin "don bilgisi yok" ve "su kaybı" bildirim değil. Ekran "Yeni" + katlanır "Okunanlar"; "Hepsini okundu say" listeyi gerçekten boşaltır.
+- **Haber "Neden?":** Tarla ve ürün adıyla kişisel açıklama (`explainMatch` ek parametresi).
+- **Birim:** Çiftçi ekranlarında dekar → dönüm (1 dönüm = 1.000 m²). Maliyet defterinde verim "toplam ton" ya da "dönüm başına kilo" girilir, sunucuya toplam kilo gider.
+- **Takvim hızı:** Arazi listesi ve takvim paralel istenir; önbellekteki takvim anında gösterilir.
+- **Hal fiyatı:** Konya Büyükşehir hal listesi (robots.txt izinli, düz HTML tablo) eklendi; gerçek sayfada 168 satır, 66 ürün tanındı. Mersin, Ankara, Antalya tabloyu JavaScript/form ile yüklüyor; eklenmedi. İBB servis adresi doğrulanamadı.
+- **Veri yenileme (mevcut durum):** hal/borsa fiyatı saatte bir, resmî haber taraması günde 5 kez, hava 15 dk, don taraması periyodik. TÜİK denge tabloları yıllık yayımlanır; TÜİK SDMX erişimi gelene dek CSV elle güncellenir (her gün çekmek anlamsız).
+- **Dış ilan siteleri:** sahibinden.com ilanları kazınmaz (kullanım koşulları, robots, FSEK veri tabanı koruması, KVKK). Öneri: yalnız arama bağlantısıyla kişiye özel yönlendirme; hoca onayı bekliyor (`docs/hocalara/`).
