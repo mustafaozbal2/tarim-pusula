@@ -1,20 +1,15 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 import { BigChoice, Button, Card, colors, Durum, FormAlani, fontFamily, fontSize } from '@tarim/ui';
-import type { ConnectionMethod, DeviceKind } from '@tarim/schemas';
+import type { DeviceKind } from '@tarim/schemas';
 import type { FieldDto } from '../src/api/client';
 import { SayfaGorseli } from '../src/components/Gorsel';
 import { Screen } from '../src/components/Screen';
 import { Iskelet } from '../src/components/Yukleme';
-import {
-  buildRegisterBody,
-  CONNECTION_METHOD_LABELS,
-  DEVICE_KIND_LABELS,
-  DEVICE_KINDS,
-  KIND_METHODS,
-} from '../src/devices/model';
+import { buildRegisterBody, DEVICE_KIND_LABELS, DEVICE_KINDS } from '../src/devices/model';
+import { SITE_ADRESI } from '../src/home/cizim';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
 import { ApiError } from '../src/api/client';
@@ -24,21 +19,20 @@ import { FIELDS_CACHE, SELECTED } from '../src/today/load';
 const t = tr.deviceAdd;
 
 /**
- * Cihaz ekle (arazi başına): tür > bağlantı yöntemi > künye (ad, üretici, model, kod). Yöntem bir
- * adaptördür; gerçek üretici API'leri sözleşme gerektirdiğinden üretici bulutu şimdilik örnek veriyle
- * çalışır ve bu açıkça yazılır. Sahiplik sunucuda doğrulanır.
+ * Cihaz ekle (arazi başına): tür > ad ve künye > kaydet. Kayıttan sonra cihaza özel kimlik ve anahtar verilir;
+ * internete bağlanabilen her cihaz (kendi yapılan kart, GPS takip cihazı, açık yazılımlı drone) bu anahtarla
+ * ölçüm ve konum gönderir (POST /iot/olcum). Anahtar yalnız bir kez gösterilir. Sahiplik sunucuda doğrulanır.
  */
 export default function AddDeviceScreen() {
   const router = useRouter();
   const { fieldId: fieldParam } = useLocalSearchParams<{ fieldId?: string }>();
   const [field, setField] = useState<FieldDto | null | undefined>(undefined);
   const [kind, setKind] = useState<DeviceKind | null>(null);
-  const [method, setMethod] = useState<ConnectionMethod | null>(null);
   const [name, setName] = useState('');
   const [manufacturer, setManufacturer] = useState('');
   const [model, setModel] = useState('');
-  const [code, setCode] = useState('');
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const [eklenen, setEklenen] = useState<{ id: string; secret: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useFocusEffect(
@@ -52,35 +46,31 @@ export default function AddDeviceScreen() {
     }, [fieldParam]),
   );
 
-  const methods = kind ? KIND_METHODS[kind] : [];
-  const needsCode = method === 'eslestirme-kodu';
-
   const submit = async () => {
     const r = buildRegisterBody({
       fieldId: field?.id,
       name,
       kind,
-      method,
+      method: 'csv-elle',
       manufacturer,
       model,
-      pairingCode: code,
+      pairingCode: '',
     });
-    if (!r.ok) return setMsg({ tone: 'bad', text: r.message });
+    if (!r.ok) return setHata(r.message);
     setBusy(true);
+    setHata(null);
     try {
       const res = await api.registerDevice(r.body);
-      setMsg({ tone: 'ok', text: res.message });
-      setTimeout(() => router.replace('/cihazlar'), 900);
+      const anahtar = await api.cihazAnahtari(res.id).catch(() => null);
+      setEklenen({ id: res.id, secret: anahtar?.secret ?? null });
     } catch (e) {
-      setMsg({
-        tone: 'bad',
-        text:
-          e instanceof ApiError && e.status === 403
-            ? t.forbidden
-            : e instanceof ApiError
-              ? e.message
-              : t.offline,
-      });
+      setHata(
+        e instanceof ApiError && e.status === 403
+          ? t.forbidden
+          : e instanceof ApiError
+            ? e.message
+            : t.offline,
+      );
     } finally {
       setBusy(false);
     }
@@ -97,7 +87,7 @@ export default function AddDeviceScreen() {
           action={{ label: tr.today.addField, onPress: () => router.push('/tarla-ekle') }}
         />
       ) : null}
-      {field ? (
+      {field && !eklenen ? (
         <>
           <Text style={styles.field} ref={hedefRef('cihazekle.arazi')} testID="cihaz-ekle-arazi">
             {field.name}
@@ -110,27 +100,13 @@ export default function AddDeviceScreen() {
               selected={kind === k}
               onPress={() => {
                 setKind(k);
-                setMethod(null);
-                setMsg(null);
+                setHata(null);
               }}
             />
           ))}
           {kind ? (
-            <>
-              <Text style={styles.label}>{t.methodTitle}</Text>
-              {methods.map((m) => (
-                <BigChoice
-                  key={m}
-                  title={CONNECTION_METHOD_LABELS[m]}
-                  hint={m === 'uretici-bulutu' ? t.cloudHint : undefined}
-                  selected={method === m}
-                  onPress={() => setMethod(m)}
-                />
-              ))}
-            </>
-          ) : null}
-          {method ? (
             <Card style={styles.form}>
+              {kind === 'drone' ? <Text style={styles.hint}>{t.droneHint}</Text> : null}
               <FormAlani
                 label={t.name}
                 value={name}
@@ -142,7 +118,6 @@ export default function AddDeviceScreen() {
                 label={t.manufacturer}
                 value={manufacturer}
                 onChangeText={setManufacturer}
-                ref={hedefRef('cihazekle.uretici')}
                 testID="cihaz-uretici"
               />
               <FormAlani
@@ -151,24 +126,12 @@ export default function AddDeviceScreen() {
                 onChangeText={setModel}
                 testID="cihaz-model"
               />
-              {needsCode || method === 'uretici-bulutu' ? (
-                <FormAlani
-                  label={needsCode ? t.pairingCode : t.accountCode}
-                  value={code}
-                  onChangeText={setCode}
-                  ref={hedefRef('cihazekle.kod')}
-                  testID="cihaz-kod"
-                />
-              ) : null}
               <Text style={styles.hint}>{t.provenance}</Text>
             </Card>
           ) : null}
-          {msg ? (
-            <Text
-              style={[styles.msg, msg.tone === 'bad' && { color: colors.brick }]}
-              testID="cihaz-ekle-mesaj"
-            >
-              {msg.text}
+          {hata ? (
+            <Text style={styles.hata} testID="cihaz-ekle-mesaj">
+              {hata}
             </Text>
           ) : null}
           <Button
@@ -177,6 +140,33 @@ export default function AddDeviceScreen() {
             testID="cihaz-kaydet"
             onPress={() => void submit()}
           />
+        </>
+      ) : null}
+      {eklenen ? (
+        <>
+          <Card style={styles.form} testID="cihaz-baglanti">
+            <Text style={styles.label}>{t.added}</Text>
+            {eklenen.secret ? (
+              <>
+                <Text style={styles.hint}>{t.keyOnce}</Text>
+                <Text style={styles.kod} selectable>
+                  {t.deviceId}: {eklenen.id}
+                </Text>
+                <Text style={styles.kod} selectable>
+                  {t.deviceKey}: {eklenen.secret}
+                </Text>
+                <Text style={styles.hint}>{t.howTo}</Text>
+                <Button
+                  label={t.sample}
+                  variant="secondary"
+                  onPress={() => void Linking.openURL(`${SITE_ADRESI}/cihaz-ornek.py`)}
+                />
+              </>
+            ) : (
+              <Text style={styles.hint}>{t.keyLater}</Text>
+            )}
+          </Card>
+          <Button label={tr.devices.title} onPress={() => router.replace('/cihazlar')} />
         </>
       ) : null}
     </Screen>
@@ -193,5 +183,6 @@ const styles = StyleSheet.create({
   },
   form: { gap: 8 },
   hint: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
-  msg: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
+  kod: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
+  hata: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.brick },
 });

@@ -32,12 +32,12 @@ export type ConnectionMethod = z.infer<typeof connectionMethodSchema>;
 export const CONNECTION_METHOD_LABELS: Record<ConnectionMethod, string> = {
   'eslestirme-kodu': 'Eşleştirme kodu / QR (kendi cihazımız, MQTT)',
   'uretici-bulutu': 'Üretici bulutu (hesap ile bağlan)',
-  'csv-elle': 'CSV dosyası / elle giriş',
+  'csv-elle': 'Cihaz anahtarı ya da elle giriş',
 };
 
 /** Her tür için sunulan bağlantı yöntemleri. */
 export const KIND_METHODS: Record<DeviceKind, readonly ConnectionMethod[]> = {
-  sulama: ['eslestirme-kodu', 'uretici-bulutu'],
+  sulama: ['eslestirme-kodu', 'uretici-bulutu', 'csv-elle'],
   'nem-sensoru': ['eslestirme-kodu', 'uretici-bulutu', 'csv-elle'],
   'hava-istasyonu': ['uretici-bulutu', 'csv-elle'],
   drone: ['uretici-bulutu', 'csv-elle'],

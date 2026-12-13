@@ -5,29 +5,12 @@ import { Button, Card, Chip, colors, Durum, fontFamily, fontSize } from '@tarim/
 import type { FieldDto, IotOzetDto, SoilRowDto } from '../src/api/client';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
+import { CihazOlcumleri } from '../src/iot/CihazOlcumleri';
 import { oneriYazi } from '../src/iot/model';
 import { withDeadline } from '../src/load/deadline';
 import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
 import { FIELDS_CACHE, SELECTED } from '../src/today/load';
-
-const METRIK: Record<string, string> = {
-  'soil-moisture': 'Toprak nemi',
-  'soil-temp': 'Toprak sıcaklığı',
-  'air-temp': 'Hava sıcaklığı',
-  rain: 'Yağış',
-};
-const pct = (v: number) => `%${(v * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`;
-const deger = (m: string, v: number) =>
-  m === 'soil-moisture'
-    ? pct(v)
-    : m === 'rain'
-      ? `${v.toLocaleString('tr-TR')} mm`
-      : `${v.toLocaleString('tr-TR')} °C`;
-const yas = (iso: string) => {
-  const dk = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
-  return dk < 60 ? `${dk} dk önce` : `${Math.round(dk / 60)} saat önce`;
-};
 
 /** Sensörden gelen nem ve sıcaklık, FAO-56 ile sulama önerisi, cihaz anahtarı (gerçek ya da sahte cihaz bağlamak için). */
 export default function IotSulama() {
@@ -100,19 +83,10 @@ export default function IotSulama() {
               <Text style={styles.govde}>{o.govde}</Text>
             </Card>
           ) : null}
-          {d.cihazlar.length === 0 ? <Durum kind="bos" text="Bu tarlada sensör yok." /> : null}
+          {d.cihazlar.length === 0 ? <Durum kind="bos" text="Bu tarlada cihaz yok." /> : null}
           {d.cihazlar.map((c) => (
             <Card key={c.id} style={styles.kart} testID="iot-cihaz">
-              <Text style={styles.ad}>{c.name}</Text>
-              {Object.entries(c.son).map(([m, v]) => (
-                <Text key={m} style={styles.govde}>
-                  {METRIK[m] ?? m}: {deger(m, v.value)}{' '}
-                  <Text style={styles.kucuk}>({yas(v.at)})</Text>
-                </Text>
-              ))}
-              {Object.keys(c.son).length === 0 ? (
-                <Text style={styles.kucuk}>Bu cihazdan henüz ölçüm gelmedi.</Text>
-              ) : null}
+              <CihazOlcumleri c={c} />
               <Button
                 label="Cihaz anahtarı oluştur"
                 variant="secondary"

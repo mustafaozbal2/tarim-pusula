@@ -1,3 +1,4 @@
+import { duyuruCizim, ornekCizim } from './cizim';
 import { gorselUri, gosterilir } from '../today/duyuru';
 import { haberGorselEslesen } from '../today/haberGorseli';
 import type {
@@ -12,13 +13,14 @@ import type { ImageName } from '../assets';
 import { dayText, rangeText } from '../calendar/model';
 import { frostCardModel } from '../today/model';
 
-/** Ana sayfadaki 5 sekme (docs/ANASAYFA_SPEC.md). */
-export type HomeTab = 'zaman' | 'rehber' | 'uyari' | 'hibe' | 'hepsi';
+/** Ana sayfadaki sekmeler (docs/ANASAYFA_SPEC.md + sensör verileri). */
+export type HomeTab = 'zaman' | 'rehber' | 'uyari' | 'hibe' | 'sensor' | 'hepsi';
 export const HOME_TABS: { key: HomeTab; label: string }[] = [
   { key: 'zaman', label: 'Faaliyet Zamanı' },
   { key: 'rehber', label: 'Faaliyet Rehberi' },
   { key: 'uyari', label: 'Erken Uyarılar' },
   { key: 'hibe', label: 'Hibe, Kredi ve Desteklemeler' },
+  { key: 'sensor', label: 'Sensör Verileri' },
   { key: 'hepsi', label: 'Hepsi' },
 ];
 
@@ -163,21 +165,25 @@ export function homeCards(
       image: /^kart_[1-5]\.jpg$/.test(k.gorsel)
         ? (k.gorsel as ImageName)
         : (`kart_${(i % 5) + 1}.jpg` as ImageName),
+      uri: ornekCizim(k.baslik),
       sampleIndex: i,
     }));
   // Duyurular, örnek kartların kullanmadığı görselleri alır: şeritte aynı görsel iki kez görünmez.
   const used = new Set<string>(samples.map((c) => c.image));
   const free = CARD_IMAGES.filter((f) => !used.has(f));
-  const cards: HomeCard[] = anns.map((a, i) => ({
-    id: `duyuru-${a.id}`,
-    title: a.title,
-    image:
-      (gorselUri(a) ? null : haberGorselEslesen(a)) ??
-      free[i % Math.max(1, free.length)] ??
-      'kart_1.jpg',
-    uri: gorselUri(a),
-    announcementId: a.id,
-  }));
+  const gorulen = new Set<string>();
+  const cards: HomeCard[] = anns.map((a, i) => {
+    // Yedek fotoğraf (çizim gelmezse): konuya uyan, şeritte henüz kullanılmamış olan.
+    const konu = haberGorselEslesen(a);
+    const image =
+      konu && !used.has(konu) ? konu : (free[i % Math.max(1, free.length)] ?? 'kart_1.jpg');
+    used.add(image);
+    // Duyurunun kendi görseli varsa o; yoksa ya da başka kartla aynıysa içeriğe özgü çizim.
+    const kendi = gorselUri(a);
+    const uri = kendi && !gorulen.has(kendi) ? kendi : duyuruCizim(a.id);
+    gorulen.add(uri);
+    return { id: `duyuru-${a.id}`, title: a.title, image, uri, announcementId: a.id };
+  });
   return [...cards, ...samples];
 }
 
@@ -448,7 +454,7 @@ export function nextCardIndex(current: number, count: number): number {
   return count <= 0 ? 0 : (current + 1) % count;
 }
 
-export const CARD_INTERVAL_MS = 4000;
+export const CARD_INTERVAL_MS = 3000;
 
 /** İl, ilçe satırı: "Isparta, Merkez". */
 export function placeLine(f: {

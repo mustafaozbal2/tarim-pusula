@@ -59,3 +59,34 @@ export function oneriYazi(o: IotOneriDto): {
       };
   }
 }
+
+export const METRIK: Record<string, string> = {
+  'soil-moisture': 'Toprak nemi',
+  'soil-temp': 'Toprak sıcaklığı',
+  'air-temp': 'Hava sıcaklığı',
+  rain: 'Yağış',
+};
+
+export function olcumDegeri(m: string, v: number): string {
+  if (m === 'soil-moisture')
+    return `%${(v * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`;
+  if (m === 'rain') return `${v.toLocaleString('tr-TR')} mm`;
+  return `${v.toLocaleString('tr-TR')} °C`;
+}
+
+export function olcumYasi(iso: string, simdi = Date.now()): string {
+  const dk = Math.max(0, Math.round((simdi - Date.parse(iso)) / 60_000));
+  if (dk < 60) return `${dk} dk önce`;
+  return dk < 1440 ? `${Math.round(dk / 60)} saat önce` : `${Math.round(dk / 1440)} gün önce`;
+}
+
+/** Cihazın son konumu (enlem ve boylam birlikte geldiyse) ve harita bağlantısı. */
+export function sonKonum(son: Record<string, { value: number; at: string }>) {
+  const { lat, lon } = son;
+  if (!lat || !lon) return null;
+  return {
+    at: lat.at,
+    yazi: `${lat.value.toFixed(5)}, ${lon.value.toFixed(5)}`,
+    harita: `https://www.google.com/maps/search/?api=1&query=${lat.value},${lon.value}`,
+  };
+}

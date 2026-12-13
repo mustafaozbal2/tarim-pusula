@@ -153,7 +153,9 @@ export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] 
       { ad: 'Üretim planlaması', rota: '/uretim-plani', ikon: 'plan', etiket: 'Yeni' },
       { ad: 'Toprak türleri', rota: '/toprak-turleri', ikon: 'toprak' },
       { ad: 'Hatırlatıcılar', rota: '/hatirlaticilar', ikon: 'zil' },
+      { ad: 'Araç / cihaz ekle', rota: '/cihaz-ekle', ikon: 'cihaz', etiket: 'Yeni' },
       { ad: 'Cihazlarım', rota: '/cihazlar', ikon: 'cihaz' },
+      { ad: 'Sensör verileri', rota: '/iot-sulama', ikon: 'rapor' },
     ],
   },
   {

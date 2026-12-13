@@ -594,7 +594,7 @@ function GuvenKutusu({ g, uzmanaSor }: { g: Guven; uzmanaSor: () => void }) {
       ) : null}
       {emin ? null : (
         <>
-          <Text style={s.guvenBaslik}>Emin değilim</Text>
+          <Text style={s.guvenBaslik}>Uzman görüşü önerilir</Text>
           {g.olasilar.length ? (
             <>
               <Text style={s.guvenYazi}>Olası sebepler:</Text>
@@ -613,7 +613,7 @@ function GuvenKutusu({ g, uzmanaSor }: { g: Guven; uzmanaSor: () => void }) {
             onPress={uzmanaSor}
             style={s.guvenUzman}
           >
-            <Text style={s.guvenUzmanYazi}>Uzmana sor</Text>
+            <Text style={s.guvenUzmanYazi}>Uzmana danış</Text>
           </Pressable>
         </>
       )}

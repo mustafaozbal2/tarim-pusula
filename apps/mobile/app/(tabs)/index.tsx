@@ -18,6 +18,7 @@ import { Iskelet, YuklemeHatasi } from '../../src/components/Yukleme';
 import { loadHome, loadHomeCache, type HomeData } from '../../src/home/load';
 import { havaSahnesi } from '../../src/design/havaSahne';
 import { DonKarti } from '../../src/home/DonKarti';
+import { SensorPaneli } from '../../src/home/SensorPaneli';
 import { YanMenu } from '../../src/menu/YanMenu';
 import { notlariOku, type Not } from '../../src/notlar/notlar';
 import { CardStrip, FieldBlock, GovdeHavasi, TabsCard, TopBand } from '../../src/home/HomeParts';
@@ -172,13 +173,7 @@ export default function HomeScreen() {
   const sahne = havaSahnesi(data?.base.today.weather.current?.weatherCode, new Date().getHours());
   return (
     <View style={styles.root}>
-      <ScrollView
-        ref={kaydirici.ref}
-        onScroll={kaydirici.onScroll}
-        scrollEventThrottle={32}
-        style={styles.root}
-        contentContainerStyle={styles.content}
-      >
+      <View style={styles.root}>
         <TopBand unread={unread} sahne={sahne} onMenu={() => setMenu(true)} />
         {state === 'loading' ? (
           <View style={styles.pad}>
@@ -186,10 +181,10 @@ export default function HomeScreen() {
           </View>
         ) : null}
         {state === 'error' ? (
-          <View style={[styles.pad, styles.gap]}>
+          <ScrollView contentContainerStyle={[styles.pad, styles.gap]}>
             <YuklemeHatasi onRetry={() => void load()} />
             <SunucuKarti onRetry={() => void load()} />
-          </View>
+          </ScrollView>
         ) : null}
         {state === 'empty' ? (
           <>
@@ -213,7 +208,7 @@ export default function HomeScreen() {
               onPress={() => setPicking((v) => !v)}
             />
             {picking ? (
-              <View style={styles.picker} testID="arazi-secici">
+              <ScrollView style={styles.picker} testID="arazi-secici">
                 {data.fields.map((f) => (
                   <Pressable
                     key={f.id}
@@ -244,23 +239,33 @@ export default function HomeScreen() {
                 >
                   <Text style={styles.pickAddText}>+ {tr.home.addField}</Text>
                 </Pressable>
-              </View>
+              </ScrollView>
             ) : null}
-            {gece ? (
-              <View ref={hedefRef('ana.don')} collapsable={false}>
-                <DonKarti
-                  g={gece.g}
-                  cropId={gece.cropId}
-                  kaynak={gece.kaynak}
-                  digerAdlar={gece.digerAdlar}
-                />
-              </View>
-            ) : null}
-            <TabsCard tab={tab} onTab={setTab} rows={rowsForTab(rows, tab)} />
-            {data.base.offline ? <Text style={styles.note}>{t.offline}</Text> : null}
+            <TabsCard
+              tab={tab}
+              onTab={setTab}
+              rows={rowsForTab(rows, tab)}
+              kaydirici={kaydirici}
+              sensor={<SensorPaneli fieldId={field.id} />}
+              ust={
+                <>
+                  {data.base.offline ? <Text style={styles.note}>{t.offline}</Text> : null}
+                  {gece ? (
+                    <View ref={hedefRef('ana.don')} collapsable={false}>
+                      <DonKarti
+                        g={gece.g}
+                        cropId={gece.cropId}
+                        kaynak={gece.kaynak}
+                        digerAdlar={gece.digerAdlar}
+                      />
+                    </View>
+                  ) : null}
+                </>
+              }
+            />
           </>
         ) : null}
-      </ScrollView>
+      </View>
       {/* MP-4: hava, bandın altında tüm sayfada hafifçe görünür (dokunuşu engellemez). */}
       <GovdeHavasi sahne={sahne} />
       <YanMenu
@@ -286,11 +291,11 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: homeColors.band,
   },
-  // Altta robot düğmesine yer: son satır robotun arkasında kalmasın.
-  content: { paddingBottom: 96 },
   pad: { padding: 12 },
   gap: { gap: 12 },
   picker: {
+    maxHeight: 220,
+    flexGrow: 0,
     marginHorizontal: 24,
     marginTop: 4,
     backgroundColor: '#FFFFFF',

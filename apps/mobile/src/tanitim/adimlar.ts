@@ -774,7 +774,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
   '/cihaz-ekle': [
     {
       baslik: 'Cihaz ekle',
-      metin: 'Tarlana yeni bir vana ya da sensör bağlamak için üç bilgi yeter.',
+      metin: 'Tarlana yeni bir vana ya da sensör bağlamak için tür ve ad yeter.',
     },
     {
       hedef: 'cihazekle.arazi',
@@ -787,11 +787,10 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       metin: 'Tanıyacağın bir ad ver: “Üst bahçe vanası” gibi.',
     },
     {
-      hedef: 'cihazekle.kod',
-      baslik: 'Eşleştirme kodu',
-      metin: 'Cihazın üstünde yazan kodu buraya yaz.',
+      hedef: 'cihazekle.kaydet',
+      baslik: 'Kaydet',
+      metin: 'Cihazı tarlana bağlar; bağlantı anahtarını ekranda gösterir.',
     },
-    { hedef: 'cihazekle.kaydet', baslik: 'Kaydet', metin: 'Cihazı tarlana bağlar.' },
     GERI,
     AMPUL,
   ],

@@ -3,7 +3,7 @@ import { capabilitiesFor } from '@tarim/schemas';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, Durum, fontFamily, fontSize, spacing } from '@tarim/ui';
+import { colors, Durum, fontFamily, fontSize, spacing } from '@tarim/ui';
 import type { DeviceDto } from '../src/api/client';
 import { Bolum, IkonKart, KartIzgara, SayfaGorseli } from '../src/components/Gorsel';
 import { Icon } from '../src/components/Icon';
@@ -117,6 +117,14 @@ export default function HubScreen() {
       </Bolum>
 
       <Bolum title={t.tools}>
+        <IkonKart
+          wide
+          image="ikon_cihaz.png"
+          title="Araç / cihaz ekle"
+          hint="Sensör, drone, traktör takip cihazı ya da kendi yaptığın cihaz"
+          testID="hub-cihaz-ekle"
+          onPress={() => router.push({ pathname: '/cihaz-ekle', params: { fieldId } })}
+        />
         <KartIzgara ref={hedefRef('hub.araclar')} testID="hub-kartlar">
           {cards.map((c) => (
             <IkonKart
@@ -131,16 +139,6 @@ export default function HubScreen() {
           ))}
         </KartIzgara>
       </Bolum>
-      {caps.length === 0 ? (
-        <Card style={styles.info}>
-          <Text style={styles.cardHint}>{t.noDevices}</Text>
-          <Button
-            label={t.addDevice}
-            variant="secondary"
-            onPress={() => router.push('/cihaz-ekle')}
-          />
-        </Card>
-      ) : null}
     </Screen>
   );
 }
@@ -165,6 +163,4 @@ const styles = StyleSheet.create({
     color: colors.forest,
   },
   muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.textMuted },
-  cardHint: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
-  info: { gap: spacing.md },
 });

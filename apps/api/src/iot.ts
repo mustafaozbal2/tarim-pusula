@@ -36,12 +36,20 @@ import { CLOCK } from './weather/tokens';
 export const IOT_SAAT_FARKI_MS = 5 * 60_000;
 export const IOT_GECMIS_GUN = 7;
 const IOT_DAKIKA_AZAMI = 30;
-export const IOT_TURLER = ['nem-sensoru', 'hava-istasyonu', 'sulama'];
+// Her tür cihaz (drone, traktör, kendi yapılan) anahtar alıp ölçüm ve konum gönderebilir.
+export const IOT_TURLER = ['nem-sensoru', 'hava-istasyonu', 'sulama', 'drone', 'ilaclama', 'diger'];
 
-const UNIT = { 'soil-moisture': 'm3/m3', 'soil-temp': 'C', 'air-temp': 'C', rain: 'mm' } as const;
+const UNIT = {
+  'soil-moisture': 'm3/m3',
+  'soil-temp': 'C',
+  'air-temp': 'C',
+  rain: 'mm',
+  lat: 'deg',
+  lon: 'deg',
+} as const;
 const olcumSema = z.object({
   at: z.iso.datetime(),
-  metric: z.enum(['soil-moisture', 'soil-temp', 'air-temp', 'rain']),
+  metric: z.enum(['soil-moisture', 'soil-temp', 'air-temp', 'rain', 'lat', 'lon']),
   value: z.number().finite(),
 });
 const govdeSema = z.object({ olcumler: z.array(olcumSema).min(1).max(200) });
@@ -61,6 +69,8 @@ export const iotImzala = (sir: string, metin: string) =>
 function makul(m: Olcum['metric'], v: number): boolean {
   if (m === 'soil-moisture') return v >= 0 && v <= 1;
   if (m === 'rain') return v >= 0 && v <= 500;
+  if (m === 'lat') return v >= -90 && v <= 90;
+  if (m === 'lon') return v >= -180 && v <= 180;
   return v >= -60 && v <= 70;
 }
 

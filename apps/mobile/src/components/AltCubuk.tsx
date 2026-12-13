@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors, fontFamily, homeColors } from '@tarim/ui';
+import { fontFamily, homeColors } from '@tarim/ui';
 import { Robot } from '../asistan/Robot';
 import { hedefRef } from '../tanitim/hedef';
 import { ALT_SEKMELER, altCubukGorunur, type Anahtar } from './altCubukYol';
@@ -89,7 +89,8 @@ function Ikon({ k, renk }: { k: Anahtar; renk: string }) {
 
 /**
  * Alt gezinme çubuğu: üst bantla aynı renk. Ortada robotlu yuvarlak Yapay zekâ düğmesi banttan taşar;
- * diğer dört düğme kabartmalı. Bandın arkasında sayfa zemini rengi vardır: yuvarlak köşelerde koyu leke kalmaz.
+ * diğer dört düğme kabartmalı. Taşma bölümü saydamdır ve sayfanın üstüne biner: bandın üstünde açık renkli
+ * şerit ya da çizgi görünmez.
  */
 export function AltCubuk() {
   const yol = usePathname();
@@ -107,9 +108,12 @@ export function AltCubuk() {
   }, []);
   if (klavye || !altCubukGorunur(yol)) return null;
   return (
-    <View testID="alt-cubuk" style={styles.kap}>
+    <View testID="alt-cubuk" style={styles.kap} pointerEvents="box-none">
       <View style={styles.bant} pointerEvents="none" />
-      <View style={[styles.satir, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      <View
+        style={[styles.satir, { paddingBottom: Math.max(insets.bottom, 6) }]}
+        pointerEvents="box-none"
+      >
         {ALT_SEKMELER.map((s) => {
           const acik = s.eslesen.test(yol);
           const git = () => {
@@ -166,8 +170,7 @@ export function AltCubuk() {
 }
 
 const styles = StyleSheet.create({
-  // Sayfa zemini: bandın yuvarlak köşelerinin arkası koyu değil, sayfayla aynı renk.
-  kap: { backgroundColor: colors.background },
+  kap: { marginTop: -TASMA },
   bant: {
     position: 'absolute',
     left: 0,
@@ -177,8 +180,6 @@ const styles = StyleSheet.create({
     backgroundColor: homeColors.band,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    borderTopWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.45)',
   },
   satir: { flexDirection: 'row', paddingHorizontal: 6, alignItems: 'flex-start' },
   oge: { flex: 1, alignItems: 'center', paddingTop: TASMA + 8, gap: 3, minHeight: 56 },

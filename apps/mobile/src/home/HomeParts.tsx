@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   BackHandler,
   Pressable,
@@ -21,6 +21,7 @@ import type { HavaSahne } from '../design/havaSahne';
 import { tr } from '../i18n/tr';
 import { hedefRef } from '../tanitim/hedef';
 import { YardimDugmesi } from '../tanitim/YardimDugmesi';
+import type { useTanitimKaydirici } from '../tanitim/useKaydirici';
 import {
   CARD_INTERVAL_MS,
   dateBox,
@@ -45,9 +46,10 @@ export const HOME_LAYOUT = {
   emblem: { x: 7, y: 3, w: 77, h: 97 },
   // G23 (Mustafa): ikonlar ve slayt kartları hedeften "bir tık" büyük.
   icon: { cx0: 105.8, pitch: 43.2, cy: 46.1, d: 42 },
-  strip: { top: 16.1, padL: 7.4, w: 76, h: 136, gap: 6, block: 173 },
-  farmer: { x: 84.3, w: 53, h: 104 },
-  name: { w: 185.4, padTop: 39.5 },
+  // 13.12 (Mustafa): ekranda tam 4 kart, daha büyük resim ve yazı.
+  strip: { top: 8, pad: 6, gap: 5, perView: 4, title: 62 },
+  farmer: { x: 84.3, w: 44, h: 86 },
+  name: { w: 185.4, padTop: 31 },
   tabs: { gap: 7.7, ml: 8.7, mr: 7.4, headH: 52.6 },
   rows: { padL: 8.6, padR: 8.1, padTop: 7.4, gap: 12.6, h: 61, date: 61.3, between: 5.6 },
 } as const;
@@ -59,6 +61,9 @@ export function useHomeScale(): number {
 }
 
 const L = HOME_LAYOUT;
+
+/** Kısa ekran: alt listeye yer kalsın diye kart ve arazi bloğu küçülür. */
+const useKisaEkran = () => useWindowDimensions().height < 740;
 
 /**
  * Tüm ana sayfaya yayılan hava katmanı (MP-4): güneşli → sıcak ışık, yağmurlu → ekran boyunca yağmur, karlı → kar,
@@ -154,8 +159,8 @@ export function TopBand({
 }
 
 /**
- * Yatay kayan kart şeridi: ~4 sn'de bir bir kart ilerler, dokununca/kaydırınca durur. 5 kart ekrana
- * sığdığı için liste bir kez daha (kopya) çizilir; sona gelince başa sessizce döner (sonsuz döngü).
+ * Yatay kayan kart şeridi: ekranda 4 kart; 3 sn'de bir bir kart ilerler, parmak üstündeyken bekler. Liste bir
+ * kez daha (kopya) çizilir; sona gelince başa sessizce döner (sonsuz döngü).
  * Kart yoksa (boş durum) yalnız yer tutar, içerik göstermez.
  */
 export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: HomeCard) => void }) {
@@ -163,13 +168,15 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
   const [paused, setPaused] = useState(false);
   const index = useRef(0);
   const k = useHomeScale();
-  const cardW = L.strip.w * k;
-  const gap = L.strip.gap * k;
+  const { width: ekranGen } = useWindowDimensions();
+  const kisa = useKisaEkran();
+  const { pad, gap, perView } = L.strip;
+  const cardW = (Math.min(ekranGen, 430) - 2 * pad - (perView - 1) * gap) / perView;
+  const cardH = Math.round(cardW * (kisa ? 1.25 : 1.55));
   const step = cardW + gap;
   const shown = items.slice(0, MAX_CARDS);
   // Kopya yalnız kartlar ekrana sığmıyorsa çizilir; 2-3 haberde aynı kart iki kez görünmesin.
-  const { width: ekranGen } = useWindowDimensions();
-  const loop = shown.length > 1 && L.strip.padL * k + shown.length * step > ekranGen;
+  const loop = shown.length > perView;
 
   useEffect(() => {
     if (paused || !loop) return;
@@ -184,7 +191,7 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
     return () => clearInterval(timer);
   }, [paused, loop, shown.length, step]);
 
-  const block = { height: L.strip.block * k, marginTop: L.strip.top * k };
+  const block = { height: cardH + L.strip.title, marginTop: L.strip.top * k };
   if (shown.length === 0) return <View style={block} testID="kart-seridi-bos" />;
   const card = (c: HomeCard, i: number, copy: boolean) => (
     <Pressable
@@ -202,9 +209,9 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
         uri={c.uri}
         label={c.title}
         testID={copy ? undefined : `kart-gorsel-${i + 1}`}
-        style={{ width: cardW, height: L.strip.h * k, borderRadius: 9 * k }}
+        style={{ width: cardW, height: cardH, borderRadius: 10 * k }}
       />
-      <Text style={styles.cardTitle} numberOfLines={3}>
+      <Text style={styles.cardTitle} numberOfLines={4}>
         {c.title}
       </Text>
     </Pressable>
@@ -218,11 +225,18 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
       horizontal
       showsHorizontalScrollIndicator={false}
       testID="kart-seridi"
-      contentContainerStyle={{ paddingHorizontal: L.strip.padL * k, gap }}
+      contentContainerStyle={{ paddingHorizontal: pad, gap }}
+      snapToInterval={step}
+      decelerationRate="fast"
+      // Parmak üstündeyken bekler; kaldırınca döngü sürer.
       onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+      onTouchCancel={() => setPaused(false)}
       onScrollBeginDrag={() => setPaused(true)}
+      onScrollEndDrag={() => setPaused(false)}
       onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
-        index.current = Math.round(e.nativeEvent.contentOffset.x / step);
+        setPaused(false);
+        index.current = Math.round(e.nativeEvent.contentOffset.x / step) % shown.length;
       }}
       style={[styles.strip, block]}
     >
@@ -251,7 +265,7 @@ export function FieldBlock({
   onPress?: () => void;
   canSwitch?: boolean;
 }) {
-  const k = useHomeScale();
+  const k = useHomeScale() * (useKisaEkran() ? 0.82 : 1);
   return (
     <View style={[styles.fieldRow, { height: L.farmer.h * k, paddingLeft: L.farmer.x * k }]}>
       <ImageSlot
@@ -290,13 +304,21 @@ export function FieldBlock({
   );
 }
 
-/** Beş sekmeli liste kartı: solda tarih kutusu, sağda açık turkuaz metin kutusu. */
+/** Sekmeli liste kartı: sekme başlığı sabit, liste kendi içinde kayar. */
 export function TabsCard({
   tab,
   onTab,
   rows,
   empty,
+  ust,
+  sensor,
+  kaydirici,
 }: {
+  /** Listenin en üstünde, listeyle birlikte kayan içerik (don kartı, çevrimdışı notu). */
+  ust?: ReactNode;
+  /** "Sensör Verileri" sekmesinin gövdesi. */
+  sensor?: ReactNode;
+  kaydirici?: ReturnType<typeof useTanitimKaydirici>;
   tab: HomeTab;
   onTab: (t: HomeTab) => void;
   rows: HomeRow[];
@@ -318,7 +340,8 @@ export function TabsCard({
     zaman: 1,
     rehber: 1,
     uyari: 1,
-    hibe: 1.65,
+    hibe: 1.6,
+    sensor: 1,
     hepsi: 0.95,
   };
   const R = L.rows;
@@ -362,16 +385,25 @@ export function TabsCard({
           );
         })}
       </View>
-      <View
-        style={{
+      <ScrollView
+        ref={kaydirici?.ref}
+        onScroll={kaydirici?.onScroll}
+        scrollEventThrottle={32}
+        style={styles.liste}
+        testID="ana-liste"
+        contentContainerStyle={{
           paddingLeft: R.padL * k,
           paddingRight: R.padR * k,
           paddingTop: R.padTop * k,
-          paddingBottom: 10,
+          // Alt çubuğun ortadaki robot düğmesi son satırı örtmesin.
+          paddingBottom: 32,
           gap: R.gap * k,
         }}
       >
-        {empty ? (
+        {ust}
+        {tab === 'sensor' && sensor ? (
+          sensor
+        ) : empty ? (
           <View ref={hedefRef('ana.tarla-ekle')} style={styles.emptyBox} testID="ana-bos-durum">
             <Text style={styles.empty}>{t.empty}</Text>
             <Button label={t.addField} onPress={empty.onAdd} testID="ana-tarla-ekle" />
@@ -422,7 +454,7 @@ export function TabsCard({
             );
           })
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -436,10 +468,11 @@ const styles = StyleSheet.create({
   },
   demo: { position: 'absolute', right: 6, bottom: 6 },
   strip: { flexGrow: 0 },
+  liste: { flex: 1 },
   cardTitle: {
     fontFamily: fontFamily.medium,
     fontSize: 12,
-    lineHeight: 11,
+    lineHeight: 14,
     paddingTop: 4,
     color: homeColors.text,
     textAlign: 'center',
@@ -454,11 +487,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tabsCard: {
+    flex: 1,
+    minHeight: 170,
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     overflow: 'hidden',
-    marginBottom: 12,
   },
   tabsHead: { flexDirection: 'row', backgroundColor: homeColors.band },
   tabBtn: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },

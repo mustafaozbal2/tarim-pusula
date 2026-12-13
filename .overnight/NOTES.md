@@ -229,3 +229,7 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Yapıldı: KARARLAR G40'taki her şey. Testler: api 619 (saldırgan 21 dahil), pazar 14, mobil iot testi, agro-core nemSulama 5. Saldırgan test + kırmızı takım: 19 bulgu, 14'ü kodla kapatıldı (kalanlar: MQTT sırrı yetki iptalinde dönmüyor, ağır gövde sınırı 30 MB, mobil cleartext/APK özeti, ne-eksem küçük hücre).
 - Yayın YAPILMADI: `scripts/yayinla.ps1` otomatik izin denetimince reddedildi. Yapılacak: `git push origin dev`, Render, `eas update` (Tarım Pusula), Pusula Pazar 0.2.0 için `eas build` + APK + `site/pazar-surum.json`.
 - Yarım: telefonda elle deneme yok; pamuk fiyatı; Copernicus anahtarı; kurye ve emanet ödeme (şirket gerekir).
+
+## 2026-12-13 — G41
+- Yapıldı: KARARLAR G41. api ve mobil testler, ilgili e2e (anasayfa, g22, sulama, tanitim, tasarim) geçti.
+- Yarım: `site/cizim` 125 resimden 70'i (günlük kota); kalanı `python scripts/ciz.py`. Duyuru çizimi için Render'a anahtar: `scripts/cizim-anahtari.ps1`. Telefonda elle deneme yok.

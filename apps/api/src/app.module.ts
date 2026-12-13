@@ -91,6 +91,7 @@ import { HaftalikController } from './haftalik';
 import { MaliyetController } from './maliyet';
 import { PazarController } from './pazar/pazar.controller';
 import { IotController } from './iot';
+import { CizimController } from './cizim';
 import { RadarController } from './radar';
 import { PlanlamaController } from './planlama';
 import { FakeWeatherProvider, type WeatherProvider } from './weather/openmeteo';
@@ -199,6 +200,7 @@ export class AppModule {
         MaliyetController,
         PazarController,
         IotController,
+        CizimController,
         WalletController,
         IngestController,
         StaffController,
