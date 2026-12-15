@@ -131,7 +131,7 @@ def il_iletisim(il: str, site: str) -> dict | None:
         "ilce": "",
         "telefon": tel_bicim(tel) if tel else "",
         "eposta": ep.group(0).lower() if ep else "",
-        "adres": adres.group(1).split("\n")[0].strip(" :") if adres else "",
+        "adres": re.sub(r"^Adres\s*:\s*", "", adres.group(1).split("\n")[0]).strip(" :") if adres else "",
         "kaynak": site,
         "tarih": BUGUN,
     }
@@ -158,7 +158,35 @@ def il_modu() -> None:
     print("toplam", len(satirlar))
 
 
+def temizle(rows: list[dict]) -> list[dict]:
+    """KVKK ve doğruluk: cep telefonu (05xx) ve kişi adlı e-posta (ad.soyad@) çıkarılır; aynı ildeki birden
+    çok ilçeye düşen telefon (hangisine ait olduğu belirsiz) çıkarılır; telefonu ve e-postası kalmayan satır düşer."""
+    from collections import Counter
+
+    say = Counter((r["il"], r["telefon"]) for r in rows if r["telefon"])
+    out = []
+    for r in rows:
+        r = dict(r)
+        if r["telefon"].startswith("05") or say[(r["il"], r["telefon"])] > 1:
+            r["telefon"] = ""
+        if "." in r["eposta"].split("@")[0]:
+            r["eposta"] = ""
+        if r["telefon"] or r["eposta"]:
+            out.append(r)
+    return out
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["--temizle"]:
+        yol = KOK / "data/ilce_mudurlukleri.csv"
+        with open(yol, encoding="utf-8") as f:
+            rows = temizle(list(csv.DictReader(f)))
+        with open(yol, "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=["il", "ilce", "telefon", "eposta", "adres", "kaynak", "tarih"])
+            w.writeheader()
+            w.writerows(rows)
+        print("kalan", len(rows))
+        return
     if sys.argv[1:2] == ["--il"]:
         return il_modu()
     ilceler: dict[str, set[str]] = {}
@@ -182,7 +210,7 @@ def main() -> None:
             rows = []
         print(f"{il}: {len(rows)}/{len(ilceler.get(il, []))}", flush=True)
         hepsi.extend(rows)
-    hepsi.sort(key=lambda r: (r["il"], r["ilce"]))
+    hepsi = temizle(sorted(hepsi, key=lambda r: (r["il"], r["ilce"])))
     with open(KOK / "data/ilce_mudurlukleri.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["il", "ilce", "telefon", "eposta", "adres", "kaynak", "tarih"])
         w.writeheader()
