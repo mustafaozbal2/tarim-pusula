@@ -26,8 +26,14 @@ import type { Principal, Queryable } from '../db/db';
 import { PLACES } from '../controllers.g2';
 import type { Places } from '../places';
 import { CLOCK, NOTIFY_QUEUE } from '../weather/tokens';
+import { cepTelefonu } from '@tarim/schemas';
 import {
+  aramaCoz,
+  fiyatDegisimi,
   fotoCoz,
+  oneriPuani,
+  SURELER,
+  sureBaslangic,
   siralaTalepler,
   TELEFON_GIBI,
   teklifKabulEdilebilir,
@@ -37,7 +43,8 @@ import {
 /**
  * Pusula Pazar (G39). Ayrı uygulama, Tarım Pusula hesabıyla girilir. Bütün pazar tabloları yalnız sistem
  * bağlamında okunur/yazılır; kimin neyi görebileceği bu dosyada açıkça süzülür (bkz. 0030_pusula_pazar.sql).
- * Telefon numarası karşı tarafa hiçbir uçta verilmez; iletişim uygulama içi mesajla olur.
+ * Hesap telefonu karşı tarafa hiçbir uçta verilmez; iletişim uygulama içi mesajla olur. İlan sahibi isterse
+ * ilana kendi yazdığı numarayı açıkça ekler (G44; kendi beyanı ve onayıyla).
  * Uygulama ödemeye aracılık etmez (bu evrede): anlaşma kaydı yalnız iki tarafın beyanıdır.
  */
 
@@ -91,14 +98,31 @@ const ilanSema = z.object({
   aciklama: z.string().trim().min(3).max(2000),
   fiyatTl: z.number().positive().max(999_999_999),
   durumUrun: z.enum(['sifir', 'ikinci-el']),
+  /** İsteğe bağlı: sahibi yazar ve ilanda açık görünmesini kabul eder (G44). */
+  telefon: z
+    .string()
+    .nullish()
+    .transform((s, ctx) => {
+      if (!s?.trim()) return null;
+      const t = cepTelefonu(s);
+      if (!t)
+        ctx.addIssue({ code: 'custom', message: 'Cep telefonunu 05xx xxx xx xx biçiminde yazın' });
+      return t;
+    }),
 });
 
+const sayiSorgu = z.coerce.number().nonnegative().max(999_999_999).optional();
 const ilanListeSema = z.object({
   kategori: z.enum(ILAN_KATEGORILERI).optional(),
   il: il.optional(),
+  ilce: il.optional(),
   q: z.string().trim().max(60).optional(),
   durumUrun: z.enum(['sifir', 'ikinci-el']).optional(),
+  fiyatMin: sayiSorgu,
+  fiyatMax: sayiSorgu,
+  sure: z.enum(Object.keys(SURELER) as [keyof typeof SURELER]).optional(),
 });
+const fiyatSema = z.object({ fiyatTl: z.number().positive().max(999_999_999) });
 
 const mesajSema = z
   .object({
@@ -124,7 +148,7 @@ const fotoSema = z.object({
 });
 const siraSema = z.coerce.number().int().min(0).max(2);
 const sikayetSema = z.object({
-  hedefTur: z.enum(['ilan', 'talep', 'sohbet']),
+  hedefTur: z.enum(['ilan', 'talep', 'sohbet', 'hizmet', 'kiralik']),
   hedefId: uuid,
   neden: z.enum(['dolandiricilik', 'uygunsuz', 'yaniltici', 'taciz', 'diger']),
   aciklama: z.string().trim().max(500).nullish(),
@@ -154,6 +178,12 @@ interface Puan {
 const adSql = (p: string, u: string) =>
   `coalesce(${p}.isletme_adi, CASE WHEN ${u}.display_name ~ '[0-9]{3}' THEN NULL ELSE ${u}.display_name END, 'Çiftçi')`;
 const GORUNEN_AD = adSql('p', 'u');
+/** Liste kartı sütunları ($1 = bakan kişi). */
+const ILAN_OZET = `i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.fiyat_tl::float8 AS "fiyatTl",
+  i.durum_urun AS "durumUrun", i.province, i.district, i.created_at AS "createdAt", i.ilan_no::int AS "ilanNo",
+  i.goruntulenme, ${GORUNEN_AD} AS "sahipAdi", p.rol AS "sahipRol", (i.sahip_id = $1) AS "benim",
+  EXISTS (SELECT 1 FROM pazar_favoriler fv2 WHERE fv2.ilan_id = i.id AND fv2.user_id = $1) AS "favoride",
+  (SELECT min(f.sira)::int FROM pazar_ilan_fotolar f WHERE f.ilan_id = i.id) AS "kapakFoto"`;
 
 async function profilOku(q: Queryable, userId: string): Promise<PazarProfil | null> {
   const [p] = await q.query<PazarProfil>(
@@ -552,8 +582,8 @@ export class PazarController {
       if (n >= (p.rol === 'bayi' ? 200 : 10))
         throw new BadRequestException('Aktif ilan sınırına ulaştınız; eski bir ilanı kaldırın');
       const [r] = await q.query<{ id: string }>(
-        `INSERT INTO pazar_ilanlar(sahip_id, kategori, baslik, aciklama, fiyat_tl, durum_urun, province, district)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        `INSERT INTO pazar_ilanlar(sahip_id, kategori, baslik, aciklama, fiyat_tl, durum_urun, province, district, telefon)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, ilan_no::int AS "ilanNo"`,
         [
           me.userId,
           b.kategori,
@@ -563,49 +593,156 @@ export class PazarController {
           b.durumUrun,
           p.province,
           p.district,
+          b.telefon,
         ],
       );
-      return { id: r!.id };
+      await q.query('INSERT INTO pazar_ilan_fiyatlar(ilan_id, fiyat_tl) VALUES ($1,$2)', [
+        r!.id,
+        b.fiyatTl,
+      ]);
+      return { id: r!.id, ilanNo: (r as unknown as { ilanNo: number }).ilanNo };
     });
   }
 
   @Get('ilanlar')
   async ilanlar(@Me() me: Principal, @Query() query: unknown) {
     const f = parse(ilanListeSema, query);
+    const { ilanNo, kelime } = aramaCoz(f.q);
     return this.sys(async (q) => {
       const rows = await q.query<{ sahipId: string }>(
-        `SELECT i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.fiyat_tl::float8 AS "fiyatTl",
-                i.durum_urun AS "durumUrun", i.province, i.district, i.created_at AS "createdAt",
-                ${GORUNEN_AD} AS "sahipAdi", p.rol AS "sahipRol", (i.sahip_id = $1) AS "benim",
-                (SELECT min(f.sira)::int FROM pazar_ilan_fotolar f WHERE f.ilan_id = i.id) AS "kapakFoto"
-         FROM pazar_ilanlar i JOIN users u ON u.id = i.sahip_id
+        `SELECT ${ILAN_OZET} FROM pazar_ilanlar i JOIN users u ON u.id = i.sahip_id
          LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
-         WHERE i.aktif AND coalesce(p.durum, 'onayli') <> 'askida'
+         WHERE i.aktif AND i.satildi_at IS NULL AND coalesce(p.durum, 'onayli') <> 'askida'
            AND ($2::text IS NULL OR i.kategori = $2)
            AND ($3::text IS NULL OR lower(i.province) = lower($3))
            AND ($4::text IS NULL OR i.baslik ILIKE '%' || $4 || '%' OR i.aciklama ILIKE '%' || $4 || '%')
            AND ($5::text IS NULL OR i.durum_urun = $5)
+           AND ($6::text IS NULL OR lower(i.district) = lower($6))
+           AND ($7::numeric IS NULL OR i.fiyat_tl >= $7)
+           AND ($8::numeric IS NULL OR i.fiyat_tl <= $8)
+           AND ($9::timestamptz IS NULL OR i.created_at >= $9)
+           AND ($10::bigint IS NULL OR i.ilan_no = $10)
          ORDER BY i.created_at DESC LIMIT 100`,
         [
           me.userId,
           f.kategori ?? null,
           f.il ?? null,
-          f.q ? f.q.replace(/[%_\\]/g, (m) => '\\' + m) : null,
+          kelime ? kelime.replace(/[%_\\]/g, (m) => '\\' + m) : null,
           f.durumUrun ?? null,
+          f.ilce ?? null,
+          f.fiyatMin ?? null,
+          f.fiyatMax ?? null,
+          sureBaslangic(f.sure, this.now()),
+          ilanNo,
         ],
       );
-      const pm = await puanlar(q, [...new Set(rows.map((r) => r.sahipId))]);
-      return rows.map(({ sahipId, ...r }) => ({ ...r, sahipPuan: puanOf(pm, sahipId) }));
+      return this.puanEkle(q, rows);
     });
+  }
+
+  private async puanEkle(q: Queryable, rows: { sahipId: string }[]) {
+    const pm = await puanlar(q, [...new Set(rows.map((r) => r.sahipId))]);
+    return rows.map(({ sahipId, ...r }) => ({ ...r, sahipPuan: puanOf(pm, sahipId) }));
+  }
+
+  /**
+   * "Sana önerilen" (G44): arazilerindeki ürünle ilgili, ilçesindeki ve ilindeki ilanlar; en çok 8.
+   * Tüm ilanlar listesi bundan etkilenmez (çiftçi her ilde her ilana bakabilir).
+   */
+  @Get('ilanlar-oneri')
+  async ilanOneri(@Me() me: Principal) {
+    return this.sys(async (q) => {
+      const tarlalar = await q.query<{
+        cropId: string | null;
+        ad: string | null;
+        il: string | null;
+        ilce: string | null;
+      }>(
+        `SELECT f.crop_id AS "cropId", c.name_tr AS ad, f.province AS il, f.district AS ilce
+         FROM fields f LEFT JOIN crops c ON c.id = f.crop_id WHERE f.owner_id = $1`,
+        [me.userId],
+      );
+      const p = await profilOku(q, me.userId);
+      const ben = {
+        urunler: tarlalar
+          .filter((t) => t.cropId && t.ad)
+          .map((t) => ({ id: t.cropId!, ad: t.ad! })),
+        il: tarlalar.find((t) => t.il)?.il ?? p?.province ?? null,
+        ilceler: new Set(
+          [...tarlalar.map((t) => t.ilce), p?.district]
+            .filter((x): x is string => !!x)
+            .map((x) => x.toLocaleLowerCase('tr')),
+        ),
+      };
+      const rows = await q.query<{
+        sahipId: string;
+        aciklama: string;
+        province: string;
+        district: string | null;
+        baslik: string;
+        benim: boolean;
+      }>(
+        `SELECT ${ILAN_OZET}, i.aciklama FROM pazar_ilanlar i JOIN users u ON u.id = i.sahip_id
+         LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
+         WHERE i.aktif AND i.satildi_at IS NULL AND coalesce(p.durum, 'onayli') <> 'askida' AND i.sahip_id <> $1
+         ORDER BY i.created_at DESC LIMIT 400`,
+        [me.userId],
+      );
+      const secilen = rows
+        .map((r) => ({ r, o: oneriPuani(r, ben) }))
+        .filter((x) => x.o.puan > 0)
+        .sort((a, b) => b.o.puan - a.o.puan)
+        .slice(0, 8)
+        .map(({ r, o }) => {
+          // Liste kartında açıklama gönderilmez (yalnız öneri puanı için okundu).
+          return { ...r, aciklama: undefined, neden: o.neden };
+        });
+      return this.puanEkle(q, secilen);
+    });
+  }
+
+  @Get('favoriler')
+  async favoriler(@Me() me: Principal) {
+    return this.sys(async (q) =>
+      this.puanEkle(
+        q,
+        await q.query<{ sahipId: string }>(
+          `SELECT ${ILAN_OZET}, (i.satildi_at IS NOT NULL) AS satildi, i.aktif
+           FROM pazar_favoriler fv JOIN pazar_ilanlar i ON i.id = fv.ilan_id
+           JOIN users u ON u.id = i.sahip_id LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
+           WHERE fv.user_id = $1 ORDER BY fv.created_at DESC LIMIT 200`,
+          [me.userId],
+        ),
+      ),
+    );
   }
 
   @Get('ilanlar/:id')
   async ilan(@Me() me: Principal, @Param('id') id: string) {
     const iid = parse(uuid, id);
     return this.sys(async (q) => {
-      const [r] = await q.query<{ sahipId: string; aktif: boolean }>(
+      // Görüntülenme: kişi başına günde bir; sahibin kendi bakışı sayılmaz.
+      await q.query(
+        `WITH y AS (
+           INSERT INTO goruntulenmeler(tur, hedef, bakan, gun)
+           SELECT 'ilan', i.id, $2, $3::date FROM pazar_ilanlar i WHERE i.id = $1 AND i.sahip_id <> $2 AND i.aktif
+           ON CONFLICT DO NOTHING RETURNING hedef)
+         UPDATE pazar_ilanlar SET goruntulenme = goruntulenme + 1 WHERE id IN (SELECT hedef FROM y)`,
+        [iid, me.userId, trToday(this.now())],
+      );
+      const [r] = await q.query<{
+        sahipId: string;
+        aktif: boolean;
+        benim: boolean;
+        favoriSayisi?: number;
+      }>(
         `SELECT i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.aciklama, i.fiyat_tl::float8 AS "fiyatTl",
                 i.durum_urun AS "durumUrun", i.province, i.district, i.aktif, i.created_at AS "createdAt",
+                i.ilan_no::int AS "ilanNo", i.telefon, i.satildi_at AS "satildiAt", i.goruntulenme,
+                EXISTS (SELECT 1 FROM pazar_favoriler fv WHERE fv.ilan_id = i.id AND fv.user_id = $2) AS "favoride",
+                (SELECT count(*)::int FROM pazar_favoriler fv WHERE fv.ilan_id = i.id) AS "favoriSayisi",
+                coalesce((SELECT json_agg(json_build_object('fiyatTl', h.fiyat_tl::float8, 'tarih', h.created_at) ORDER BY h.id)
+                          FROM pazar_ilan_fiyatlar h WHERE h.ilan_id = i.id), '[]') AS "fiyatGecmisi",
                 ${GORUNEN_AD} AS "sahipAdi", p.rol AS "sahipRol", (i.sahip_id = $2) AS "benim",
                 (SELECT s.id FROM pazar_sohbetler s WHERE s.ilan_id = i.id AND s.alici_id = $2) AS "sohbetId",
                 coalesce((SELECT array_agg(f.sira ORDER BY f.sira)::int[] FROM pazar_ilan_fotolar f WHERE f.ilan_id = i.id), '{}') AS "fotolar"
@@ -615,8 +752,13 @@ export class PazarController {
       );
       if (!r || (!r.aktif && r.sahipId !== me.userId))
         throw new NotFoundException('İlan bulunamadı');
-      const { sahipId, ...rest } = r;
-      return { ...rest, sahipPuan: puanOf(await puanlar(q, [sahipId]), sahipId) };
+      const { sahipId, favoriSayisi, ...rest } = r;
+      return {
+        ...rest,
+        // Kaç kişinin favoriye aldığını yalnız sahibi görür.
+        favoriSayisi: r.benim ? favoriSayisi : null,
+        sahipPuan: puanOf(await puanlar(q, [sahipId]), sahipId),
+      };
     });
   }
 
@@ -632,6 +774,112 @@ export class PazarController {
     );
     if (!r) throw new NotFoundException('İlan bulunamadı');
     return { id: iid, aktif: false };
+  }
+
+  /** Favoriye alanlara bildirim (kişi başına bir kez; ilan sahibi hariç). */
+  private async favoriBildir(
+    q: Queryable,
+    ilanId: string,
+    baslik: string,
+    govde: string,
+    anahtar: string,
+  ) {
+    const kisiler = await q.query<{ userId: string }>(
+      `SELECT fv.user_id AS "userId" FROM pazar_favoriler fv JOIN pazar_ilanlar i ON i.id = fv.ilan_id
+       WHERE fv.ilan_id = $1 AND fv.user_id <> i.sahip_id`,
+      [ilanId],
+    );
+    for (const k of kisiler)
+      await this.bildir(k.userId, baslik, govde, `pazar-fav:${anahtar}:${k.userId}`, { ilanId });
+    return kisiler.length;
+  }
+
+  /** Fiyat güncelle (yalnız sahibi). Geçmişe yazılır; favoriye alanlara düştü/arttı bildirimi gider. */
+  @Put('ilanlar/:id/fiyat')
+  async fiyatGuncelle(@Me() me: Principal, @Param('id') id: string, @Body() body: unknown) {
+    const iid = parse(uuid, id);
+    const b = parse(fiyatSema, body);
+    return this.sys(async (q) => {
+      const [i] = await q.query<{ fiyat: number; baslik: string }>(
+        `SELECT fiyat_tl::float8 AS fiyat, baslik FROM pazar_ilanlar
+         WHERE id = $1 AND sahip_id = $2 AND aktif AND satildi_at IS NULL FOR UPDATE`,
+        [iid, me.userId],
+      );
+      if (!i) throw new NotFoundException('İlan bulunamadı');
+      const d = fiyatDegisimi(i.fiyat, b.fiyatTl);
+      if (!d) return { degisti: false, bildirilen: 0 };
+      await q.query('UPDATE pazar_ilanlar SET fiyat_tl = $2, updated_at = now() WHERE id = $1', [
+        iid,
+        b.fiyatTl,
+      ]);
+      const [h] = await q.query<{ id: string }>(
+        'INSERT INTO pazar_ilan_fiyatlar(ilan_id, fiyat_tl) VALUES ($1,$2) RETURNING id::text',
+        [iid, b.fiyatTl],
+      );
+      const tl = (n: number) => `${n.toLocaleString('tr-TR')} TL`;
+      const bildirilen = await this.favoriBildir(
+        q,
+        iid,
+        d.yon === 'dustu' ? 'Favori ilanınızın fiyatı düştü' : 'Favori ilanınızın fiyatı arttı',
+        `${i.baslik}: ${tl(i.fiyat)} → ${tl(b.fiyatTl)} (%${d.yuzde} ${d.yon === 'dustu' ? 'indirim' : 'artış'})`,
+        `fiyat:${h!.id}`,
+      );
+      return { degisti: true, ...d, bildirilen };
+    });
+  }
+
+  /** "Satıldı" işareti (yalnız sahibi): ilan listelerden çıkar, favoriye alanlara bildirim gider. */
+  @Post('ilanlar/:id/satildi')
+  @HttpCode(200)
+  async satildi(@Me() me: Principal, @Param('id') id: string) {
+    const iid = parse(uuid, id);
+    return this.sys(async (q) => {
+      const [i] = await q.query<{ baslik: string }>(
+        `UPDATE pazar_ilanlar SET satildi_at = now(), updated_at = now()
+         WHERE id = $1 AND sahip_id = $2 AND aktif AND satildi_at IS NULL RETURNING baslik`,
+        [iid, me.userId],
+      );
+      if (!i) throw new NotFoundException('İlan bulunamadı');
+      const bildirilen = await this.favoriBildir(
+        q,
+        iid,
+        'Favori ilanınız satıldı',
+        `${i.baslik} satıldı olarak işaretlendi.`,
+        `satildi:${iid}`,
+      );
+      return { id: iid, satildi: true, bildirilen };
+    });
+  }
+
+  @Post('ilanlar/:id/favori')
+  @HttpCode(200)
+  async favoriEkle(@Me() me: Principal, @Param('id') id: string) {
+    const iid = parse(uuid, id);
+    return this.sys(async (q) => {
+      const [i] = await q.query('SELECT 1 FROM pazar_ilanlar WHERE id = $1 AND aktif', [iid]);
+      if (!i) throw new NotFoundException('İlan bulunamadı');
+      await this.sinir(
+        q,
+        'SELECT count(*)::int AS n FROM pazar_favoriler WHERE user_id = $1',
+        me.userId,
+        200,
+        'En çok 200 favori ilan tutulur; eskilerden birini çıkarın',
+      );
+      await q.query(
+        'INSERT INTO pazar_favoriler(user_id, ilan_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+        [me.userId, iid],
+      );
+      return { favoride: true };
+    });
+  }
+
+  @Delete('ilanlar/:id/favori')
+  async favoriCikar(@Me() me: Principal, @Param('id') id: string) {
+    const iid = parse(uuid, id);
+    await this.sys((q) =>
+      q.query('DELETE FROM pazar_favoriler WHERE user_id = $1 AND ilan_id = $2', [me.userId, iid]),
+    );
+    return { favoride: false };
   }
 
   @Post('ilanlar/:id/ilgi')
@@ -971,6 +1219,19 @@ export class PazarController {
           [b.hedefId],
         );
         hedefKullanici = t?.u;
+      } else if (b.hedefTur === 'hizmet') {
+        // Arazime Bakan kartı: hedef kimliği kart sahibinin kullanıcı kimliğidir.
+        const [h] = await q.query<{ u: string }>(
+          `SELECT user_id AS u FROM hizmet_kartlari WHERE user_id = $1`,
+          [b.hedefId],
+        );
+        hedefKullanici = h?.u;
+      } else if (b.hedefTur === 'kiralik') {
+        const [k] = await q.query<{ u: string }>(
+          `SELECT sahip_id AS u FROM arazi_kiralik WHERE id = $1`,
+          [b.hedefId],
+        );
+        hedefKullanici = k?.u;
       } else {
         const s = await this.sohbetOku(q, me, b.hedefId);
         hedefKullanici = s.aliciId === me.userId ? s.saticiId : s.aliciId;
@@ -1007,6 +1268,8 @@ export class PazarController {
                 CASE k.hedef_tur
                   WHEN 'ilan' THEN (SELECT baslik FROM pazar_ilanlar WHERE id = k.hedef_id)
                   WHEN 'talep' THEN (SELECT c.name_tr || ' talebi' FROM pazar_talepler t JOIN crops c ON c.id = t.crop_id WHERE t.id = k.hedef_id)
+                  WHEN 'hizmet' THEN 'Arazime Bakan kartı'
+                  WHEN 'kiralik' THEN (SELECT 'Kiralık arazi: ' || dekar || ' dekar' FROM arazi_kiralik WHERE id = k.hedef_id)
                   ELSE 'Sohbet' END AS "konu"
          FROM pazar_sikayetler k
          LEFT JOIN users hu ON hu.id = k.hedef_kullanici

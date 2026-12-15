@@ -388,6 +388,86 @@ describe('İlan Pazarı', () => {
     expect(a.body.sohbetId).toBe(m.body.sohbetId);
   });
 
+  it('G44: ilan numarası, gelişmiş süzgeç, görüntülenme, favori, fiyat ve satıldı bildirimi', async () => {
+    const a = await call('GET', `/pazar/ilanlar/${ilanId}`, ciftci.token);
+    expect(a.body.ilanNo).toBeGreaterThan(100000);
+    expect(a.body.fiyatGecmisi).toHaveLength(1);
+    expect(a.body.favoriSayisi).toBeNull(); // yalnız sahibi görür
+    // aynı gün ikinci bakış sayılmaz, sahibin bakışı sayılmaz
+    await call('GET', `/pazar/ilanlar/${ilanId}`, ciftci.token);
+    await call('GET', `/pazar/ilanlar/${ilanId}`, bayi.token);
+    expect((await call('GET', `/pazar/ilanlar/${ilanId}`, bayi.token)).body.goruntulenme).toBe(1);
+    const no = a.body.ilanNo;
+    expect((await call('GET', `/pazar/ilanlar?q=${no}`, ciftci.token)).body).toHaveLength(1);
+    expect((await call('GET', `/pazar/ilanlar?q=${no + 1}`, ciftci.token)).body).toHaveLength(0);
+    expect(
+      (await call('GET', '/pazar/ilanlar?fiyatMin=900000&fiyatMax=1000000', ciftci.token)).body,
+    ).toHaveLength(1);
+    expect((await call('GET', '/pazar/ilanlar?fiyatMax=100000', ciftci.token)).body).toHaveLength(
+      0,
+    );
+    expect((await call('GET', '/pazar/ilanlar?sure=48s', ciftci.token)).body).toHaveLength(1);
+    expect((await call('GET', '/pazar/ilanlar?ilce=Soma', ciftci.token)).body).toHaveLength(0);
+    expect((await call('GET', '/pazar/ilanlar?sure=2y', ciftci.token)).status).toBe(400);
+
+    expect(
+      (await call('POST', `/pazar/ilanlar/${ilanId}/favori`, ciftci.token)).body.favoride,
+    ).toBe(true);
+    const fav = await call('GET', '/pazar/favoriler', ciftci.token);
+    expect(fav.body.map((x: any) => x.id)).toEqual([ilanId]);
+    expect((await call('GET', '/pazar/ilanlar', ciftci.token)).body[0].favoride).toBe(true);
+    expect((await call('GET', `/pazar/ilanlar/${ilanId}`, bayi.token)).body.favoriSayisi).toBe(1);
+
+    // başkası fiyatı değiştiremez; sahibi düşürünce favoriye alana bildirim
+    expect(
+      (await call('PUT', `/pazar/ilanlar/${ilanId}/fiyat`, ciftci.token, { fiyatTl: 1 })).status,
+    ).toBe(404);
+    jobs.length = 0;
+    const f = await call('PUT', `/pazar/ilanlar/${ilanId}/fiyat`, bayi.token, { fiyatTl: 855000 });
+    expect(f.body).toMatchObject({ degisti: true, yon: 'dustu', yuzde: 10, bildirilen: 1 });
+    expect(jobs.at(-1)).toMatchObject({
+      userId: ciftci.userId,
+      title: 'Favori ilanınızın fiyatı düştü',
+    });
+    expect(
+      (await call('GET', `/pazar/ilanlar/${ilanId}`, ciftci.token)).body.fiyatGecmisi,
+    ).toHaveLength(2);
+
+    const sat = await call('POST', `/pazar/ilanlar/${ilanId}/satildi`, bayi.token);
+    expect(sat.body).toMatchObject({ satildi: true, bildirilen: 1 });
+    expect(jobs.at(-1)).toMatchObject({ userId: ciftci.userId, title: 'Favori ilanınız satıldı' });
+    expect((await call('GET', '/pazar/ilanlar', ciftci.token)).body).toHaveLength(0);
+    expect((await call('GET', '/pazar/favoriler', ciftci.token)).body[0].satildi).toBe(true);
+    expect(
+      (await call('DELETE', `/pazar/ilanlar/${ilanId}/favori`, ciftci.token)).body.favoride,
+    ).toBe(false);
+  });
+
+  it('G44: açık telefon isteğe bağlı ve biçimi denetlenir; öneri listesi çalışır', async () => {
+    const ilan = {
+      kategori: 'ekipman',
+      baslik: 'Zeytin silkeleme makinesi',
+      aciklama: 'Az kullanılmış.',
+      fiyatTl: 40000,
+      durumUrun: 'ikinci-el',
+    };
+    expect(
+      (await call('POST', '/pazar/ilanlar', bayi.token, { ...ilan, telefon: '123' })).status,
+    ).toBe(400);
+    const r = await call('POST', '/pazar/ilanlar', bayi.token, {
+      ...ilan,
+      telefon: '0532 999 88 77',
+    });
+    expect(r.status).toBe(201);
+    expect((await call('GET', `/pazar/ilanlar/${r.body.id}`, ciftci.token)).body.telefon).toBe(
+      '+905329998877',
+    );
+    const o = await call('GET', '/pazar/ilanlar-oneri', ciftci.token);
+    expect(o.status).toBe(200);
+    expect(Array.isArray(o.body)).toBe(true);
+    await call('POST', `/pazar/ilanlar/${r.body.id}/kaldir`, bayi.token);
+  });
+
   it('yalnız sahibi kaldırır; kaldırılan ilan listeden ve ayrıntıdan düşer', async () => {
     expect((await call('POST', `/pazar/ilanlar/${ilanId}/kaldir`, ciftci.token)).status).toBe(404);
     expect((await call('POST', `/pazar/ilanlar/${ilanId}/kaldir`, bayi.token)).status).toBe(200);

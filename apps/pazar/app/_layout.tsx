@@ -2,6 +2,7 @@ import { colors } from '@tarim/ui';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GuncellemeSeridi } from '../src/GuncellemeSeridi';
 import { OturumSaglayici, useOturum } from '../src/oturum';
@@ -23,8 +24,30 @@ function useYonlendir() {
   }, [hazir, girisli, profil, yer, router]);
 }
 
+/** Bildirime dokununca ilgili ekran: favori ilan bildirimi ilanı, mesaj bildirimi sohbeti açar. */
+function useBildirimDokunma() {
+  const router = useRouter();
+  const { girisli } = useOturum();
+  useEffect(() => {
+    if (Platform.OS === 'web' || !girisli) return;
+    let iptal: (() => void) | null = null;
+    void import('expo-notifications').then((N) => {
+      const git = (data: Record<string, unknown> | undefined) => {
+        if (typeof data?.['ilanId'] === 'string') router.push(`/ilan/${data['ilanId']}`);
+        else if (typeof data?.['sohbetId'] === 'string') router.push(`/sohbet/${data['sohbetId']}`);
+      };
+      const abone = N.addNotificationResponseReceivedListener((r) =>
+        git(r.notification.request.content.data as Record<string, unknown>),
+      );
+      iptal = () => abone.remove();
+    });
+    return () => iptal?.();
+  }, [girisli, router]);
+}
+
 function Gezgin() {
   useYonlendir();
+  useBildirimDokunma();
   const { hazir } = useOturum();
   // Kayıtlı oturum okunmadan ekranlar istek atmasın.
   if (!hazir) return <Yukleniyor />;
@@ -43,6 +66,7 @@ function Gezgin() {
       <Stack.Screen name="talep-ac" options={{ title: 'Ürün talebi aç' }} />
       <Stack.Screen name="ilan-ver" options={{ title: 'İlan ver' }} />
       <Stack.Screen name="ilan/[id]" options={{ title: 'İlan' }} />
+      <Stack.Screen name="favoriler" options={{ title: 'Favorilerim' }} />
       <Stack.Screen name="sohbet/[id]" options={{ title: 'Mesajlar' }} />
     </Stack>
   );

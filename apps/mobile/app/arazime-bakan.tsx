@@ -15,6 +15,9 @@ import { Button, Card, Chip, colors, Durum, fontFamily, fontSize, radius } from 
 import type { FieldDto, HizmetBenimDto, HizmetKisiDto } from '../src/api/client';
 import { ApiError } from '../src/api/client';
 import { SayfaGorseli } from '../src/components/Gorsel';
+import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
+import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
+import { adresAc, whatsappAdresi } from '../src/paylas/paylas';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import {
@@ -145,11 +148,18 @@ function KisiKarti({
   const [puan, setPuan] = useState(k.benimPuanim ?? 0);
   const [yorum, setYorum] = useState('');
   const [mesaj, setMesaj] = useState<string | null>(null);
-  const ara = async () => {
+  const ara = async (yol: 'tel' | 'whatsapp') => {
     try {
       const r = await api.hizmetIletisim(k.userId, { fieldId, ...(is ? { is } : {}) });
       setAradi(true);
-      telefonAc(r.telefon);
+      if (yol === 'tel') telefonAc(r.telefon);
+      else
+        adresAc(
+          whatsappAdresi(
+            r.telefon,
+            `Merhaba ${k.ad}, Tarım Pusula'da Arazime Bakan kartını gördüm.${is ? ` ${IS_ADI[is] ?? ''} işi için` : ''} yazıyorum.`,
+          ),
+        );
     } catch (e) {
       setMesaj(e instanceof ApiError ? e.message : 'İnternet yok. Bağlantı gelince yeniden dene.');
     }
@@ -178,6 +188,7 @@ function KisiKarti({
             <Yildizlar deger={k.puan.ortalama ?? 0} boyut={15} />
             <Text style={styles.kucuk}>{puanYazisi(k.puan)}</Text>
           </View>
+          <Text style={styles.kucuk}>{k.goruntulenme} kişi baktı</Text>
         </View>
       </View>
       <View style={styles.etiketler}>
@@ -200,11 +211,17 @@ function KisiKarti({
       <View style={styles.dugmeler}>
         <Button
           label={`Ara · ${telefonGoster(k.telefon)}`}
-          onPress={() => void ara()}
+          onPress={() => void ara('tel')}
           style={{ flex: 1 }}
           testID="bakan-ara"
         />
       </View>
+      <Button
+        label="WhatsApp'tan yaz"
+        variant="secondary"
+        onPress={() => void ara('whatsapp')}
+        testID="bakan-whatsapp"
+      />
       {aradi ? (
         <Button
           label={k.benimPuanim ? 'Puanımı değiştir' : 'İş bitti mi? Puan ver'}
@@ -231,6 +248,7 @@ function KisiKarti({
         </View>
       ) : null}
       {mesaj ? <Text style={styles.mesaj}>{mesaj}</Text> : null}
+      <SikayetDugmesi hedefTur="hizmet" hedefId={k.userId} />
     </Card>
   );
 }
@@ -335,10 +353,8 @@ function BakanBul({ araziler }: { araziler: FieldDto[] }) {
             />
           ))
         : null}
-      <Text style={styles.not}>
-        Tarım Pusula yalnız tanıştırır; ücret ve iş sizin aranızda kararlaştırılır. Arazinin tam
-        yeri karşı tarafa gösterilmez.
-      </Text>
+      <Text style={styles.not}>Arazinin tam yeri karşı tarafa gösterilmez.</Text>
+      <GuvenliAlisveris tur="hizmet" />
     </>
   );
 }
@@ -564,6 +580,7 @@ function BenBakarim({ araziler }: { araziler: FieldDto[] }) {
             deger={benim.puan.ortalama !== null ? benim.puan.ortalama.toLocaleString('tr-TR') : '-'}
             alt={`${benim.puan.sayi} puan`}
           />
+          <Ozet baslik="Kartına bakan" deger={String(k.goruntulenme)} alt="kişi" />
           <Ozet baslik="Seni arayan" deger={String(benim.arayanSayisi)} alt="kişi" />
           <Ozet
             baslik="Gittiğin yer"

@@ -57,7 +57,9 @@ type IkonAdi =
   | 'ekle'
   | 'radar'
   | 'defter'
-  | 'traktor';
+  | 'traktor'
+  | 'anahtar'
+  | 'telefon';
 
 /** Çizgi ikonlar (24x24): sade, tek renk. */
 const IKON: Record<IkonAdi, string> = {
@@ -93,6 +95,9 @@ const IKON: Record<IkonAdi, string> = {
   traktor:
     'M3 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 14V6h6l2 6h6v6M9 6v6h5',
   defter: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6M9 16h3',
+  anahtar: 'M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 12.5L21 3M17 7l3 3M15 9l2 2',
+  telefon:
+    'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
 };
 
 function Ikon({ ad, renk = YESIL }: { ad: IkonAdi; renk?: string }) {
@@ -122,6 +127,18 @@ export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] 
         ad: 'Arazime Bakan (yakındaki traktörlü çiftçi)',
         rota: '/arazime-bakan',
         ikon: 'traktor',
+        etiket: 'Yeni',
+      },
+      {
+        ad: 'Arazi Kiralama (kirala, ortakçılık)',
+        rota: '/arazi-kirala',
+        ikon: 'anahtar',
+        etiket: 'Yeni',
+      },
+      {
+        ad: 'İlçe Tarım Müdürlüğüm',
+        rota: '/ilce-mudurlugu',
+        ikon: 'telefon',
         etiket: 'Yeni',
       },
     ],

@@ -32,3 +32,4 @@ export * from './wallet';
 export * from './devices';
 export * from './friendly';
 export * from './hizmet';
+export * from './kiralama';

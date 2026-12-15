@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { api, KATEGORILER, type Kategori } from '../src/api';
-import { sayi } from '../src/bicim';
+import { sayi, telefon } from '../src/bicim';
 import { sigdir } from '../src/foto';
 import { useOturum } from '../src/oturum';
 import { Alan, Dugme, Kart, Not, Sayfa, Secim, Yazi } from '../src/ui';
@@ -16,6 +16,8 @@ export default function IlanVer() {
   const [baslik, setBaslik] = useState('');
   const [aciklama, setAciklama] = useState('');
   const [fiyat, setFiyat] = useState('');
+  const [tel, setTel] = useState('');
+  const [telOnay, setTelOnay] = useState(false);
   const [fotolar, setFotolar] = useState<{ uri: string; veri: string; mime: string }[]>([]);
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
@@ -50,6 +52,10 @@ export default function IlanVer() {
     if (baslik.trim().length < 3) return setHata('Başlık en az 3 harf olmalı');
     if (aciklama.trim().length < 3) return setHata('Kısa bir açıklama yazın');
     if (!f) return setHata('Fiyatı TL olarak yazın');
+    const t = tel.trim() ? telefon(tel) : null;
+    if (tel.trim() && !t) return setHata('Cep telefonunu 05xx xxx xx xx biçiminde yazın');
+    if (t && !telOnay)
+      return setHata('Numaranızın ilanda görünmesini onaylayın ya da alanı boş bırakın');
     setMesgul(true);
     try {
       const r = await api.ilanVer({
@@ -58,6 +64,7 @@ export default function IlanVer() {
         aciklama: aciklama.trim(),
         fiyatTl: f,
         durumUrun: durum,
+        telefon: t,
       });
       // Fotoğraflar ilandan sonra yüklenir; biri yüklenmezse ilan yine de yayında kalır, ayrıntıda söylenir.
       let yuklenmeyen = 0;
@@ -113,6 +120,27 @@ export default function IlanVer() {
           keyboardType="decimal-pad"
         />
         <Yazi soluk>İlan, pazar profilinizdeki il ve ilçeyle yayınlanır.</Yazi>
+      </Kart>
+      <Kart>
+        <Alan
+          etiket="Telefon (isteğe bağlı)"
+          value={tel}
+          onChangeText={setTel}
+          keyboardType="phone-pad"
+          placeholder="05xx xxx xx xx"
+        />
+        <Secim
+          secenekler={[
+            ['hayir', 'Numaram görünmesin'],
+            ['evet', 'Numaram ilanda görünsün'],
+          ]}
+          deger={telOnay ? 'evet' : 'hayir'}
+          sec={(v) => setTelOnay(v === 'evet')}
+        />
+        <Yazi soluk>
+          Yazarsanız numaranız ilanda herkese görünür; alıcılar arar ya da WhatsApp'tan yazar. Boş
+          bırakırsanız yalnız uygulama içi mesajla ulaşılır.
+        </Yazi>
       </Kart>
       <Kart>
         <Yazi kalin>Fotoğraf (en çok 3)</Yazi>

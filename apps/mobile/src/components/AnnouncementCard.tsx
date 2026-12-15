@@ -8,6 +8,7 @@ import { announcementBody, announcementSource } from '../today/announcementText'
 import { gorselUri, guvenliBaglanti } from '../today/duyuru';
 import { haberGorselAdi, haberGorselNotu } from '../today/haberGorseli';
 import { ImageSlot } from './ImageSlot';
+import { PaylasDugmesi } from './PaylasDugmesi';
 
 /**
  * Kurum duyurusu: başlık, metin, kaynak + yayın tarihi, onaysızsa rozet ve "Neden?" (bu duyuru
@@ -60,6 +61,11 @@ export function AnnouncementCard({ a }: { a: AnnouncementDto }) {
           onPress={() => void Linking.openURL(baglanti)}
         />
       ) : null}
+      <PaylasDugmesi
+        girdi={{ tur: 'duyuru', id: a.id }}
+        etiket="Paylaş (komşuna, köy grubuna gönder)"
+        testID="duyuru-paylas"
+      />
       <View style={styles.meta}>
         <View />
         <Button

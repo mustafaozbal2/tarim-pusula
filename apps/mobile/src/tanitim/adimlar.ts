@@ -869,6 +869,60 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     AMPUL,
   ],
 
+  '/arazime-bakan': [
+    {
+      baslik: 'Arazime Bakan',
+      metin:
+        'Arazine bakamıyorsan yakındaki traktörlü çiftçiyi bul. Traktörün varsa kartını aç, iş al.',
+    },
+    {
+      baslik: 'Bakan Bul',
+      metin:
+        'Arazini ve işi seç; yakından uzağa traktörlü çiftçiler, puanlarıyla çıkar. Ara ya da WhatsApp’tan yaz.',
+    },
+    {
+      baslik: 'Ben Bakarım',
+      metin:
+        'İşlerini, traktörünü ve ne kadar uzağa gittiğini yaz. Kaç kişinin baktığını, aradığını görürsün.',
+    },
+    {
+      baslik: 'Güvenli anlaşma',
+      metin: 'Kapora gönderme, ücreti önceden konuş. Şüpheli kartı “Bildir” ile bize haber ver.',
+    },
+    GERI,
+    AMPUL,
+  ],
+  '/arazi-kirala': [
+    {
+      baslik: 'Arazi Kiralama',
+      metin: 'Boş arazini kiraya ya da ortakçılığa ver; arazi arıyorsan yakınındakileri gör.',
+    },
+    {
+      baslik: 'Kiralık Araziler',
+      metin:
+        'Arazinden, telefonunun yerinden ya da tüm Türkiye’den başlar; yakından uzağa sıralar. Uzaklık, tür, dekar ve bedelle süz.',
+    },
+    {
+      baslik: 'Arazimi Kiraya Ver',
+      metin:
+        'Arazini seç; dekar ve yer kendiliğinden gelir. Yıllık bedeli ya da ürün payını yaz, ilan yayına çıksın.',
+    },
+    {
+      baslik: 'Paylaş',
+      metin: 'İlanını WhatsApp’ta köy grubuna gönder; Tarım Pusula kartıyla gider.',
+    },
+    GERI,
+    AMPUL,
+  ],
+  '/ilce-mudurlugu': [
+    {
+      baslik: 'İlçe Tarım Müdürlüğüm',
+      metin:
+        'Arazilerinin bulunduğu ilçelerin tarım müdürlüğü: telefon, e-posta, adres. Bilgi resmî siteden, tarihiyle.',
+    },
+    GERI,
+    AMPUL,
+  ],
   '/haftalik-ozet': [
     {
       baslik: 'Haftalık özet',

@@ -176,12 +176,36 @@ export interface Ilan {
   sahipPuan: Puan;
   benim: boolean;
   kapakFoto: number | null;
+  ilanNo: number;
+  goruntulenme: number;
+  favoride: boolean;
+  /** Yalnız "Sana önerilen" listesinde: neden önerildi (ör. "Zeytin araziniz için"). */
+  neden?: string | null;
+  /** Yalnız favoriler listesinde. */
+  satildi?: boolean;
+  aktif?: boolean;
 }
 export interface IlanAyrinti extends Ilan {
   aciklama: string;
   aktif: boolean;
   sohbetId: string | null;
   fotolar: number[];
+  telefon: string | null;
+  satildiAt: string | null;
+  fiyatGecmisi: { fiyatTl: number; tarih: string }[];
+  /** Yalnız sahibi görür. */
+  favoriSayisi: number | null;
+}
+export type Sure = '48s' | '1h' | '1a';
+export interface IlanSuzgec {
+  kategori?: string;
+  il?: string;
+  ilce?: string;
+  q?: string;
+  durumUrun?: string;
+  fiyatMin?: number;
+  fiyatMax?: number;
+  sure?: Sure;
 }
 export interface SohbetOzet {
   id: string;
@@ -259,13 +283,27 @@ export const api = {
   talepIlgi: (id: string, metin?: string) =>
     istek<{ sohbetId: string }>('POST', `/pazar/talepler/${q(id)}/ilgi`, metin ? { metin } : {}),
 
-  ilanlar: (f: { kategori?: string; il?: string; q?: string; durumUrun?: string }) => {
+  ilanlar: (f: IlanSuzgec) => {
     const s = Object.entries(f)
-      .filter(([, v]) => !!v)
-      .map(([k, v]) => `${k}=${q(v as string)}`)
+      .filter(([, v]) => v !== undefined && v !== '')
+      .map(([k, v]) => `${k}=${q(String(v))}`)
       .join('&');
     return istek<Ilan[]>('GET', `/pazar/ilanlar${s ? '?' + s : ''}`);
   },
+  ilanOneri: () => istek<Ilan[]>('GET', '/pazar/ilanlar-oneri'),
+  favoriler: () => istek<Ilan[]>('GET', '/pazar/favoriler'),
+  favoriEkle: (id: string) =>
+    istek<{ favoride: boolean }>('POST', `/pazar/ilanlar/${q(id)}/favori`),
+  favoriCikar: (id: string) =>
+    istek<{ favoride: boolean }>('DELETE', `/pazar/ilanlar/${q(id)}/favori`),
+  fiyatGuncelle: (id: string, fiyatTl: number) =>
+    istek<{ degisti: boolean; bildirilen: number }>('PUT', `/pazar/ilanlar/${q(id)}/fiyat`, {
+      fiyatTl,
+    }),
+  satildi: (id: string) => istek<{ bildirilen: number }>('POST', `/pazar/ilanlar/${q(id)}/satildi`),
+  /** Paylaşım kartı: kısa bağlantı ve WhatsApp'a hazır mesaj. */
+  paylas: (b: { tur: 'ilan'; id: string }) =>
+    istek<{ url: string; mesaj: string; baslik: string }>('POST', '/paylas', b),
   ilan: (id: string) => istek<IlanAyrinti>('GET', `/pazar/ilanlar/${q(id)}`),
   ilanVer: (b: {
     kategori: Kategori;
@@ -273,7 +311,8 @@ export const api = {
     aciklama: string;
     fiyatTl: number;
     durumUrun: 'sifir' | 'ikinci-el';
-  }) => istek<{ id: string }>('POST', '/pazar/ilanlar', b),
+    telefon?: string | null;
+  }) => istek<{ id: string; ilanNo: number }>('POST', '/pazar/ilanlar', b),
   ilanKaldir: (id: string) => istek('POST', `/pazar/ilanlar/${q(id)}/kaldir`),
   ilanIlgi: (id: string, metin?: string) =>
     istek<{ sohbetId: string }>('POST', `/pazar/ilanlar/${q(id)}/ilgi`, metin ? { metin } : {}),

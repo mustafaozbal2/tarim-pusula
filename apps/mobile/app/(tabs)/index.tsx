@@ -168,6 +168,10 @@ export default function HomeScreen() {
       cropId: ilk.cropId ?? null,
       kaynak: `${w.source.split(' (')[0]} tahmini, ${w.fetchedAt.slice(11, 16)} · ${ilk.ad}`,
       digerAdlar: hepsi.slice(1).map((x) => x.ad),
+      yer: (() => {
+        const f = data.fields.find((x) => x.name === ilk.ad);
+        return f?.village ?? f?.district ?? f?.province ?? null;
+      })(),
     };
   }, [data]);
   const sahne = havaSahnesi(data?.base.today.weather.current?.weatherCode, new Date().getHours());
@@ -257,6 +261,7 @@ export default function HomeScreen() {
                         cropId={gece.cropId}
                         kaynak={gece.kaynak}
                         digerAdlar={gece.digerAdlar}
+                        yer={gece.yer}
                       />
                     </View>
                   ) : null}

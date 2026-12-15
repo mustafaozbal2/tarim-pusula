@@ -86,3 +86,101 @@ export function fotoCoz(
   if (!imza || !imza(buf)) return { ok: false, neden: 'Yalnız JPEG, PNG ya da WebP fotoğraf' };
   return { ok: true, buf };
 }
+
+// ---------------------------------------------------------------- G44: arama, süzgeç, öneri, fiyat
+
+/** Arama kutusu: yalnız rakam (6-9 hane) ise ilan numarası, değilse kelime. */
+export function aramaCoz(q: string | undefined): { ilanNo: number | null; kelime: string | null } {
+  const s = (q ?? '').trim().replace(/^#/, '');
+  if (!s) return { ilanNo: null, kelime: null };
+  if (/^\d{6,9}$/.test(s)) return { ilanNo: Number(s), kelime: null };
+  return { ilanNo: null, kelime: s };
+}
+
+export const SURELER = { '48s': 48, '1h': 24 * 7, '1a': 24 * 30 } as const;
+export type Sure = keyof typeof SURELER;
+
+/** "Son 48 saat / 1 hafta / 1 ay" süzgecinin başlangıç anı. */
+export function sureBaslangic(sure: Sure | undefined, simdi: Date): Date | null {
+  return sure ? new Date(simdi.getTime() - SURELER[sure] * 3_600_000) : null;
+}
+
+/** Fiyat değişimi bildirimi: yön ve tam sayı yüzde (eski fiyata göre). Değişmediyse null. */
+export function fiyatDegisimi(
+  eski: number,
+  yeni: number,
+): { yon: 'dustu' | 'artti'; yuzde: number } | null {
+  if (!(eski > 0) || eski === yeni) return null;
+  return {
+    yon: yeni < eski ? 'dustu' : 'artti',
+    yuzde: Math.round((Math.abs(yeni - eski) / eski) * 100),
+  };
+}
+
+/**
+ * Ürüne göre ilgili ilan kelimeleri. Öneri yalnız sıralama içindir: çiftçi her ilde, her kategoride ilana
+ * yine bakabilir; burada yalnız "Sana önerilen" bölümü kendi arazisine göre seçilir.
+ */
+const URUN_KELIMELERI: [RegExp, string[]][] = [
+  [/^zeytin/, ['zeytin', 'silkeleme', 'tırmık', 'hasat file', 'budama']],
+  [/^antep-fistigi/, ['fıstık', 'silkeleme', 'budama', 'atomizör']],
+  [
+    /^(bugday|arpa)/,
+    ['biçerdöver', 'mibzer', 'pulluk', 'balya', 'hububat', 'buğday', 'arpa', 'tırmık'],
+  ],
+  [/^(misir)/, ['mısır', 'silaj', 'mibzer', 'çapa', 'pulluk']],
+  [/^pamuk/, ['pamuk', 'çapa', 'pulluk', 'mibzer']],
+  [/^uzum/, ['bağ', 'üzüm', 'budama', 'atomizör', 'ilaçlama']],
+  [
+    /^(elma|kayisi|ceviz|badem|incir|nar|narenciye|findik)/,
+    ['budama', 'atomizör', 'ilaçlama', 'bahçe', 'hasat'],
+  ],
+  [
+    /^(domates|biber|patlican|salatalik|cilek|kavun|fasulye)/,
+    ['fide', 'sera', 'damla', 'çapa', 'ilaçlama'],
+  ],
+  [/^(patates|sogan|seker-pancari)/, ['söküm', 'pulluk', 'mibzer', 'çapa']],
+];
+
+export function urunKelimeleri(cropId: string, ad: string): string[] {
+  const ilk = ad.split(/[\s(]/)[0]!.toLocaleLowerCase('tr');
+  const ek = URUN_KELIMELERI.find(([r]) => r.test(cropId))?.[1] ?? [];
+  return [...new Set([ilk, ...ek])];
+}
+
+export interface OneriBen {
+  /** Arazilerin ürünleri: kimlik ve ekrandaki ad (ör. zeytin, "Zeytin"). */
+  urunler: { id: string; ad: string }[];
+  il: string | null;
+  ilceler: Set<string>;
+}
+
+/**
+ * "Sana önerilen" puanı: ilan metni arazideki ürünle ilgiliyse +3 (neden "Zeytin bahçen için"),
+ * aynı ilçe +2, aynı il +1. Hiçbiri yoksa 0 (önerilmez).
+ */
+export function oneriPuani(
+  ilan: { baslik: string; aciklama: string; province: string; district: string | null },
+  ben: OneriBen,
+): { puan: number; neden: string | null } {
+  const metin = `${ilan.baslik} ${ilan.aciklama}`.toLocaleLowerCase('tr');
+  let puan = 0;
+  let neden: string | null = null;
+  for (const u of ben.urunler) {
+    if (urunKelimeleri(u.id, u.ad).some((k) => metin.includes(k))) {
+      puan += 3;
+      neden = `${u.ad.split(' (')[0]} araziniz için`;
+      break;
+    }
+  }
+  const ayniIl =
+    !!ben.il && ilan.province.toLocaleLowerCase('tr') === ben.il.toLocaleLowerCase('tr');
+  if (ayniIl && ilan.district && ben.ilceler.has(ilan.district.toLocaleLowerCase('tr'))) {
+    puan += 2;
+    neden ??= 'İlçenizde';
+  } else if (ayniIl) {
+    puan += 1;
+    neden ??= 'İlinizde';
+  }
+  return { puan, neden };
+}

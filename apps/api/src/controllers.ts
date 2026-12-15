@@ -48,6 +48,7 @@ import { IrrigationService } from './irrigation';
 import { buildExport } from './wallet';
 import { pazarDisaAktar } from './pazar/disa-aktar';
 import { hizmetDisaAktar } from './hizmet/disa-aktar';
+import { kiralamaDisaAktar } from './kiralama/kiralama.controller';
 import type { Principal, Queryable } from './db/db';
 
 @Controller('auth')
@@ -424,10 +425,24 @@ export class MeController {
     );
     const pazar = await this.data.system((q) => pazarDisaAktar(q, me.userId));
     const arazimeBakan = await this.data.system((q) => hizmetDisaAktar(q, me.userId));
+    const araziKiralama = await this.data.system((q) => kiralamaDisaAktar(q, me.userId));
+    const paylasimlar = await this.data.system((q) =>
+      q.query(
+        'SELECT kod, tur, baslik, metin, created_at AS "createdAt" FROM paylasimlar WHERE user_id = $1',
+        [me.userId],
+      ),
+    );
     await this.data.run(me, 'me.export', (q) =>
       q.query('SELECT write_audit($1, $2, $3, $4)', ['me.export', 'users', me.userId, '{}']),
     );
-    return { exportedAt: new Date().toISOString(), ...out, pazar, arazimeBakan };
+    return {
+      exportedAt: new Date().toISOString(),
+      ...out,
+      pazar,
+      arazimeBakan,
+      araziKiralama,
+      paylasimlar,
+    };
   }
 
   /** Hesap silme: kullanıcıya ait tüm veri silinir. Denetim satırları kimliksiz (yalnız UUID) kalır. */

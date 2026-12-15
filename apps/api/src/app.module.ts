@@ -91,6 +91,8 @@ import { HaftalikController } from './haftalik';
 import { MaliyetController } from './maliyet';
 import { PazarController } from './pazar/pazar.controller';
 import { HizmetController } from './hizmet/hizmet.controller';
+import { KiralamaController } from './kiralama/kiralama.controller';
+import { PaylasController } from './paylas/paylas.controller';
 import { IotController } from './iot';
 import { CizimController } from './cizim';
 import { RadarController } from './radar';
@@ -201,6 +203,8 @@ export class AppModule {
         MaliyetController,
         PazarController,
         HizmetController,
+        KiralamaController,
+        PaylasController,
         IotController,
         CizimController,
         WalletController,

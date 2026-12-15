@@ -24,6 +24,8 @@ import { useToday } from '../src/hooks/useToday';
 import { placeLine } from '../src/home/model';
 import { tr } from '../src/i18n/tr';
 import { localIso } from '../src/home/model';
+import { PaylasDugmesi } from '../src/components/PaylasDugmesi';
+import { uyariKarti } from '../src/paylas/paylas';
 import { donGorunumu, frostCardModel, weatherText } from '../src/today/model';
 import {
   currentRows,
@@ -188,6 +190,18 @@ export default function WeatherScreen() {
           </Text>
           <Text style={styles.small}>{frost.body}</Text>
           {'why' in frost && warn ? <Text style={styles.small}>{frost.why}</Text> : null}
+          {warn ? (
+            <PaylasDugmesi
+              etiket="Komşuna gönder (WhatsApp, köy grubu)"
+              testID="hava-don-paylas"
+              girdi={uyariKarti({
+                baslik: frost.kind === 'warning' ? 'Don uyarısı' : 'Don ihtimali',
+                yer: field.village ?? field.district ?? field.province,
+                metin: `${frost.title}${today.frost.date ? ` (${today.frost.date.split('-').reverse().join('.')})` : ''}. ${frost.body} Bahçeni ve fidelerini korumaya al.`,
+                kaynak: `${today.frost.source}, ${new Date(today.frost.fetchedAt).toLocaleDateString('tr-TR')}`,
+              })}
+            />
+          ) : null}
         </Card>
       ) : null}
 

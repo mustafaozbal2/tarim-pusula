@@ -1,3 +1,5 @@
+import { PaylasDugmesi } from '../components/PaylasDugmesi';
+import { uyariKarti } from '../paylas/paylas';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polyline, Text as SvgText } from 'react-native-svg';
@@ -96,11 +98,14 @@ export function DonKarti({
   cropId,
   kaynak,
   digerAdlar,
+  yer,
 }: {
   g: GeceDonuDto;
   cropId: string | null;
   kaynak: string;
   digerAdlar: string[];
+  /** Paylaşım kartındaki yer (köy ya da ilçe; arazinin adı paylaşılmaz). */
+  yer?: string | null;
 }) {
   const [w, setW] = useState(0);
   const [acik, setAcik] = useState(false);
@@ -125,6 +130,16 @@ export function DonKarti({
       >
         <Text style={s.dugmeYazi}>Neler yapabilirim?</Text>
       </Pressable>
+      <PaylasDugmesi
+        etiket="Komşuna gönder (WhatsApp, köy grubu)"
+        testID="don-paylas"
+        girdi={uyariKarti({
+          baslik: 'Bu gece don var',
+          yer: yer ?? null,
+          metin: `${g.sabah ? `${g.sabah.split('-').reverse().join('.')} sabahı. ` : ''}${aralik} Bahçeni, fidelerini ve sulama borularını korumaya al.`,
+          kaynak: kaynak.split(' · ')[0],
+        })}
+      />
       <Text style={s.kaynak}>{kaynak}</Text>
 
       <Modal visible={acik} animationType="slide" transparent onRequestClose={() => setAcik(false)}>

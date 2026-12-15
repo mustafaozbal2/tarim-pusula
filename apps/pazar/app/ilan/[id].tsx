@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, ScrollView } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import {
   api,
   fotoBasligi,
@@ -9,7 +9,9 @@ import {
   SIKAYET_NEDENLERI,
   type SikayetNeden,
 } from '../../src/api';
-import { puanYazi, tl } from '../../src/bicim';
+import { gun, bugunTr, puanYazi, sayi, tl } from '../../src/bicim';
+import { ac, paylasMenusu, telefonGoster, whatsappAdresi } from '../../src/iletisim';
+import { GuvenliAlisveris } from '../../src/GuvenliAlisveris';
 import {
   Alan,
   Dugme,
@@ -33,6 +35,8 @@ export default function IlanAyrinti() {
   const [sikayetAcik, setSikayetAcik] = useState(false);
   const [sikayetNeden, setSikayetNeden] = useState<SikayetNeden | null>(null);
   const [sikayetSonuc, setSikayetSonuc] = useState<string | null>(null);
+  const [yeniFiyat, setYeniFiyat] = useState('');
+  const [bilgi, setBilgi] = useState<string | null>(null);
 
   if (hata)
     return (
@@ -81,8 +85,88 @@ export default function IlanAyrinti() {
         <Yazi kalin>{tl(i.fiyatTl)}</Yazi>
         <Yazi>{i.durumUrun === 'sifir' ? 'Sıfır' : 'İkinci el'}</Yazi>
         <Yazi>{i.aciklama}</Yazi>
+        <Yazi soluk>
+          İlan no {i.ilanNo} · {gun(i.createdAt, bugunTr())} · {i.goruntulenme} kişi baktı
+          {i.favoriSayisi !== null ? ` · ${i.favoriSayisi} kişi favoriye aldı` : ''}
+        </Yazi>
+        {i.satildiAt ? <Not ton="bilgi">Bu ilan satıldı.</Not> : null}
         {!i.aktif ? <Not ton="bilgi">Bu ilan yayından kaldırıldı.</Not> : null}
       </Kart>
+      {i.aktif && !i.satildiAt ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Dugme
+              etiket="Paylaş"
+              tur="ikinci"
+              onPress={() =>
+                void calistir(async () => {
+                  const p = await api.paylas({ tur: 'ilan', id: i.id });
+                  const r = await paylasMenusu(p.mesaj, p.baslik);
+                  if (r === 'kopyalandi')
+                    setBilgi('Bağlantı kopyalandı; istediğiniz yere yapıştırın.');
+                })
+              }
+            />
+          </View>
+          {!i.benim ? (
+            <View style={{ flex: 1 }}>
+              <Dugme
+                etiket={i.favoride ? 'Favoriden çıkar' : 'Favoriye ekle'}
+                tur="ikinci"
+                mesgul={mesgul}
+                onPress={() =>
+                  void calistir(async () => {
+                    if (i.favoride) await api.favoriCikar(i.id);
+                    else await api.favoriEkle(i.id);
+                    setBilgi(
+                      i.favoride
+                        ? null
+                        : 'Favoriye eklendi. Fiyat değişirse ya da satılırsa bildirim gelir.',
+                    );
+                    await yenile();
+                  })
+                }
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      {bilgi ? <Not ton="bilgi">{bilgi}</Not> : null}
+      {i.fiyatGecmisi.length > 1 ? (
+        <Kart>
+          <Yazi kalin>Fiyat geçmişi</Yazi>
+          {i.fiyatGecmisi.map((f, n) => (
+            <Yazi key={n} soluk>
+              {gun(f.tarih, bugunTr())}: {tl(f.fiyatTl)}
+            </Yazi>
+          ))}
+        </Kart>
+      ) : null}
+      {i.telefon && !i.benim && i.aktif && !i.satildiAt ? (
+        <Kart>
+          <Yazi kalin>Satıcının telefonu: {telefonGoster(i.telefon)}</Yazi>
+          <Yazi soluk>Numarayı satıcı kendisi ekledi.</Yazi>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Dugme etiket="Ara" onPress={() => ac(`tel:${i.telefon}`)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Dugme
+                etiket="WhatsApp'tan yaz"
+                tur="ikinci"
+                onPress={() =>
+                  ac(
+                    whatsappAdresi(
+                      i.telefon!,
+                      `Merhaba, Pusula Pazar'daki "${i.baslik}" ilanınız için yazıyorum (ilan no ${i.ilanNo}).`,
+                    ),
+                  )
+                }
+              />
+            </View>
+          </View>
+        </Kart>
+      ) : null}
       <Kart>
         <Yazi kalin>{i.sahipAdi}</Yazi>
         <Yazi soluk>
@@ -118,17 +202,59 @@ export default function IlanAyrinti() {
       ) : null}
       {i.benim ? (
         i.aktif ? (
-          <Dugme
-            etiket="İlanı kaldır"
-            tur="tehlike"
-            mesgul={mesgul}
-            onPress={() =>
-              void calistir(async () => {
-                await api.ilanKaldir(i.id);
-                await yenile();
-              })
-            }
-          />
+          <>
+            {!i.satildiAt ? (
+              <Kart>
+                <Alan
+                  etiket="Fiyatı güncelle (TL)"
+                  value={yeniFiyat}
+                  onChangeText={setYeniFiyat}
+                  keyboardType="decimal-pad"
+                  placeholder={String(i.fiyatTl)}
+                />
+                <Dugme
+                  etiket="Yeni fiyatı kaydet"
+                  mesgul={mesgul}
+                  devreDisi={!sayi(yeniFiyat)}
+                  onPress={() =>
+                    void calistir(async () => {
+                      const r = await api.fiyatGuncelle(i.id, sayi(yeniFiyat)!);
+                      setYeniFiyat('');
+                      setBilgi(
+                        r.degisti
+                          ? `Fiyat güncellendi. ${r.bildirilen} kişiye bildirim gitti.`
+                          : 'Fiyat aynı.',
+                      );
+                      await yenile();
+                    })
+                  }
+                />
+                <Yazi soluk>Favoriye alanlara fiyat değişikliği bildirilir.</Yazi>
+                <Dugme
+                  etiket="Satıldı olarak işaretle"
+                  tur="ikinci"
+                  mesgul={mesgul}
+                  onPress={() =>
+                    void calistir(async () => {
+                      await api.satildi(i.id);
+                      await yenile();
+                    })
+                  }
+                />
+              </Kart>
+            ) : null}
+            <Dugme
+              etiket="İlanı kaldır"
+              tur="tehlike"
+              mesgul={mesgul}
+              onPress={() =>
+                void calistir(async () => {
+                  await api.ilanKaldir(i.id);
+                  await yenile();
+                })
+              }
+            />
+          </>
         ) : null
       ) : i.sohbetId ? (
         <Dugme etiket="Mesajlara git" onPress={() => router.push(`/sohbet/${i.sohbetId}`)} />
@@ -152,11 +278,10 @@ export default function IlanAyrinti() {
               })
             }
           />
-          <Yazi soluk>
-            Telefon numaranız satıcıya gösterilmez. Kapora ve ön ödeme istenirse dikkatli olun.
-          </Yazi>
+          <Yazi soluk>Telefon numaranız satıcıya gösterilmez.</Yazi>
         </Kart>
       )}
+      {!i.benim ? <GuvenliAlisveris /> : null}
     </Sayfa>
   );
 }

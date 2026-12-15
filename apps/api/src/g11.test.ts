@@ -307,6 +307,12 @@ describe('veri cüzdanı: dışa aktarma tüm kullanıcı verisini içerir', () 
       days: 30,
     });
 
+    // G44: paylaşım kartı da taşınır.
+    await call('POST', '/paylas', ali.token, {
+      tur: 'uyari',
+      baslik: 'Don uyarısı',
+      metin: 'Bu gece',
+    });
     const r = await call('GET', '/me/export', ali.token);
     expect(r.status).toBe(200);
     const keys = new Set(

@@ -1,105 +1,155 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, View } from 'react-native';
-import { api, fotoBasligi, fotoUri, KATEGORILER, kategoriAdi, type Kategori } from '../../src/api';
-import { tl } from '../../src/bicim';
+import { View } from 'react-native';
+import { api, KATEGORILER, type IlanSuzgec, type Kategori, type Sure } from '../../src/api';
+import { sayi } from '../../src/bicim';
+import { IlanKarti } from '../../src/IlanKarti';
 import { useOturum } from '../../src/oturum';
-import {
-  Alan,
-  Bos,
-  Dugme,
-  Kart,
-  Not,
-  Rozet,
-  Sayfa,
-  Secim,
-  useVeri,
-  Yazi,
-  Yukleniyor,
-} from '../../src/ui';
+import { Alan, Bos, Dugme, Kart, Not, Sayfa, Secim, useVeri, Yazi, Yukleniyor } from '../../src/ui';
 
 const HEPSI = [['', 'Tümü'], ...KATEGORILER] as const;
+const SURELER: readonly (readonly ['' | Sure, string])[] = [
+  ['', 'Her zaman'],
+  ['48s', 'Son 48 saat'],
+  ['1h', 'Son 1 hafta'],
+  ['1a', 'Son 1 ay'],
+];
+const DURUMLAR = [
+  ['', 'Hepsi'],
+  ['ikinci-el', 'İkinci el'],
+  ['sifir', 'Sıfır'],
+] as const;
 
-/** İlan Pazarı: bayi ve çiftçi ilanları (traktör, ekipman, sulama, yedek parça, tohum-fide). */
+/**
+ * İlan Pazarı: arama (kelime ya da ilan numarası), süzgeç (il, ilçe, fiyat aralığı, süre, durum) ve
+ * "Sana önerilen" (arazindeki ürüne ve ilçene göre). Tüm illerdeki tüm ilanlar her zaman açıktır.
+ */
 export default function Ilanlar() {
   const router = useRouter();
   const { profil } = useOturum();
   const [kategori, setKategori] = useState<Kategori | ''>('');
-  const [il, setIl] = useState('');
   const [ara, setAra] = useState('');
-  const [suzgec, setSuzgec] = useState({ il: '', q: '' });
+  const [il, setIl] = useState('');
+  const [ilce, setIlce] = useState('');
+  const [min, setMin] = useState('');
+  const [max, setMax] = useState('');
+  const [sure, setSure] = useState<Sure | ''>('');
+  const [durum, setDurum] = useState<'' | 'sifir' | 'ikinci-el'>('');
+  const [suzgecAcik, setSuzgecAcik] = useState(false);
+  const [suzgec, setSuzgec] = useState<IlanSuzgec>({});
+  const uygula = () =>
+    setSuzgec({
+      q: ara.trim() || undefined,
+      il: il.trim() || undefined,
+      ilce: ilce.trim() || undefined,
+      fiyatMin: sayi(min) ?? undefined,
+      fiyatMax: sayi(max) ?? undefined,
+      sure: sure || undefined,
+      durumUrun: durum || undefined,
+    });
+  const temizle = () => {
+    setAra('');
+    setIl('');
+    setIlce('');
+    setMin('');
+    setMax('');
+    setSure('');
+    setDurum('');
+    setSuzgec({});
+  };
   const { veri, hata, yukleniyor, yenile } = useVeri(
-    () =>
-      api.ilanlar({
-        kategori: kategori || undefined,
-        il: suzgec.il || undefined,
-        q: suzgec.q || undefined,
-      }),
+    () => api.ilanlar({ ...suzgec, kategori: kategori || undefined }),
     [kategori, suzgec],
   );
+  const oneri = useVeri(() => api.ilanOneri().catch(() => []), []);
   useFocusEffect(useCallback(() => void yenile(), [yenile]));
   const verebilir = profil?.profil?.rol !== 'esnaf';
+  const suzgecVar = Object.values(suzgec).some((v) => v !== undefined) || !!kategori;
 
   return (
     <Sayfa yenile={() => void yenile()}>
-      {verebilir ? <Dugme etiket="İlan ver" onPress={() => router.push('/ilan-ver')} /> : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {verebilir ? (
+          <View style={{ flex: 1 }}>
+            <Dugme etiket="İlan ver" onPress={() => router.push('/ilan-ver')} />
+          </View>
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <Dugme etiket="Favorilerim" tur="ikinci" onPress={() => router.push('/favoriler')} />
+        </View>
+      </View>
+      <Alan
+        etiket="Ara: kelime ya da ilan numarası"
+        value={ara}
+        onChangeText={setAra}
+        placeholder="Ör. pulluk, 75 beygir ya da 100245"
+        onSubmitEditing={uygula}
+        returnKeyType="search"
+      />
       <Secim secenekler={HEPSI} deger={kategori} sec={setKategori} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Alan
-            etiket="Ara"
-            value={ara}
-            onChangeText={setAra}
-            placeholder="Ör. pulluk"
-            onSubmitEditing={() => setSuzgec({ il, q: ara.trim() })}
-            returnKeyType="search"
-          />
+          <Dugme etiket="Ara" onPress={uygula} />
         </View>
         <View style={{ flex: 1 }}>
-          <Alan
-            etiket="İl"
-            value={il}
-            onChangeText={setIl}
-            placeholder="Tüm iller"
-            onSubmitEditing={() => setSuzgec({ il: il.trim(), q: ara })}
+          <Dugme
+            etiket={suzgecAcik ? 'Süzgeci kapat' : 'Süzgeç'}
+            tur="ikinci"
+            onPress={() => setSuzgecAcik(!suzgecAcik)}
           />
         </View>
       </View>
-      <Dugme
-        etiket="Süz"
-        tur="ikinci"
-        onPress={() => setSuzgec({ il: il.trim(), q: ara.trim() })}
-      />
+      {suzgecAcik ? (
+        <Kart>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Alan etiket="İl" value={il} onChangeText={setIl} placeholder="Tüm iller" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Alan etiket="İlçe" value={ilce} onChangeText={setIlce} placeholder="Tüm ilçeler" />
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Alan
+                etiket="En az fiyat (TL)"
+                value={min}
+                onChangeText={setMin}
+                keyboardType="decimal-pad"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Alan
+                etiket="En çok fiyat (TL)"
+                value={max}
+                onChangeText={setMax}
+                keyboardType="decimal-pad"
+              />
+            </View>
+          </View>
+          <Yazi soluk>İlan tarihi</Yazi>
+          <Secim secenekler={SURELER} deger={sure} sec={setSure} />
+          <Yazi soluk>Durumu</Yazi>
+          <Secim secenekler={DURUMLAR} deger={durum} sec={setDurum} />
+          <Dugme etiket="Süzgeci uygula" onPress={uygula} />
+          <Dugme etiket="Temizle" tur="yazi" onPress={temizle} />
+        </Kart>
+      ) : null}
+      {!suzgecVar && oneri.veri?.length ? (
+        <>
+          <Yazi kalin>Size önerilen</Yazi>
+          <Yazi soluk>Arazinizdeki ürüne, ilçenize ve ilinize göre seçildi.</Yazi>
+          {oneri.veri.slice(0, 4).map((i) => (
+            <IlanKarti key={'o' + i.id} i={i} />
+          ))}
+          <Yazi kalin>Tüm ilanlar</Yazi>
+        </>
+      ) : null}
       {hata ? <Not>{hata}</Not> : null}
       {!veri && yukleniyor ? (
         <Yukleniyor />
       ) : veri?.length ? (
-        veri.map((i) => (
-          <Kart key={i.id} onPress={() => router.push(`/ilan/${i.id}`)}>
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              <Rozet ton="gri">{kategoriAdi(i.kategori)}</Rozet>
-              <Rozet ton={i.durumUrun === 'sifir' ? 'yesil' : 'bugday'}>
-                {i.durumUrun === 'sifir' ? 'Sıfır' : 'İkinci el'}
-              </Rozet>
-              {i.sahipRol === 'bayi' ? <Rozet>Bayi</Rozet> : null}
-              {i.benim ? <Rozet ton="gri">Sizin ilanınız</Rozet> : null}
-            </View>
-            {i.kapakFoto !== null ? (
-              <Image
-                source={{ uri: fotoUri(i.id, i.kapakFoto), headers: fotoBasligi() }}
-                style={{ width: '100%', height: 140, borderRadius: 10, backgroundColor: '#E5E7EB' }}
-                resizeMode="cover"
-                accessibilityLabel={`${i.baslik} fotoğrafı`}
-              />
-            ) : null}
-            <Yazi kalin>{i.baslik}</Yazi>
-            <Yazi>{tl(i.fiyatTl)}</Yazi>
-            <Yazi soluk>
-              {i.sahipAdi} · {i.district ? `${i.district}, ` : ''}
-              {i.province}
-            </Yazi>
-          </Kart>
-        ))
+        veri.map((i) => <IlanKarti key={i.id} i={i} />)
       ) : (
         <Bos>Bu süzgeçte ilan yok.</Bos>
       )}

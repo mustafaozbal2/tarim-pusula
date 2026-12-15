@@ -715,6 +715,7 @@ export interface HizmetKartDto {
   yaricapKm: number;
   aktif: boolean;
   updatedAt: string;
+  goruntulenme: number;
 }
 export interface HizmetBenimDto {
   kart: HizmetKartDto | null;
@@ -734,6 +735,89 @@ export interface HizmetKisiDto {
   puan: HizmetPuanDto;
   yorumlar: { puan: number; yorum: string | null; tarih: string }[];
   benimPuanim: number | null;
+  goruntulenme: number;
+}
+
+/** Arazi Kiralama (G44). */
+export interface KiralikDto {
+  id: string;
+  ilanNo: number;
+  ad: string;
+  telefon: string;
+  tur: 'kira' | 'ortakcilik';
+  dekar: number;
+  fiyatTlYil: number | null;
+  sahipPay: number | null;
+  sureYil: number;
+  sulu: boolean | null;
+  urun: string | null;
+  aciklama: string | null;
+  il: string | null;
+  ilce: string | null;
+  koy: string | null;
+  adres: string | null;
+  aktif: boolean;
+  kiralandiAt: string | null;
+  goruntulenme: number;
+  createdAt: string;
+  benim: boolean;
+  yer: string | null;
+  mesafeKm: number | null;
+  /** Yalnız kendi ilanında. */
+  fieldId?: string | null;
+  lat?: number;
+  lon?: number;
+  arayanSayisi?: number;
+}
+export interface KiralikGirdiDto {
+  fieldId?: string | null;
+  ad: string;
+  telefon: string;
+  tur: 'kira' | 'ortakcilik';
+  dekar: number;
+  fiyatTlYil?: number | null;
+  sahipPay?: number | null;
+  sureYil: number;
+  sulu?: boolean | null;
+  urun?: string | null;
+  aciklama?: string | null;
+  adres?: string | null;
+  lat: number;
+  lon: number;
+  aktif: boolean;
+}
+export interface KiralikSuzgecDto {
+  lat?: number;
+  lon?: number;
+  tur?: 'kira' | 'ortakcilik';
+  dekarMin?: number;
+  dekarMax?: number;
+  fiyatMax?: number;
+  yaricapKm?: number;
+  sulu?: 'evet' | 'hayir';
+  q?: string;
+}
+export type PaylasGirdiDto =
+  | { tur: 'ilan' | 'kiralik' | 'duyuru'; id: string }
+  | { tur: 'uyari'; baslik: string; metin: string; kaynak?: string | null };
+export interface IlceMudurluguDto {
+  mudurluk: {
+    il: string;
+    ilce: string;
+    telefon: string;
+    eposta: string;
+    adres: string;
+    kaynak: string;
+    tarih: string;
+  } | null;
+  ilMudurlugu: {
+    ad: string;
+    site: string;
+    telefon: string | null;
+    eposta: string | null;
+    adres: string | null;
+  } | null;
+  alo: { numara: string; ad: string; kaynak: string };
 }
 export interface HizmetKartGirdiDto {
   ad: string;
@@ -1216,6 +1300,38 @@ export function createApi(opts: ApiOptions) {
       request<{ telefon: string }>('POST', `/hizmet/${q(userId)}/iletisim`, b),
     hizmetPuanla: (userId: string, b: { puan: number; yorum: string | null }) =>
       request<HizmetPuanDto>('POST', `/hizmet/${q(userId)}/puan`, b),
+    kiralikListe: (f: KiralikSuzgecDto) => {
+      const s = Object.entries(f)
+        .filter(([, v]) => v !== undefined && v !== '')
+        .map(([k, v]) => `${k}=${q(String(v))}`)
+        .join('&');
+      return request<KiralikDto[]>('GET', `/kiralama${s ? '?' + s : ''}`);
+    },
+    kiralikBenim: () => request<KiralikDto[]>('GET', '/kiralama/benim'),
+    kiralikAyrinti: (id: string) => request<KiralikDto>('GET', `/kiralama/${q(id)}`),
+    kiralikOlustur: (b: KiralikGirdiDto) => request<KiralikDto>('POST', '/kiralama', b),
+    kiralikGuncelle: (id: string, b: KiralikGirdiDto) =>
+      request<KiralikDto>('PUT', `/kiralama/${q(id)}`, b),
+    kiralikKaldir: (id: string) => request<{ id: string }>('POST', `/kiralama/${q(id)}/kaldir`),
+    kiralikKiralandi: (id: string) =>
+      request<{ id: string }>('POST', `/kiralama/${q(id)}/kiralandi`),
+    kiralikIletisim: (id: string) =>
+      request<{ telefon: string }>('POST', `/kiralama/${q(id)}/iletisim`),
+    /** Şikâyet: Arazime Bakan kartı ya da kiralık arazi ilanı (yönetici kuyruğuna düşer). */
+    sikayet: (b: {
+      hedefTur: 'hizmet' | 'kiralik';
+      hedefId: string;
+      neden: 'dolandiricilik' | 'uygunsuz' | 'yaniltici' | 'taciz' | 'diger';
+      aciklama?: string;
+    }) => request<{ kaydedildi: boolean; yeni: boolean }>('POST', '/pazar/sikayet', b),
+    /** Paylaşım kartı: kısa bağlantı ve WhatsApp'a hazır mesaj. */
+    paylas: (b: PaylasGirdiDto) =>
+      request<{ url: string; mesaj: string; baslik: string }>('POST', '/paylas', b),
+    ilceMudurlugu: (il: string, ilce?: string | null) =>
+      request<IlceMudurluguDto>(
+        'GET',
+        `/ilce-mudurlugu?il=${q(il)}${ilce ? `&ilce=${q(ilce)}` : ''}`,
+      ),
     /** Cihaz anahtarını (yeniden) üretir; sır yalnız bu yanıtta görünür. */
     cihazAnahtari: (id: string) =>
       request<{ deviceId: string; secret: string }>('POST', `/devices/${q(id)}/provision`),

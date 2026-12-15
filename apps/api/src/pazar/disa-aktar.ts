@@ -23,8 +23,14 @@ export async function pazarDisaAktar(q: Queryable, userId: string) {
     ),
     ilanlar: await q.query(
       `SELECT id, kategori, baslik, aciklama, fiyat_tl::float8 AS "fiyatTl", durum_urun AS "durumUrun",
-              province, district, aktif, created_at AS "createdAt"
+              province, district, aktif, created_at AS "createdAt", ilan_no::int AS "ilanNo", telefon,
+              satildi_at AS "satildiAt", goruntulenme
        FROM pazar_ilanlar WHERE sahip_id = $1 ORDER BY created_at`,
+      [userId],
+    ),
+    favorilerim: await q.query(
+      `SELECT ilan_id AS "ilanId", created_at AS "createdAt" FROM pazar_favoriler WHERE user_id = $1
+       ORDER BY created_at`,
       [userId],
     ),
     sohbetler: await q.query(

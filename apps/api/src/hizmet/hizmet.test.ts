@@ -132,6 +132,11 @@ describe('Arazime Bakan uçları', () => {
     expect(r.body.kisiler[0].mesafeKm).toBeGreaterThan(1);
     expect(r.body.kisiler[0].mesafeKm).toBeLessThan(5);
     expect(r.body.kisiler[0]).not.toHaveProperty('lat');
+    // görüntülenme: aynı gün aynı kişi bir kez sayılır
+    expect(r.body.kisiler[0].goruntulenme).toBe(1);
+    const r2 = await call('GET', `/hizmet/yakin?fieldId=${tarla}`, memur.token);
+    expect(r2.body.kisiler[0].goruntulenme).toBe(1);
+    expect((await call('GET', '/hizmet/benim', yakin.token)).body.kart.goruntulenme).toBe(1);
     expect(
       (await call('GET', `/hizmet/yakin?fieldId=${tarla}&is=hasat`, memur.token)).body.kisiler,
     ).toEqual([]);

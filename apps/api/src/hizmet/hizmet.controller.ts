@@ -24,6 +24,7 @@ import { PLACES } from '../controllers.g2';
 import { DataService } from '../data.service';
 import type { Principal, Queryable } from '../db/db';
 import type { Places } from '../places';
+import { trToday } from '../controllers.g4';
 import { CLOCK } from '../weather/tokens';
 
 /** Yakındakiler listesinde en çok bu kadar kişi gösterilir. */
@@ -46,10 +47,11 @@ interface KartSatiri {
   yaricapKm: number;
   aktif: boolean;
   updatedAt: string;
+  goruntulenme: number;
 }
 
 const KART_SUTUN = `user_id AS "userId", ad, telefon, isler, ekipman, aciklama, lat, lon, il, ilce, koy,
-  yaricap_km AS "yaricapKm", aktif, updated_at AS "updatedAt"`;
+  yaricap_km AS "yaricapKm", aktif, updated_at AS "updatedAt", goruntulenme`;
 
 /** Ekranda gösterilen puan özeti: ortalama (1 ondalık) ve sayı. */
 export function puanOzeti(puanlar: number[]): { ortalama: number | null; sayi: number } {
@@ -220,6 +222,21 @@ export class HizmetController {
         { lat, lon },
         is,
       );
+      // Görüntülenme (G44): listede çıkan her kart, bakan kişi başına günde bir sayılır.
+      const sayac = new Map(
+        (liste.length
+          ? await q.query<{ userId: string; n: number }>(
+              `WITH y AS (
+                 INSERT INTO goruntulenmeler(tur, hedef, bakan, gun)
+                 SELECT 'hizmet', u, $2, $3::date FROM unnest($1::uuid[]) u
+                 ON CONFLICT DO NOTHING RETURNING hedef)
+               UPDATE hizmet_kartlari SET goruntulenme = goruntulenme + 1 WHERE user_id IN (SELECT hedef FROM y)
+               RETURNING user_id AS "userId", goruntulenme AS n`,
+              [liste.map((k) => k.userId), me.userId, trToday(this.now())],
+            )
+          : []
+        ).map((r) => [r.userId, r.n]),
+      );
       return {
         fieldId,
         fieldName: arazi.name,
@@ -235,6 +252,7 @@ export class HizmetController {
           puan: puanOzeti(k._p.map((x) => x.puan)),
           yorumlar: k._p.filter((x) => x.yorum).slice(0, 3),
           benimPuanim: benim.get(k.userId) ?? null,
+          goruntulenme: sayac.get(k.userId) ?? k.goruntulenme,
         })),
       };
     });

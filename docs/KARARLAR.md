@@ -543,3 +543,57 @@ Hocalar toplantısı (28.11) kararı: Yerel Ürün Köprüsü ve İlan Pazarı T
 - **KVKK/güvenlik:** Arazi sahibinin tam yeri hizmet verene gösterilmez; hizmet verenin tam koordinatı da listede dönmez (köy/ilçe + km). Başkasının arazisiyle sorgu 403 (RLS). Günde en çok 30 iletişim kaydı (toplu numara toplama engeli). Tablolar tp_app'e kapalı, yetki kodda (pazar deseni).
 - **Web'de "Ara":** tel: bağlantısı gizli bağlantı tıklamasıyla açılır (RN-web `Linking.openURL` sayfa gezinmesi yapıyordu).
 - **Canlı log hatası:** TOBB borsa kaynak kimlikleri büyük harfliydi (`tobb-5GA10`), `market_sources_id_check` (yalnız küçük harf) reddediyordu: 30 saatte 30 kez, 10 borsanın (Gaziantep fıstık dahil) fiyatı hiç kaydedilmemişti. Kimlik küçük harfe çevrildi; tüm kaynak/yer kimlikleri için koruyucu test eklendi.
+
+## G44 (15.12.2026) — Rakip incelemesinden seçilenler (Mustafa)
+
+Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyenler ve hocalara sorulacaklar:
+`docs/hocalara/3_Hocalara_Sorulacaklar_G44.md`; sosyal medya dersleri: `docs/SOSYAL_MEDYA_DERSLERI.md`.
+
+- **Pazar arama ve süzgeç:** Arama kutusu kelime ya da ilan numarasıdır (yalnız 6-9 rakam ise ilan no).
+  Süzgeç: kategori, il, ilçe, en az/en çok fiyat, son 48 saat / 1 hafta / 1 ay, sıfır/ikinci el.
+  Her ilan 100001'den başlayan ilan numarası alır (kiralık arazilerle aynı sıra, karışmasın diye).
+- **Size önerilen:** Tüm illerdeki tüm ilanlar her zaman açık; yalnız listenin üstündeki "Size önerilen"
+  bölümü arazinin ürününe (ürün kelimeleri: zeytin → silkeleme, tırmık...; puan 3), ilçeye (2) ve ile (1)
+  göre seçilir, en çok 4 kart. Saf işlev `oneriPuani`, birim testli.
+- **Favori ve bildirim:** İlan favoriye alınır (kişi başına en çok 200). Sahip fiyatı değiştirince fiyat
+  geçmişine yazılır ve favoriye alanlara "düştü/arttı, % kaç" bildirimi gider; "Satıldı" işaretlenince de
+  bildirim gider ve ilan listelerden düşer. Kaç kişinin favoriye aldığını yalnız sahibi görür.
+- **Görüntülenme sayısı:** Pazar ilanı, Arazime Bakan kartı ve kiralık arazi için. Aynı kişi aynı gün bir
+  kez sayılır, sahibin kendi bakışı sayılmaz (`goruntulenmeler` tablosu yalnız tekrar engeli; KVKK
+  dışa aktarımında içerik taşımadığı için hariç tutuldu). Arazime Bakan'da listede çıkmak, kiralıkta
+  kartı açmak bakış sayılır.
+- **Telefon ve WhatsApp'tan yaz:** Hesap telefonu hâlâ hiçbir yerde gösterilmez. İlan sahibi isterse ilana
+  kendi yazdığı numarayı ekler ve "Numaram ilanda görünsün"ü seçer (açık rıza; kural 4 ve KVKK veri
+  minimizasyonuyla uyumlu: kişinin kendi beyanı, isteğe bağlı, kaldırılabilir). Arazime Bakan ve kiralık
+  arazide numarayı sahibi zaten kendisi yazıyor. "WhatsApp'tan yaz" wa.me bağlantısıdır; numara bize
+  ait bir servise gitmez. Gizlilik kuralına aykırı değil.
+- **Paylaş:** `POST /paylas` kısa kodlu kart üretir, `GET /p/<kod>` herkese açık sayfa (Open Graph:
+  site adı, başlık, açıklama, görsel). WhatsApp önizlemesinde ilan için "Pusula Pazar" ve ilanın ilk
+  fotoğrafı ya da Pusula Pazar kartı; uyarı ve duyuru için "Tarım Pusula" kartı çıkar
+  (`site/img/og-pazar.jpg`, `og-uyari.jpg`). İlan, kiralık ve duyuru metni sunucuda kaynağından okunur;
+  don uyarısında uygulamanın gösterdiği metin kaynağıyla birlikte dondurulur (başkası uydurma duyuruyu
+  bizim adımızla yayamasın diye duyuru için istemci metni kabul edilmez). Sayfada ad, telefon, konum yok.
+  Kişi başına günde 60 kart. Telefonda React Native `Share` (yeni yerel modül yok, OTA ile gider).
+- **Paylaş nerede:** Pazar ilanı, kiralık arazi, kurum duyurusu (destek, hibe), ana sayfadaki "Bu gece
+  don var" kartı ve hava sayfasındaki don uyarısı ("Komşuna gönder"). Paylaşılan yer köy/ilçedir,
+  arazinin adı paylaşılmaz.
+- **İlçe Tarım Müdürlüğü:** `scripts/ilce_mudurlukleri.py` il müdürlüklerinin resmî sitelerindeki "İlçe
+  Müdürlükleri" sayfalarından telefon, e-posta, adres toplar (robots.txt yalnız /_layouts/ vb. yasaklar;
+  istekler arası 1 sn). Her satırda kaynak adresi ve tarih var (kural 6). Sitenin her sayfasında tekrar
+  eden alt bilgi değerleri (il müdürlüğü santrali) ilçeye yazılmaz. Bulunamayan ilçede il müdürlüğünün
+  resmî sitesi gösterilir. Ekran: menüde "İlçe Tarım Müdürlüğüm" (arazilerin ilçeleri).
+- **Arazi Kiralama:** Ayrı sayfa (`/arazi-kirala`), Arazime Bakan düzeninde iki sekme: "Kiralık Araziler" |
+  "Arazimi Kiraya Ver". İki tür: kira (yıllık TL, ekranda dekar başı da yazar) ve ortakçılık (ürün payı %;
+  rakipteki "üretim ortaklığı" eşleştirmesinin karşılığı, para bizden geçmez). Dekar, yer ve köy kayıtlı
+  araziden gelir; sahibi değiştirebilir. Liste seçilen yerden (arazi, telefon konumu ya da tüm Türkiye)
+  yakından uzağa sıralı; 10/25/50/100 km, tür, sulu/kuru, dekar aralığı, en çok bedel, kelime/ilan no
+  süzgeci. Tam koordinat gösterilmez (köy/ilçe + km). Kişi başına 10 yayında ilan, günde 30 arama.
+- **Güvenli alışveriş notu:** Pazar ilanı, Arazime Bakan ve Arazi Kiralama ekranlarının altında: kapora
+  gönderme, yerinde gör, şüpheliyi bildir, "Tarım Pusula yalnız tanıştırır; ödemeye, işe ve sözleşmeye
+  taraf değildir". Şikâyet kuyruğu genişletildi: `hizmet` ve `kiralik` hedefleri de yönetici listesine
+  düşer.
+- **Web sürümü:** Ayrı "telefona ekle" yok (Mustafa: uygulama Play/App Store'dan inecek). Sitedeki
+  "Giriş yap" artık web sürümünü açar (aynı hesap, telefon numarası + şifre); yönetim paneli girişi alt
+  bilgiye taşındı. SSS'deki "Ana ekrana ekle" cümlesi kaldırıldı.
+- **Eklenmeyenler (Mustafa):** günün ipucu, toplu alım havuzu, veteriner, hayvancılık kategorileri,
+  herkese açık soru-cevap, üye indirimi, süreli teklif ve açık artırma. Rozet hocalara sorulacak.
