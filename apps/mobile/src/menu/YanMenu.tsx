@@ -56,7 +56,8 @@ type IkonAdi =
   | 'ayar'
   | 'ekle'
   | 'radar'
-  | 'defter';
+  | 'defter'
+  | 'traktor';
 
 /** Çizgi ikonlar (24x24): sade, tek renk. */
 const IKON: Record<IkonAdi, string> = {
@@ -89,6 +90,8 @@ const IKON: Record<IkonAdi, string> = {
   ekle: 'M12 5v14M5 12h14',
   radar:
     'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-5 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 12l6-6',
+  traktor:
+    'M3 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 14V6h6l2 6h6v6M9 6v6h5',
   defter: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6M9 16h3',
 };
 
@@ -111,6 +114,18 @@ function Ikon({ ad, renk = YESIL }: { ad: IkonAdi; renk?: string }) {
 
 /** Menü grupları: alt sekmeler, üst bant ikonları ve şimdiye kadar yalnız iç sayfalardan açılan ekranlar. */
 export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] = [
+  {
+    baslik: 'Komşu çiftçi',
+    vurgulu: true,
+    ogeler: [
+      {
+        ad: 'Arazime Bakan (yakındaki traktörlü çiftçi)',
+        rota: '/arazime-bakan',
+        ikon: 'traktor',
+        etiket: 'Yeni',
+      },
+    ],
+  },
   {
     baslik: 'Yapay zekâ',
     vurgulu: true,

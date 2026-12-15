@@ -170,7 +170,7 @@ export const TOBB_BORSALAR = [
 export function tobbKaynaklari(env: NodeJS.ProcessEnv = process.env): MarketSourceConfig[] {
   if (env['MARKET_TOBB'] === '0') return [];
   return TOBB_BORSALAR.map((b) => ({
-    id: `tobb-${b.kod}`,
+    id: `tobb-${b.kod.toLowerCase()}`,
     name: `${b.ad} Ticaret Borsası (TOBB)`,
     url: `http://borsa.tobb.org.tr/fiyat_borsa.php?borsakod=${b.kod}`,
     licenseNote:
@@ -178,7 +178,7 @@ export function tobbKaynaklari(env: NodeJS.ProcessEnv = process.env): MarketSour
     formatVersion: 'tobb-borsa-v1',
     parse: (body: string) => parseTobbBorsa(body),
     place: {
-      id: `tobb-${b.kod}`,
+      id: `tobb-${b.kod.toLowerCase()}`,
       name: `${b.ad} Ticaret Borsası`,
       province: b.il,
       lat: b.lat,

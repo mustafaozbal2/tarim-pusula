@@ -28,6 +28,10 @@ export const EXPORT_COVERAGE: Record<string, { key: string } | { excluded: strin
   pazar_mesajlar: { key: 'pazar' },
   pazar_puanlar: { key: 'pazar' },
   pazar_sikayetler: { key: 'pazar' },
+  // Arazime Bakan (G43): sistem bağlamında; dışa aktarım hizmetDisaAktar ile eklenir.
+  hizmet_kartlari: { key: 'arazimeBakan' },
+  hizmet_iletisim: { key: 'arazimeBakan' },
+  hizmet_puanlari: { key: 'arazimeBakan' },
   teshis_kayitlari: {
     excluded:
       'radar sayacı: yalnız hastalık kodu, il/ilçe ve tarih (fotoğraf ve soru saklanmaz); hesap silmede silinir',

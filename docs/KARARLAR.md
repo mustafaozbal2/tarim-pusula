@@ -532,3 +532,14 @@ Hocalar toplantısı (28.11) kararı: Yerel Ürün Köprüsü ve İlan Pazarı T
 - **Hal fiyatı:** Konya Büyükşehir hal listesi (robots.txt izinli, düz HTML tablo) eklendi; gerçek sayfada 168 satır, 66 ürün tanındı. Mersin, Ankara, Antalya tabloyu JavaScript/form ile yüklüyor; eklenmedi. İBB servis adresi doğrulanamadı.
 - **Veri yenileme (mevcut durum):** hal/borsa fiyatı saatte bir, resmî haber taraması günde 5 kez, hava 15 dk, don taraması periyodik. TÜİK denge tabloları yıllık yayımlanır; TÜİK SDMX erişimi gelene dek CSV elle güncellenir (her gün çekmek anlamsız).
 - **Dış ilan siteleri:** sahibinden.com ilanları kazınmaz (kullanım koşulları, robots, FSEK veri tabanı koruması, KVKK). Öneri: yalnız arama bağlantısıyla kişiye özel yönlendirme; hoca onayı bekliyor (`docs/hocalara/`).
+
+## G43 (15.12.2026) — Arazime Bakan + canlı log taraması
+
+- **Ad:** Menüde en üstte "Komşu çiftçi" grubunda "Arazime Bakan". Sayfada bitişik iki düğme: "Bakan Bul" (arazime biri baksın) | "Ben Bakarım" (traktörüm var, iş alırım); ortada altın renkli dik ayraç, seçili olan dolgulu yanar.
+- **Rol:** Ayrı kullanıcı türü yok. Hizmet kartı açan kişi hizmet verendir; herkes "Bakan Bul" ile arazisine bakan arayabilir.
+- **Hizmet kartı:** ad, cep telefonu (+905… biçimine indirgenir), işler (10 tür), traktör marka/model/beygir, aletler (14 tür), çıkış yeri (telefon konumu ya da arazi), yarıçap (5/10/15/25/50 km), kısa not, açık/kapalı. Ortak katalog ve doğrulama `packages/schemas/src/hizmet.ts`.
+- **Eşleşme:** Arazinin konumu kartın yarıçapı içindeyse görünür; sıra önce uzaklık (1 km dilimleri), aynı dilimde puanı yüksek. En çok 10 kişi. Kendi kartı görünmez.
+- **Güven puanı:** 1-5 yıldız + 300 karakterlik yorum. Yalnız daha önce "Ara" ile iletişim kaydı açan kişi puanlar (sahte puan engeli); kişi başına tek puan, yeniden verilirse güncellenir. Yorumlarda puanlayanın adı yok (KVKK).
+- **KVKK/güvenlik:** Arazi sahibinin tam yeri hizmet verene gösterilmez; hizmet verenin tam koordinatı da listede dönmez (köy/ilçe + km). Başkasının arazisiyle sorgu 403 (RLS). Günde en çok 30 iletişim kaydı (toplu numara toplama engeli). Tablolar tp_app'e kapalı, yetki kodda (pazar deseni).
+- **Web'de "Ara":** tel: bağlantısı gizli bağlantı tıklamasıyla açılır (RN-web `Linking.openURL` sayfa gezinmesi yapıyordu).
+- **Canlı log hatası:** TOBB borsa kaynak kimlikleri büyük harfliydi (`tobb-5GA10`), `market_sources_id_check` (yalnız küçük harf) reddediyordu: 30 saatte 30 kez, 10 borsanın (Gaziantep fıstık dahil) fiyatı hiç kaydedilmemişti. Kimlik küçük harfe çevrildi; tüm kaynak/yer kimlikleri için koruyucu test eklendi.

@@ -238,3 +238,7 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Yapıldı: KARARLAR G42'deki her şey. Hoca metinleri `docs/hocalara/`, Pusula Pazar notu `docs/tasks/PUSULA_PAZAR_YENIDEN.md`.
 - Yarım: yerel açılış ekranı yeni APK ister. Telefonda elle denenmedi. Sayfalardaki yazı azaltma yalnız Ne Eksem ve maliyet defterinde yapıldı; diğer sayfalar sırada.
 - Sonraki: Pusula Pazar baştan elden geçirme.
+
+## G43 (2026-12-15)
+- Yapıldı: Arazime Bakan (API 0033_hizmet + HizmetController, mobil app/arazime-bakan.tsx, menü), TOBB kimlik hatası düzeltildi. Testler: api hizmet 6, mobil hizmet modeli 2, e2e arazime-bakan 1, market kimlik koruması.
+- Yarım: telefonda elle denenmedi; sayfaya tanıtım turu adımı eklenmedi; hizmet verene "seni arayan oldu" anlık bildirimi yok.

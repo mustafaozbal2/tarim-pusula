@@ -90,6 +90,7 @@ import { NotifyService } from './weather/notify';
 import { HaftalikController } from './haftalik';
 import { MaliyetController } from './maliyet';
 import { PazarController } from './pazar/pazar.controller';
+import { HizmetController } from './hizmet/hizmet.controller';
 import { IotController } from './iot';
 import { CizimController } from './cizim';
 import { RadarController } from './radar';
@@ -199,6 +200,7 @@ export class AppModule {
         PlanlamaController,
         MaliyetController,
         PazarController,
+        HizmetController,
         IotController,
         CizimController,
         WalletController,

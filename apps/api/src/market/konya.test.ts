@@ -32,3 +32,12 @@ describe('Konya Büyükşehir hal fiyatları', () => {
     );
   });
 });
+
+describe('kaynak kimlikleri veritabanı kuralına uyar', () => {
+  it('her kaynak ve yer kimliği küçük harf, rakam ve tire (market_sources_id_check)', () => {
+    for (const s of defaultMarketSources({})) {
+      expect(s.id, s.id).toMatch(/^[a-z0-9-]+$/);
+      expect(s.place.id, s.place.id).toMatch(/^[a-z0-9-]+$/);
+    }
+  });
+});

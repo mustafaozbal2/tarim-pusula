@@ -31,3 +31,4 @@ export * from './irrigation';
 export * from './wallet';
 export * from './devices';
 export * from './friendly';
+export * from './hizmet';

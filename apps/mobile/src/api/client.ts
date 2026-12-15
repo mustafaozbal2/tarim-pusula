@@ -690,6 +690,68 @@ export type IotOneriDto =
       acil: boolean;
     };
 
+export interface HizmetPuanDto {
+  ortalama: number | null;
+  sayi: number;
+}
+export interface HizmetEkipmanDto {
+  traktorMarka?: string | null;
+  traktorModel?: string | null;
+  beygir?: number | null;
+  aletler?: string[];
+}
+export interface HizmetKartDto {
+  userId: string;
+  ad: string;
+  telefon: string;
+  isler: string[];
+  ekipman: HizmetEkipmanDto;
+  aciklama: string | null;
+  lat: number;
+  lon: number;
+  il: string | null;
+  ilce: string | null;
+  koy: string | null;
+  yaricapKm: number;
+  aktif: boolean;
+  updatedAt: string;
+}
+export interface HizmetBenimDto {
+  kart: HizmetKartDto | null;
+  puan: HizmetPuanDto;
+  yorumlar: { puan: number; yorum: string | null; tarih: string }[];
+  arayanSayisi: number;
+}
+export interface HizmetKisiDto {
+  userId: string;
+  ad: string;
+  telefon: string;
+  isler: string[];
+  ekipman: HizmetEkipmanDto;
+  aciklama: string | null;
+  yer: string | null;
+  mesafeKm: number;
+  puan: HizmetPuanDto;
+  yorumlar: { puan: number; yorum: string | null; tarih: string }[];
+  benimPuanim: number | null;
+}
+export interface HizmetKartGirdiDto {
+  ad: string;
+  telefon: string;
+  isler: string[];
+  ekipman: {
+    traktorMarka: string | null;
+    traktorModel: string | null;
+    beygir: number | null;
+    aletler: string[];
+  };
+  aciklama: string | null;
+  lat: number;
+  lon: number;
+  yaricapKm: number;
+  aktif: boolean;
+}
+
 export interface IotOzetDto {
   fieldId: string;
   fieldName: string;
@@ -1142,6 +1204,18 @@ export function createApi(opts: ApiOptions) {
         'GET',
         `/fields/${q(fieldId)}/iot${toprak ? `?toprak=${q(toprak)}` : ''}`,
       ),
+    hizmetBenim: () => request<HizmetBenimDto>('GET', '/hizmet/benim'),
+    hizmetKaydet: (b: HizmetKartGirdiDto) => request<HizmetBenimDto>('PUT', '/hizmet/benim', b),
+    hizmetSil: () => request<undefined>('DELETE', '/hizmet/benim'),
+    hizmetYakin: (fieldId: string, is?: string) =>
+      request<{ fieldId: string; fieldName: string; kisiler: HizmetKisiDto[] }>(
+        'GET',
+        `/hizmet/yakin?fieldId=${q(fieldId)}${is ? `&is=${q(is)}` : ''}`,
+      ),
+    hizmetIletisim: (userId: string, b: { fieldId?: string; is?: string }) =>
+      request<{ telefon: string }>('POST', `/hizmet/${q(userId)}/iletisim`, b),
+    hizmetPuanla: (userId: string, b: { puan: number; yorum: string | null }) =>
+      request<HizmetPuanDto>('POST', `/hizmet/${q(userId)}/puan`, b),
     /** Cihaz anahtarını (yeniden) üretir; sır yalnız bu yanıtta görünür. */
     cihazAnahtari: (id: string) =>
       request<{ deviceId: string; secret: string }>('POST', `/devices/${q(id)}/provision`),
