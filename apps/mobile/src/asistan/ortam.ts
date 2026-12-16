@@ -102,10 +102,7 @@ export function gercekOrtam(d: {
       const w = t.weather;
       const now = w.current ? `${Math.round(w.current.tempC)}°` : null;
       const ozet = `${f.name}: ${weatherText(w.current?.weatherCode).toLowerCase()}${now ? `, şu an ${now}` : ''}. Bugün en düşük ${Math.round(w.today.tMinC)}°, en yüksek ${Math.round(w.today.tMaxC)}°.`;
-      const don = t.frost.outlook?.find((x) => x.level === 'warning');
-      return don
-        ? `${ozet} Dikkat: ${don.dayOffset <= 0 ? 'bu sabah' : don.dayOffset === 1 ? 'yarın sabah' : `${don.dayOffset} gün sonra`} don bekleniyor.`
-        : ozet;
+      return `${ozet} ${donCumlesi(t.gece ?? null, t.frost.outlook)}`;
     },
     async takvim() {
       const f = await secili();
@@ -143,4 +140,25 @@ export function gercekOrtam(d: {
       return (await secili())?.cropId ?? null;
     },
   };
+}
+
+/**
+ * Asistanın don cümlesi: önce bu gecenin hava donu (saatlik tahmin), yoksa önümüzdeki günlerin don uyarısı,
+ * o da yoksa açıkça "don beklenmiyor" (soru "Bu gece don var mı?" ise cevapsız kalmasın).
+ */
+export function donCumlesi(
+  gece: {
+    var: boolean;
+    baslangic: string | null;
+    bitis: string | null;
+    enDusukC: number | null;
+  } | null,
+  outlook: { level: string | null; dayOffset: number }[] | undefined,
+): string {
+  if (gece?.var)
+    return `Dikkat: bu gece don var${gece.baslangic && gece.bitis ? `, ${gece.baslangic} - ${gece.bitis} arası` : ''}${gece.enDusukC !== null ? `, en düşük ${Math.round(gece.enDusukC)}°` : ''}.`;
+  const don = outlook?.find((x) => x.level === 'warning');
+  if (don)
+    return `Bu gece don beklenmiyor; ${don.dayOffset <= 1 ? 'yarın sabah' : `${don.dayOffset} gün sonra`} don bekleniyor.`;
+  return 'Bu gece don beklenmiyor.';
 }

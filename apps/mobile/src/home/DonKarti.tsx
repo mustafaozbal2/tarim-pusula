@@ -131,6 +131,7 @@ export function DonKarti({
         <Text style={s.dugmeYazi}>Neler yapabilirim?</Text>
       </Pressable>
       <PaylasDugmesi
+        koyu
         etiket="Komşuna gönder (WhatsApp, köy grubu)"
         testID="don-paylas"
         girdi={uyariKarti({

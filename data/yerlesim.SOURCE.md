@@ -6,3 +6,4 @@
 - Süzme: özellik sınıfı `P` ve kodu PPL, PPLA, PPLA2, PPLA3, PPLA4, PPLL olan kayıtlar; il ve ilçesi çözülemeyen 638 kayıt atıldı. 52.135 satır, 81 il.
 - Sütunlar: il, ilce, yer, lat, lon, geonames_id. Koordinatlar yerleşim merkezidir (tarla değil); çiftçi sonradan haritada düzeltebilir.
 - Resmî TÜİK/MAKS adres kaydı değildir; adlar GeoNames yazımıdır. Eksik/yanlış köy için kullanıcı "listede yoksa adını yaz" yolunu kullanır.
+- 16.12.2026: GeoNames'teki "Cihanbeyli District" ilçe adı "Cihanbeyli" olarak düzeltildi (53 satır).

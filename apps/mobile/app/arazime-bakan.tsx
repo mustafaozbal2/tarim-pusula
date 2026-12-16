@@ -781,9 +781,10 @@ const styles = StyleSheet.create({
   etiketBaslik: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
   cokluSecim: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   yanYana: { flexDirection: 'row', gap: 8 },
-  ozetler: { flexDirection: 'row', gap: 8 },
+  ozetler: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ozet: {
-    flex: 1,
+    flexBasis: '47%',
+    flexGrow: 1,
     padding: 8,
     borderRadius: 10,
     backgroundColor: colors.pistachio,

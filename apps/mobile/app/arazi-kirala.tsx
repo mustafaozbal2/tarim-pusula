@@ -514,7 +514,7 @@ function KiraVer({ araziler }: { araziler: FieldDto[] }) {
     <>
       {ilanlar.length === 0 ? (
         <Card style={styles.form} testID="kira-ilan-yok">
-          <Text style={styles.baslik}>Boş araziniz mi var?</Text>
+          <Text style={styles.baslik}>Boş arazin mi var?</Text>
           <Text style={styles.govde}>
             Kiraya ya da ortakçılığa ver; yakınında arazi arayan çiftçiler seni bulsun, arasın.
           </Text>
@@ -547,22 +547,34 @@ function KiraVer({ araziler }: { araziler: FieldDto[] }) {
           </View>
           {k.aktif ? (
             <>
-              <Button
-                label="Düzenle"
-                variant="secondary"
-                onPress={() => setForm({ f: ilaniForma(k), id: k.id })}
-              />
-              <PaylasDugmesi girdi={{ tur: 'kiralik', id: k.id }} etiket="İlanımı paylaş" />
-              <Button
-                label="Kiralandı, ilanı kapat"
-                variant="secondary"
-                onPress={() => void api.kiralikKiralandi(k.id).then(yukle, yukle)}
-              />
-              <Button
-                label="İlanı kaldır"
-                variant="secondary"
-                onPress={() => void api.kiralikKaldir(k.id).then(yukle, yukle)}
-              />
+              <View style={styles.yanYana}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label="Düzenle"
+                    variant="secondary"
+                    onPress={() => setForm({ f: ilaniForma(k), id: k.id })}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <PaylasDugmesi girdi={{ tur: 'kiralik', id: k.id }} etiket="Paylaş" />
+                </View>
+              </View>
+              <View style={styles.yanYana}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label="Kiralandı"
+                    variant="secondary"
+                    onPress={() => void api.kiralikKiralandi(k.id).then(yukle, yukle)}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label="İlanı kaldır"
+                    variant="secondary"
+                    onPress={() => void api.kiralikKaldir(k.id).then(yukle, yukle)}
+                  />
+                </View>
+              </View>
             </>
           ) : null}
         </Card>

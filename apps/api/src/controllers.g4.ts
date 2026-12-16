@@ -1,3 +1,4 @@
+import { yalnizHayvancilik } from './hayvancilik';
 import {
   BadRequestException,
   Body,
@@ -181,7 +182,9 @@ export class FieldCalendarController {
           [now],
         );
         const uyan = rows
-          .filter((a) => isActive(a, now) && matchesField(a.targeting, s))
+          .filter(
+            (a) => isActive(a, now) && matchesField(a.targeting, s) && !yalnizHayvancilik(a.title),
+          )
           .slice(0, EN_COK_DUYURU);
         const gorselli = uyan.filter((a) => a.hasImage).map((a) => a.id);
         const gorseller = gorselli.length
