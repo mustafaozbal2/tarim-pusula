@@ -585,7 +585,7 @@ function BenBakarim({ araziler }: { araziler: FieldDto[] }) {
           <Ozet
             baslik="Gittiğin yer"
             deger={`${k.yaricapKm} km`}
-            alt={[k.koy, k.ilce].filter(Boolean).join(', ') || '-'}
+            alt={[...new Set([k.koy, k.ilce].filter(Boolean))].join(', ') || '-'}
           />
         </View>
         <Yildizlar deger={benim.puan.ortalama ?? 0} boyut={22} />
