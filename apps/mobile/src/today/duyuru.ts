@@ -11,6 +11,10 @@ export const gosterilir = (a: Pick<AnnouncementDto, 'needsBadge' | 'auto'>): boo
 export const gorselUri = (a: Pick<AnnouncementDto, 'imageDataUrl' | 'imageUrl'>): string | null =>
   a.imageDataUrl ?? a.imageUrl ?? null;
 
+/** Aynı resmin farklı adresleri (sorgu parametresi, büyük harf) tek sayılır. */
+export const gorselAnahtari = (uri: string): string =>
+  (uri.split('?')[0] ?? uri).toLocaleLowerCase('en');
+
 /** Yalnız https bağlantı açılır. */
 export const guvenliBaglanti = (u: string | null | undefined): string | null =>
   u && /^https:\/\/[^\s]+$/.test(u) ? u : null;

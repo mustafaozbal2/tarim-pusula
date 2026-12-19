@@ -319,8 +319,22 @@ describe('demo örnek içeriği (G22)', () => {
     );
     const cards = homeCards(many, ornek('zeytin'));
     expect(cards).toHaveLength(12);
-    expect(new Set(cards.map((c) => c.image)).size).toBe(11);
+    expect(new Set(cards.map((c) => c.image)).size).toBe(12);
     expect(cards.map((c) => c.image)).not.toContain('kart_10.jpg');
+  });
+  it('aynı fotoğrafın sorgu parametreli adresi ikinci kez kullanılmaz', () => {
+    const iki = ['a', 'b'].map(
+      (id, i) =>
+        ({
+          id,
+          title: `D${i}`,
+          needsBadge: false,
+          imageUrl: `https://site.gov.tr/img/ortak.JPG?v=${i}`,
+        }) as unknown as AnnouncementDto,
+    );
+    const [c1, c2] = homeCards(iki, null);
+    expect(c1!.uri).toContain('ortak.JPG');
+    expect(c2!.uri).toContain('/cizim/duyuru/b.jpg');
   });
   it('arazi adı yazı boyutu kutuya sığar (13-19 px)', () => {
     expect(fitFontSize('Kiraz Bahçesi', 185)).toBe(19);

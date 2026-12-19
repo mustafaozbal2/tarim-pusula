@@ -1,5 +1,5 @@
 import { duyuruCizim, ornekCizim } from './cizim';
-import { gorselUri, gosterilir } from '../today/duyuru';
+import { gorselAnahtari, gorselUri, gosterilir } from '../today/duyuru';
 import { haberGorselEslesen } from '../today/haberGorseli';
 import type {
   AnnouncementDto,
@@ -147,6 +147,28 @@ const CARD_IMAGES = Array.from(
   { length: MAX_CARDS },
   (_, i) => `kart_${i + 1}.jpg` as ImageName,
 ).filter((f) => f !== 'kart_10.jpg');
+/**
+ * Yedek havuz: kart görselleri bitince konuya özgü kütüphane fotoğrafları da kullanılır; şeritte (12 kart)
+ * aynı fotoğraf hiçbir zaman iki kez çıkmaz. Hayvancılık fotoğrafları yedeğe girmez (uygulama bitkisel üretim).
+ */
+const YEDEK_HAVUZ: ImageName[] = [
+  ...CARD_IMAGES,
+  ...(
+    [
+      'haber_bugday',
+      'haber_meyve',
+      'haber_sulama',
+      'haber_sera',
+      'haber_zeytin',
+      'haber_uzum',
+      'haber_domates',
+      'haber_narenciye',
+      'haber_pamuk',
+    ] as const
+  ).map((n) => `${n}.jpg` as ImageName),
+  'genis_tarla.jpg',
+  'genis_ciftciler.jpg',
+];
 
 /**
  * Şerit: önce onaylı duyurular (uzman içerikleri), sonra demo örnek kartları; en çok MAX_CARDS.
@@ -170,18 +192,18 @@ export function homeCards(
     }));
   // Duyurular, örnek kartların kullanmadığı görselleri alır: şeritte aynı görsel iki kez görünmez.
   const used = new Set<string>(samples.map((c) => c.image));
-  const free = CARD_IMAGES.filter((f) => !used.has(f));
   const gorulen = new Set<string>();
   const cards: HomeCard[] = anns.map((a, i) => {
     // Yedek fotoğraf (çizim gelmezse): konuya uyan, şeritte henüz kullanılmamış olan.
     const konu = haberGorselEslesen(a);
+    const serbest = YEDEK_HAVUZ.filter((f) => !used.has(f));
     const image =
-      konu && !used.has(konu) ? konu : (free[i % Math.max(1, free.length)] ?? 'kart_1.jpg');
+      konu && !used.has(konu) ? konu : (serbest[i % Math.max(1, serbest.length)] ?? 'kart_1.jpg');
     used.add(image);
     // Duyurunun kendi görseli varsa o; yoksa ya da başka kartla aynıysa içeriğe özgü çizim.
     const kendi = gorselUri(a);
-    const uri = kendi && !gorulen.has(kendi) ? kendi : duyuruCizim(a.id);
-    gorulen.add(uri);
+    const uri = kendi && !gorulen.has(gorselAnahtari(kendi)) ? kendi : duyuruCizim(a.id);
+    gorulen.add(gorselAnahtari(uri));
     return { id: `duyuru-${a.id}`, title: a.title, image, uri, announcementId: a.id };
   });
   return [...cards, ...samples];

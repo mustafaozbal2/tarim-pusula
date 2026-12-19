@@ -55,51 +55,70 @@ describe('Pusula Gazete', () => {
     expect(kisalt('kısa', 10)).toBe('kısa');
   });
 
-  it('ön sayfa kişiye özel: ilçe ve ürün öne çıkar; arkada ilçe, il, Türkiye, piyasa', () => {
+  it('ön sayfa kişiye özel; en çok 4 sayfa; fotoğraflar tekrar etmez', () => {
     const k = { ilceler: ['Akhisar'], urunler: ['Zeytin'] };
-    const s = gazeteSayfalari(
-      [
-        d('1', 'Akhisar’da kooperatif toplantısı'),
-        d('2', 'Zeytin hasat dönemi uyarısı', { publishedAt: '2026-12-10T09:00:00Z' }),
-        d('3', 'İlde gübre dağıtımı', { body: 'Dağıtım noktaları' }),
-        d('4', 'TÜİK üretici fiyat endeksi', { nationwide: true, body: 'Genel' }),
-        d('5', 'TKDK kredi desteği', { nationwide: true, body: 'Genel' }),
-        d('6', 'Sulama birliği duyurusu', { body: 'Genel' }),
-        d('7', 'Akhisar’da sulama kanalı', { body: 'Akhisar' }),
-        d('8', 'Bölge fidan şenliği', { body: 'Genel' }),
-        d('9', 'İlde eğitim programı', { body: 'Genel' }),
-        d('10', 'Ulusal buğday raporu', { nationwide: true, body: 'Genel' }),
-      ],
-      ozet,
-      k,
-    );
-    expect(s[0]!.bolum).toBe('Ön Sayfa · Size Özel');
-    const onIds = [s[0]!.manset, ...s[0]!.haberler].map((h) => h!.id);
-    expect(onIds.slice(0, 3).sort()).toEqual(['1', '2', '7']);
-    expect([s[0]!.manset, ...s[0]!.haberler].find((h) => h!.id === '1')!.neden).toBe(
-      'Akhisar için',
-    );
-    expect([s[0]!.manset, ...s[0]!.haberler].find((h) => h!.id === '2')!.neden).toBe('Zeytin için');
-    expect(s[0]!.kutu?.satirlar[0]).toBe('16 Aralık · Don · Ağılköy Bahçesi');
-    const adlar = s.map((p) => p.bolum);
-    expect(adlar.indexOf('İliniz')).toBeGreaterThan(0);
-    expect(adlar.indexOf('İliniz')).toBeLessThan(adlar.indexOf('Türkiye'));
-    expect(adlar[adlar.length - 1]).toBe('Piyasa');
-    const il = s.find((p) => p.bolum === 'İliniz')!;
-    expect(il.kutu?.satirlar).toContain('30 Aralık · Zeytin fidanı desteği');
-    const idler = s
-      .flatMap((p) => [p.manset, ...p.haberler])
-      .filter(Boolean)
-      .map((h) => h!.id);
+    const liste = [
+      d('1', 'Akhisar’da kooperatif toplantısı'),
+      d('2', 'Zeytin hasat dönemi uyarısı', { publishedAt: '2026-12-10T09:00:00Z' }),
+      d('3', 'İlde gübre dağıtımı', { body: 'Dağıtım noktaları' }),
+      d('4', 'TÜİK üretici fiyat endeksi', { nationwide: true, body: 'Genel' }),
+      d('5', 'TKDK kredi desteği', { nationwide: true, body: 'Genel' }),
+      d('6', 'Sulama birliği duyurusu', { body: 'Genel' }),
+      d('7', 'Akhisar’da sulama kanalı', { body: 'Akhisar' }),
+      d('8', 'Bölge fidan şenliği', { body: 'Genel' }),
+      d('9', 'İlde eğitim programı', { body: 'Genel' }),
+      d('10', 'Ulusal buğday raporu', { nationwide: true, body: 'Genel' }),
+    ];
+    const s = gazeteSayfalari(liste, ozet, k);
+    expect(s.length).toBeLessThanOrEqual(4);
+    expect(s.map((p) => p.bolum)).toEqual([
+      'Ön Sayfa · Size Özel',
+      'İlçe ve İl Haberleri',
+      'Türkiye',
+      'Piyasa ve Başvurular',
+    ]);
+    const hepsi = (p: (typeof s)[number]) =>
+      p.bloklar.flatMap((b) => [b.manset, ...b.haberler]).filter(Boolean);
+    const on = hepsi(s[0]!);
+    expect(on.map((h) => h!.id).sort()).toEqual(expect.arrayContaining(['1', '2', '7']));
+    expect(on.find((h) => h!.id === '1')!.neden).toBe('Akhisar için');
+    expect(on.find((h) => h!.id === '2')!.neden).toBe('Zeytin için');
+    expect(s[0]!.kutular[0]!.satirlar[0]).toBe('16 Aralık · Don · Ağılköy Bahçesi');
+    expect(s[1]!.bloklar.map((b) => b.etiket)).toContain('İLİNİZ');
+    expect(s[3]!.kutular.map((x) => x.baslik)).toEqual([
+      'Son başvuru günleri',
+      'Haftalık hal ve borsa fiyatları',
+    ]);
+    const idler = s.flatMap(hepsi).map((h) => h!.id);
     expect(new Set(idler).size).toBe(idler.length);
     expect(idler.length).toBe(10);
+    const fotolar = s.flatMap(hepsi).flatMap((h) => (h!.foto ? [h!.foto.uri ?? h!.foto.ad] : []));
+    expect(fotolar.length).toBeGreaterThan(1);
+    expect(new Set(fotolar).size).toBe(fotolar.length);
+  });
+
+  it('resmî sitedeki fotoğraf varsa o kullanılır; aynı adres ikinci kez kullanılmaz', () => {
+    const s = gazeteSayfalari(
+      [
+        d('a', 'Birinci', { imageUrl: 'https://x.gov.tr/a.jpg?v=1', nationwide: true }),
+        d('b', 'İkinci', { imageUrl: 'https://x.gov.tr/a.jpg?v=2', nationwide: true }),
+      ],
+      null,
+    );
+    const hepsi = s.flatMap((p) => p.bloklar.flatMap((b) => [b.manset, ...b.haberler]));
+    expect(hepsi.filter((h) => h?.foto?.uri).length).toBe(1);
   });
 
   it('kişi bilgisi yoksa da çalışır; hiç veri yoksa tek boş ön sayfa', () => {
     const s = gazeteSayfalari([d('9', 'Ülke haberi', { nationwide: true })], null);
-    expect(s[0]!.manset?.baslik).toBe('Ülke haberi');
+    expect(s[0]!.bloklar[0]!.manset?.baslik).toBe('Ülke haberi');
     expect(gazeteSayfalari([], null)).toEqual([
-      { bolum: 'Ön Sayfa · Size Özel', manset: null, haberler: [], kutu: null },
+      {
+        bolum: 'Ön Sayfa · Size Özel',
+        renk: 'yesil',
+        bloklar: [{ etiket: null, manset: null, haberler: [] }],
+        kutular: [],
+      },
     ]);
   });
 });

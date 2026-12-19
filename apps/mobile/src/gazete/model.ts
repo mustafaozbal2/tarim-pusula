@@ -1,4 +1,7 @@
 import type { AnnouncementDto, HaftalikOzetDto } from '../api/client';
+import type { ImageName } from '../assets';
+import { gorselAnahtari, gorselUri } from '../today/duyuru';
+import { haberGorselAdi } from '../today/haberGorseli';
 
 /**
  * Pusula Gazete (Mustafa, 19.12.2026): uygulamadaki haberleri ve haftalık özeti eski usul gazete sayfalarına
@@ -6,25 +9,38 @@ import type { AnnouncementDto, HaftalikOzetDto } from '../api/client';
  * İlk sayfa kişiye özeldir (ilçesi, arazileri, ürünleri); arka sayfalar sırayla ilçe, il, Türkiye haberleri.
  */
 
+export interface GazeteFoto {
+  /** Resmî sitedeki fotoğraf; yoksa `ad` (kütüphane) kullanılır. */
+  uri: string | null;
+  ad: ImageName;
+}
 export interface GazeteHaberi {
   id: string | null;
-  /** Ön sayfada neden seçildi (ör. "İlçenize özel"). */
+  /** Ön sayfada neden seçildi (ör. "Akhisar için"). */
   neden?: string;
   baslik: string;
   ozet: string;
   kaynak: string;
   tarih: string | null;
+  foto: GazeteFoto | null;
 }
 export interface GazeteKutusu {
   baslik: string;
   satirlar: string[];
   kaynak: string | null;
 }
-export interface GazeteSayfasi {
-  bolum: string;
+export type GazeteRenk = 'yesil' | 'kirmizi' | 'mavi' | 'turuncu' | 'turkuaz';
+export interface GazeteBlok {
+  /** Sayfa içi alt başlık (ör. "İLÇENİZ"); tek blokta null. */
+  etiket: string | null;
   manset: GazeteHaberi | null;
   haberler: GazeteHaberi[];
-  kutu: GazeteKutusu | null;
+}
+export interface GazeteSayfasi {
+  bolum: string;
+  renk: GazeteRenk;
+  bloklar: GazeteBlok[];
+  kutular: GazeteKutusu[];
 }
 
 const AY = [
@@ -76,6 +92,7 @@ function haber(a: AnnouncementDto, ozetEn: number): GazeteHaberi {
     ozet: kisalt(a.body, ozetEn),
     kaynak: a.sourceOrg,
     tarih: a.publishedAt ? a.publishedAt.slice(0, 10) : null,
+    foto: null,
   };
 }
 
@@ -119,13 +136,11 @@ export function onSayfaPuani(a: AnnouncementDto, k: Okuyucu): { puan: number; ne
   return { puan, neden };
 }
 
-const SAYFA_HABER = 4;
-const BOLUM_SAYFA = 2;
-
 /**
- * Sayfalar: 1 Ön Sayfa (kişiye özel manşet + haberler + haftanın uyarıları), sonra İlçeniz, İliniz, Türkiye
- * (her biri en çok 2 sayfa; il sayfasında son başvuru günleri), en sonda Piyasa. Boş sayfa basılmaz; her
- * haber bir kez. Hiç haber yoksa tek sayfa döner.
+ * Sayfalar (en çok 4): 1 Ön Sayfa (kişiye özel manşet + 3 haber + haftanın uyarıları), 2 İlçe ve İl,
+ * 3 Türkiye, 4 Piyasa ve Başvurular (haftalık özet kutuları). Boş sayfa basılmaz; her haber bir kez.
+ * Fotoğraf: haberin resmî sitedeki görseli, yoksa konusuna uygun kütüphane fotoğrafı; gazetede aynı
+ * fotoğraf iki kez çıkmaz (yalnız her bloğun manşeti ve ilk haberi fotoğraflıdır).
  */
 export function gazeteSayfalari(
   duyurular: AnnouncementDto[],
@@ -137,36 +152,95 @@ export function gazeteSayfalari(
   );
   const puanli = benzersiz.map((a) => ({ a, ...onSayfaPuani(a, okuyucu) }));
   const kullanildi = new Set<string>();
+  const fotoKullanildi = new Set<string>();
+  const fotolu = (a: AnnouncementDto, h: GazeteHaberi): GazeteHaberi => {
+    const uri = gorselUri(a);
+    const ad = haberGorselAdi(a);
+    const anahtar = uri ? gorselAnahtari(uri) : ad;
+    if (fotoKullanildi.has(anahtar) || fotoKullanildi.has(ad)) return h;
+    fotoKullanildi.add(anahtar);
+    fotoKullanildi.add(ad);
+    return { ...h, foto: { uri, ad } };
+  };
+  const blok = (
+    etiket: string | null,
+    liste: AnnouncementDto[],
+    toplam: number,
+    mansetEn = 300,
+    digerEn = 170,
+    ilkFoto = true,
+  ): GazeteBlok => {
+    const secilen = liste.slice(0, toplam);
+    secilen.forEach((a) => kullanildi.add(a.id));
+    const [m, ...diger] = secilen;
+    return {
+      etiket,
+      manset: m ? fotolu(m, haber(m, mansetEn)) : null,
+      haberler: diger.map((a, i) => {
+        const h = haber(a, digerEn);
+        return i === 0 && ilkFoto ? fotolu(a, h) : h;
+      }),
+    };
+  };
 
-  // Ön sayfa: en yüksek puanlı 1 + 3 haber (eşitlikte en yeni).
-  const on = [...puanli].sort((x, y) => y.puan - x.puan).slice(0, 1 + 3);
-  on.forEach((x) => kullanildi.add(x.a.id));
+  // 1. Ön sayfa: en yüksek puanlı 4 haber (eşitlikte en yeni).
+  const on = [...puanli].sort((x, y) => y.puan - x.puan).slice(0, 4);
+  const onBlok = blok(
+    '',
+    on.map((x) => x.a),
+    4,
+    320,
+    150,
+  );
+  const neden = new Map(on.map((x) => [x.a.id, x.neden]));
+  for (const h of [onBlok.manset, ...onBlok.haberler])
+    if (h && neden.get(h.id ?? '')) h.neden = neden.get(h.id ?? '');
   const uyarilar = (ozet?.uyarilar ?? []).slice(0, 5);
-  const [m, ...diger] = on;
   const sayfalar: GazeteSayfasi[] = [
     {
       bolum: 'Ön Sayfa · Size Özel',
-      manset: m ? { ...haber(m.a, 320), neden: m.neden } : null,
-      haberler: diger.map((x) => ({ ...haber(x.a, 150), neden: x.neden })),
-      kutu: uyarilar.length
-        ? {
-            baslik: 'Haftanın uyarıları',
-            satirlar: uyarilar.map(
-              (u) => `${kisaTarih(u.tarih)} · ${UYARI_ADI[u.tur]} · ${u.tarla}`,
-            ),
-            kaynak: 'Tarım Pusula hava taraması',
-          }
-        : null,
+      renk: 'yesil',
+      bloklar: [{ ...onBlok, etiket: null }],
+      kutular: uyarilar.length
+        ? [
+            {
+              baslik: 'Haftanın uyarıları',
+              satirlar: uyarilar.map(
+                (u) => `${kisaTarih(u.tarih)} · ${UYARI_ADI[u.tur]} · ${u.tarla}`,
+              ),
+              kaynak: 'Tarım Pusula hava taraması',
+            },
+          ]
+        : [],
     },
   ];
 
-  const kalan = benzersiz.filter((a) => !kullanildi.has(a.id));
-  const ilceHaber = kalan.filter(
+  const kalan = () => benzersiz.filter((a) => !kullanildi.has(a.id));
+  const ilceIlk = kalan().filter(
     (a) => !a.nationwide && onSayfaPuani(a, { ...okuyucu, urunler: [] }).puan >= 4,
   );
-  const ilceIds = new Set(ilceHaber.map((a) => a.id));
-  const ilHaber = kalan.filter((a) => !a.nationwide && !ilceIds.has(a.id));
-  const ulkeHaber = kalan.filter((a) => a.nationwide);
+  const ilceBlok = ilceIlk.length ? blok('İLÇENİZ', ilceIlk, 3) : null;
+  const ilBlok = (() => {
+    const il = kalan().filter((a) => !a.nationwide);
+    return il.length ? blok('İLİNİZ', il, 4) : null;
+  })();
+  const bolge = [ilceBlok, ilBlok].filter((x): x is GazeteBlok => !!x);
+  if (bolge.length)
+    sayfalar.push({
+      bolum: 'İlçe ve İl Haberleri',
+      renk: 'mavi',
+      bloklar: bolge,
+      kutular: [],
+    });
+
+  const ulke = kalan().filter((a) => a.nationwide);
+  if (ulke.length)
+    sayfalar.push({
+      bolum: 'Türkiye',
+      renk: 'turuncu',
+      bloklar: [blok(null, ulke, 6, 300, 170)],
+      kutular: [],
+    });
 
   const sonGunler = [
     ...(ozet?.destekler ?? [])
@@ -176,46 +250,24 @@ export function gazeteSayfalari(
       .filter((t) => t.tur === 'basvuru')
       .map((t) => `${kisaTarih(t.tarih)} · ${t.baslik}`),
   ];
-  const sonGunKutu: GazeteKutusu | null = sonGunler.length
-    ? {
-        baslik: 'Son başvuru günleri',
-        satirlar: [...new Set(sonGunler)].slice(0, 6),
-        kaynak: 'Kurum duyuruları',
-      }
-    : null;
-
-  for (const [bolum, liste, kutu] of [
-    ['İlçeniz', ilceHaber, null],
-    ['İliniz', ilHaber, sonGunKutu],
-    ['Türkiye', ulkeHaber, null],
-  ] as const) {
-    for (let n = 0; n < BOLUM_SAYFA; n++) {
-      const dilim = liste.slice(n * SAYFA_HABER, (n + 1) * SAYFA_HABER);
-      const kutuBu = n === 0 ? kutu : null;
-      if (!dilim.length && !kutuBu) break;
-      sayfalar.push({
-        bolum: n ? `${bolum} · 2` : bolum,
-        manset: dilim[0] ? haber(dilim[0], 300) : null,
-        haberler: dilim.slice(1).map((a) => haber(a, 170)),
-        kutu: kutuBu,
-      });
-    }
-  }
-
+  const kutular: GazeteKutusu[] = [];
+  if (sonGunler.length)
+    kutular.push({
+      baslik: 'Son başvuru günleri',
+      satirlar: [...new Set(sonGunler)].slice(0, 6),
+      kaynak: 'Kurum duyuruları',
+    });
   const fiyatlar = ozet?.fiyatlar ?? [];
   if (fiyatlar.length)
-    sayfalar.push({
-      bolum: 'Piyasa',
-      manset: null,
-      haberler: [],
-      kutu: {
-        baslik: 'Haftalık hal ve borsa fiyatları',
-        satirlar: fiyatlar.map(
-          (f) =>
-            `${f.urun} (${f.yer}): ${f.son.toLocaleString('tr-TR')} TL/kg · ${f.degisimPct > 0 ? '+' : ''}${f.degisimPct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}% geçen haftaya göre`,
-        ),
-        kaynak: [...new Set(fiyatlar.map((f) => f.kaynak))].join(', '),
-      },
+    kutular.push({
+      baslik: 'Haftalık hal ve borsa fiyatları',
+      satirlar: fiyatlar.map(
+        (f) =>
+          `${f.urun} (${f.yer}): ${f.son.toLocaleString('tr-TR')} TL/kg · ${f.degisimPct > 0 ? '+' : ''}${f.degisimPct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}% geçen haftaya göre`,
+      ),
+      kaynak: [...new Set(fiyatlar.map((f) => f.kaynak))].join(', '),
     });
+  if (kutular.length)
+    sayfalar.push({ bolum: 'Piyasa ve Başvurular', renk: 'turkuaz', bloklar: [], kutular });
   return sayfalar;
 }
