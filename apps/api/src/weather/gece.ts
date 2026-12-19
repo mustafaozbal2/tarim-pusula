@@ -22,6 +22,8 @@ export interface SaatlikHava {
   cloudPct: number | null;
   snowCm: number | null;
   precipMm: number | null;
+  /** Bağıl nem (%); hastalık-hava kuralları için. Eski kayıt/örneklerde yoktur. */
+  rhPct?: number | null;
 }
 
 export type DonTuru = 'radyasyon' | 'adveksiyon' | 'karisik';

@@ -115,7 +115,8 @@ import { hissedilenSicaklik } from './hissedilen';
 const SOURCE = 'Open-Meteo (open-meteo.com, CC BY 4.0)';
 const DAILY =
   'temperature_2m_max,temperature_2m_min,shortwave_radiation_sum,relative_humidity_2m_mean,wind_speed_10m_mean,precipitation_sum,et0_fao_evapotranspiration,snowfall_sum,wind_gusts_10m_max';
-const HOURLY = 'temperature_2m,dew_point_2m,wind_speed_10m,cloud_cover,snowfall,precipitation';
+const HOURLY =
+  'temperature_2m,dew_point_2m,wind_speed_10m,cloud_cover,snowfall,precipitation,relative_humidity_2m';
 
 type Json = Record<string, unknown>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -303,6 +304,7 @@ export function parseBundle(
     cloudPct: num(hcol('cloud_cover')[i]),
     snowCm: num(hcol('snowfall')[i]),
     precipMm: num(hcol('precipitation')[i]),
+    rhPct: num(hcol('relative_humidity_2m')[i]),
   }));
   const cur = forecast['current'] as Json | undefined;
   const t = num(cur?.['temperature_2m']);

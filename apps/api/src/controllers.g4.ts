@@ -8,6 +8,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  Optional,
   Param,
   Post,
   Put,
@@ -17,10 +18,13 @@ import {
   checkTargeting,
   explainMatch,
   fieldCalendar,
+  gecYaniklikUrunuMu,
+  hastalikHavaUyarilari,
   isActive,
   matchesField,
   needsDraftBadge,
   type FieldSite,
+  type HastalikHavaUyarisi,
   type ReviewStatus,
   type Targeting,
 } from '@tarim/agro-core';
@@ -32,7 +36,8 @@ import { PLACES } from './controllers.g2';
 import { DataService } from './data.service';
 import type { Principal, Queryable } from './db/db';
 import type { Places } from './places';
-import { CLOCK } from './weather/tokens';
+import { CLOCK, WEATHER } from './weather/tokens';
+import type { WeatherProvider } from './weather/openmeteo';
 import { resolveScope } from './yetki/scope';
 
 interface FieldRow {
@@ -91,13 +96,56 @@ export function trToday(now: Date): string {
   return new Date(now.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 }
 
+/** Hastalık-hava uyarısını takvim etkinliği biçimine çevirir (kaynaklı kural: rozetsiz, yapılacak sayılır). */
+function havaOlayi(u: HastalikHavaUyarisi, today: string) {
+  return {
+    templateId: `hava-${u.kod}-${u.tarih}`,
+    title: u.baslik,
+    detail: u.aciklama,
+    stage: null,
+    start: u.tarih,
+    end: u.tarih,
+    ongoing: u.tarih === today,
+    needsBadge: false,
+    actionable: true,
+    source: u.kaynak,
+    sourceVersion: 'hastalik-hava-v1',
+    sourceDate: '2026-12-20',
+    why: 'Tarlanızın saatlik hava tahmini, yayımlanmış hastalık-hava eşiğiyle karşılaştırıldı.',
+  };
+}
+
 @Controller('fields')
 export class FieldCalendarController {
   constructor(
     @Inject(DataService) private readonly data: DataService,
     @Inject(PLACES) private readonly places: Places,
     @Inject(CLOCK) private readonly now: () => Date,
+    @Optional() @Inject(WEATHER) private readonly weather?: WeatherProvider,
   ) {}
+
+  /**
+   * Hastalık-hava hatırlatıcıları: tarlanın saatlik tahmini kaynaklı eşiklerle (Beaumont 1947, Smith 1956)
+   * değerlendirilir. Hava servisi ulaşılamazsa ya da nem verisi yoksa takvim bunlarsız döner.
+   */
+  private async havaHatirlaticilari(
+    site: FieldSite,
+    f: FieldRow,
+    today: string,
+  ): Promise<ReturnType<typeof havaOlayi>[]> {
+    if (!this.weather || f.lat === null || f.lon === null || !gecYaniklikUrunuMu(site.cropId))
+      return [];
+    try {
+      const b = await this.weather.get(f.lat, f.lon);
+      const uyarilar = hastalikHavaUyarilari(
+        site.cropId,
+        (b.hourly ?? []).map((h) => ({ time: h.time, tempC: h.tempC, rhPct: h.rhPct ?? null })),
+      );
+      return uyarilar.map((u) => havaOlayi(u, today));
+    } catch {
+      return [];
+    }
+  }
 
   /** Tarla okuması RLS altında; il bilinmiyorsa en yakın yerleşimden tahmin edilir. */
   private async loadField(
@@ -148,17 +196,17 @@ export class FieldCalendarController {
       s.cropId ? templatesForCrop(q, s.cropId) : Promise.resolve([]),
     );
     const today = trToday(this.now());
+    const havaOlaylari = await this.havaHatirlaticilari(site, f, today);
+    const events = [
+      ...fieldCalendar(site, extra as Awaited<ReturnType<typeof templatesForCrop>>, today, days),
+      ...havaOlaylari,
+    ].sort((a, b) => a.start.localeCompare(b.start));
     return {
       fieldId: f.id,
       today,
       days,
       cropId: f.cropId,
-      events: fieldCalendar(
-        site,
-        extra as Awaited<ReturnType<typeof templatesForCrop>>,
-        today,
-        days,
-      ),
+      events,
       note: f.cropId ? null : 'Takvim için tarlanın ürününü seçin.',
     };
   }
@@ -249,10 +297,10 @@ export class FieldCalendarController {
       needsBadge: needsDraftBadge(a.reviewStatus),
       why:
         'baskaBolge' in a
-          ? ((a.targeting.places ?? [])
+          ? (a.targeting.places ?? [])
               .map((p) => [p.district, p.province].filter(Boolean).join(', '))
               .slice(0, 3)
-              .join(' · ') || 'Başka bölge')
+              .join(' · ') || 'Başka bölge'
           : explainMatch(a.targeting, site, { tarlaAdi: f.name, urunAdi }),
       ...('baskaBolge' in a
         ? { baskaBolge: true, bolgeler: (a.targeting.places ?? []).map((p) => p.province) }
