@@ -8,6 +8,7 @@ import {
   parseBorsaBulletin,
   parseIbbHal,
   parseIzmirHal,
+  parseGaziantepHal,
   parseKonyaHal,
   parseTobbBorsa,
   parseTepge,
@@ -24,6 +25,8 @@ export const USER_AGENT = 'TarimPusulaBot/0.1 (hal fiyati okuyucu; egitim projes
 export const MIN_REFETCH_HOURS = 6;
 /** Günlük adresli kaynağın ilk çekiminde geriye alınan gün: eğilim ve haftalık değişim hemen hesaplanabilsin. */
 export const ILK_CEKIM_GUN = 30;
+/** Sayfalı kaynakta (`{sayfa}` içeren adres) her gün için çekilen en çok sayfa; boş sayfa kayıt üretmez. */
+export const SAYFA_SAYISI = 5;
 
 export interface MarketSourceConfig {
   id: string;
@@ -145,6 +148,27 @@ export function defaultMarketSources(env: NodeJS.ProcessEnv = process.env): Mark
             },
           },
         ]),
+    ...(env['MARKET_GAZIANTEP'] === '0'
+      ? []
+      : [
+          {
+            id: 'gaziantep-hal',
+            name: 'Gaziantep Büyükşehir Belediyesi Hal Rayiç Fiyatları',
+            url: 'https://gaziantep.bel.tr/tr/hal-rayic?date={tarih}&page={sayfa}',
+            licenseNote:
+              'Gaziantep Büyükşehir Belediyesi herkese açık günlük hal rayiç listesi (robots.txt izinli); kaynak ve liste tarihiyle gösterilir.',
+            formatVersion: 'gaziantep-hal-v1',
+            parse: parseGaziantepHal,
+            place: {
+              id: 'gaziantep-hal',
+              name: 'Gaziantep Hali',
+              province: 'Gaziantep',
+              lat: 37.0662,
+              lon: 37.3833,
+              approx: true,
+            },
+          },
+        ]),
     ...tobbKaynaklari(env),
   ];
 }
@@ -163,22 +187,32 @@ export const TOBB_BORSALAR = [
   { kod: '5SU10', ad: 'Sungurlu', il: 'Çorum', lat: 40.1675, lon: 34.3737 },
   { kod: '5BA20', ad: 'Bandırma', il: 'Balıkesir', lat: 40.3522, lon: 27.9767 },
   { kod: '5IL10', ad: 'Ilgın', il: 'Konya', lat: 38.2788, lon: 31.9144 },
+  { kod: '5AN10', ad: 'Ankara', il: 'Ankara', lat: 39.9334, lon: 32.8597 },
+  { kod: '5NE10', ad: 'Nevşehir', il: 'Nevşehir', lat: 38.6939, lon: 34.6857 },
+  { kod: '5KÜ10', ad: 'Kütahya', il: 'Kütahya', lat: 39.4167, lon: 29.9833 },
   { kod: '5AL05', ad: 'Alaca', il: 'Çorum', lat: 40.1686, lon: 35.1478 },
   { kod: '5UZ10', ad: 'Uzunköprü', il: 'Edirne', lat: 41.2667, lon: 26.6867 },
 ] as const;
 
+/** Kaynak kimliği yalnız küçük harf, rakam ve tire alır: "5KÜ10" -> "5ku10". */
+const kodSlug = (kod: string) =>
+  kod
+    .toLowerCase()
+    .replace(/ü/g, 'u')
+    .replace(/[^a-z0-9]/g, '');
+
 export function tobbKaynaklari(env: NodeJS.ProcessEnv = process.env): MarketSourceConfig[] {
   if (env['MARKET_TOBB'] === '0') return [];
   return TOBB_BORSALAR.map((b) => ({
-    id: `tobb-${b.kod.toLowerCase()}`,
+    id: `tobb-${kodSlug(b.kod)}`,
     name: `${b.ad} Ticaret Borsası (TOBB)`,
-    url: `http://borsa.tobb.org.tr/fiyat_borsa.php?borsakod=${b.kod}`,
+    url: `http://borsa.tobb.org.tr/fiyat_borsa.php?borsakod=${encodeURIComponent(b.kod)}`,
     licenseNote:
       'TOBB Ticaret Borsaları ürün fiyat bilgileri (borsa.tobb.org.tr), herkese açık; borsa adı ve son işlem tarihiyle gösterilir.',
     formatVersion: 'tobb-borsa-v1',
     parse: (body: string) => parseTobbBorsa(body),
     place: {
-      id: `tobb-${b.kod.toLowerCase()}`,
+      id: `tobb-${kodSlug(b.kod)}`,
       name: `${b.ad} Ticaret Borsası`,
       province: b.il,
       lat: b.lat,
@@ -230,7 +264,11 @@ export class MarketCollector {
 
   /** Çekilecek adresler. Günlük adreste: ilk çekimde son 30 gün, sonra dün ve bugün (en yeni sonda). */
   private async adresler(cfg: MarketSourceConfig, url: string): Promise<string[]> {
-    if (!url.includes('{tarih}')) return [url];
+    const sayfali = (adres: string): string[] =>
+      adres.includes('{sayfa}')
+        ? Array.from({ length: SAYFA_SAYISI }, (_, i) => adres.replace('{sayfa}', String(i + 1)))
+        : [adres];
+    if (!url.includes('{tarih}')) return sayfali(url);
     const [row] = await systemTx(this.db, (q) =>
       q.query<{ var: boolean }>(
         'SELECT EXISTS (SELECT 1 FROM market_prices WHERE source_id = $1) AS var',
@@ -240,11 +278,13 @@ export class MarketCollector {
     const bugun = Date.parse(trToday(this.now()));
     const gun = row?.var ? 2 : ILK_CEKIM_GUN;
     return Array.from({ length: gun }, (_, i) =>
-      url.replace(
-        '{tarih}',
-        new Date(bugun - (gun - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+      sayfali(
+        url.replace(
+          '{tarih}',
+          new Date(bugun - (gun - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+        ),
       ),
-    );
+    ).flat();
   }
 
   private async get(url: string): Promise<{ ok: boolean; status: number; body: string }> {
@@ -258,7 +298,7 @@ export class MarketCollector {
   async run(cfg: MarketSourceConfig, force = false): Promise<RunResult> {
     await this.upsertSource(cfg);
     if (!cfg.url) return this.finish(cfg, 'disabled', 0, 'adres tanımlı değil');
-    const url = new URL(cfg.url.replace('{tarih}', trToday(this.now())));
+    const url = new URL(cfg.url.replace('{tarih}', trToday(this.now())).replace('{sayfa}', '1'));
 
     if (!force) {
       const [last] = await systemTx(this.db, (q) =>

@@ -273,3 +273,27 @@ export function parseKonyaHal(html: string): PriceRecord[] {
   }
   return out;
 }
+
+/**
+ * Gaziantep Büyükşehir Belediyesi hal rayiç sayfası (gaziantep.bel.tr/tr/hal-rayic?date=YYYY-MM-DD&page=N):
+ * her ürün kartı "leading-snug break-words" başlıklı bir kutudur; içinde ürün adı, gg.aa.yyyy, birim,
+ * "Az. Fiyat" ve "As. Fiyat" bulunur. Aynı ürün+gün tek sayılır. Kg dışı birim atlanır.
+ */
+export function parseGaziantepHal(html: string): PriceRecord[] {
+  const out: PriceRecord[] = [];
+  const gorulen = new Set<string>();
+  for (const parca of html.split('leading-snug break-words">').slice(1)) {
+    const ad = stripTags(parca.slice(0, parca.indexOf('</div>')));
+    const metin = stripTags(parca.slice(0, 2500));
+    const m =
+      /(\d{2}\.\d{2}\.\d{4})\s+([A-Za-zÇĞİÖŞÜçğıöşü./]+)\s+Az\.\s*Fiyat\s+([\d.,]+)\s+As\.\s*Fiyat\s+([\d.,]+)/.exec(
+        metin,
+      );
+    if (!ad || !m) continue;
+    const anahtar = `${ad}|${m[1]}`;
+    if (gorulen.has(anahtar)) continue;
+    gorulen.add(anahtar);
+    push(out, ad, m[2]!, parseTrNumber(m[3]!), parseTrNumber(m[4]!), parseDay(m[1]!));
+  }
+  return out;
+}

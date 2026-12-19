@@ -90,7 +90,7 @@ describe('TOBB borsa ayrıştırıcı', () => {
     expect(cropIdFor('BUĞDAY UNU TİP 2')).toBeNull();
   });
   it('kaynaklar borsa başına, MARKET_TOBB=0 ile kapanır', () => {
-    expect(tobbKaynaklari({}).length).toBe(10);
+    expect(tobbKaynaklari({}).length).toBe(13);
     expect(tobbKaynaklari({ MARKET_TOBB: '0' })).toEqual([]);
   });
 });
