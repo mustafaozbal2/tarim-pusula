@@ -598,11 +598,11 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Eklenmeyenler (Mustafa):** günün ipucu, toplu alım havuzu, veteriner, hayvancılık kategorileri,
   herkese açık soru-cevap, üye indirimi, süreli teklif ve açık artırma. Rozet hocalara sorulacak.
 
-## G46 (19.12.2026) — Canlı Gazete
+## G46 (19.12.2026) — Pusula Gazete
 
-- **Ne:** Haberler ve haftalık özet eski usul gazete sayfaları olarak (`/gazete`, menüde "Canlı Gazete", haftalık özette "Gazete olarak oku"). Ana sayfadaki haber şeridi ve akış değişmedi.
+- **Ne:** Haberler ve haftalık özet eski usul gazete sayfaları olarak (`/gazete`, menüde "Pusula Gazete", haftalık özette "Gazete olarak oku"). Ana sayfadaki haber şeridi ve akış değişmedi.
 - **Kaynak:** Yeni kaynak yok. Seçili arazinin duyuru akışı (`GET /fields/:id/announcements`, il/ilçe hedefli; ülke geneli arkada) ve `GET /me/haftalik-ozet`.
-- **Baskı:** Seçili arazinin ilçesine özel ("Şehitkamil baskısı"); ilçe haberi azsa ülke geneli haberlerle tamamlanır (Mustafa'ya önerildi, cevabı bekleniyor; herkese aynı baskı istenirse yalnız `gazeteSayfalari` girdisi değişir).
-- **Sayfalar:** Ön Sayfa (manşet + bölge haberleri + haftanın uyarıları), Destek ve Hibe (duyurular + son başvuru günleri), Bölgeden, Türkiye, Piyasa (haftalık hal/borsa). Boş sayfa basılmaz; her haber bir kez. Künye: "Tarım Pusula Gazetesi", tarih, sayı numarası (yılın kaçıncı günü).
+- **Baskı (Mustafa, kesin):** Ön sayfa herkese özel: kişinin ilçesi (+4), arazilerindeki ürünler (+3), destek/başvuru (+1) puanıyla en önemli 4 haber; gerekçe haberin üstünde ("Akhisar için", "Zeytin için"). Arka sayfalar sırayla İlçeniz, İliniz, Türkiye (her biri en çok 2 sayfa), sonda Piyasa. Menüde "Pusula Gazete" (alt başlık "Haftalık Gazete").
+- **Sayfalar:** Ön Sayfa · Size Özel (haftanın uyarıları kutusuyla), İlçeniz, İliniz (son başvuru günleri kutusuyla), Türkiye, Piyasa. Boş sayfa basılmaz; her haber bir kez. Künye: "Tarım Pusula Gazetesi", tarih, sayı numarası.
 - **Görünüm:** Eskimiş kâğıt tonu, serif yazı (Android `serif`, iOS Georgia; yeni yazı tipi dosyası yok), çift çizgili künye, iki sütun, kutu.
 - **3B çevirme:** React Native `Animated` + `perspective`/`rotateY` (sol kenar ekseni), sürüklemeyle parmağı izler, bırakınca tamamlar ya da geri döner; dönen ve alttaki sayfada gölge. Yeni yerel modül yok (reanimated eklenmedi): APK boyutu değişmez, OTA ile gider.

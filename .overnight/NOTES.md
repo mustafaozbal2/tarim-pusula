@@ -254,7 +254,7 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Telefonda deneme verisi: "Deneme Ciftci" adlı kiralık arazi (ilan no 100001), hizmet kartı ve Pusula Pazar ilanı (100002), numara sitedeki demo numarası.
 - Yarım: 38 ilin ilçe müdürlüğü verisi yok (site bağlantıyı kesiyor / sayfa boş). Takvimde seçili gün bugünden farklı açılabiliyor (incelenmedi).
 
-## G46 (2026-12-19) — Canlı Gazete
+## G46 (2026-12-19) — Pusula Gazete
 - Yapıldı: `apps/mobile/app/gazete.tsx`, `src/gazete/model.ts` (+3 test), menü + haftalık özet girişi, tanıtım adımı, e2e `gazete.spec.ts`. KARARLAR G46.
 - Yayınlanmadı (Mustafa söyleyecek). Telefonda denenmedi (OTA yok); 3B çevirme yalnız web'de tıklamayla denendi, sürükleme ve gölge gerçek cihazda bakılmalı.
 - Açık: gazete ilçeye özel mi herkese aynı mı (varsayılan ilçeye özel).

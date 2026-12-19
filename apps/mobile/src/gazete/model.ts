@@ -1,14 +1,15 @@
 import type { AnnouncementDto, HaftalikOzetDto } from '../api/client';
 
 /**
- * Canlı Gazete (Mustafa, 19.12.2026): uygulamadaki haberleri ve haftalık özeti eski usul gazete sayfalarına
- * dizer. Yeni kaynak yoktur; içerik arazinin duyuru akışından (il/ilçe hedefli, ülke geneli arkada) ve
- * `GET /me/haftalik-ozet`ten gelir. Baskı seçili arazinin ilçesine özeldir; ilçe haberi azsa ülke geneli
- * haberlerle tamamlanır.
+ * Pusula Gazete (Mustafa, 19.12.2026): uygulamadaki haberleri ve haftalık özeti eski usul gazete sayfalarına
+ * dizer. Yeni kaynak yoktur; içerik arazilerin duyuru akışından ve `GET /me/haftalik-ozet`ten gelir.
+ * İlk sayfa kişiye özeldir (ilçesi, arazileri, ürünleri); arka sayfalar sırayla ilçe, il, Türkiye haberleri.
  */
 
 export interface GazeteHaberi {
   id: string | null;
+  /** Ön sayfada neden seçildi (ör. "İlçenize özel"). */
+  neden?: string;
   baslik: string;
   ozet: string;
   kaynak: string;
@@ -88,45 +89,85 @@ const UYARI_ADI = {
   yagis: 'Kuvvetli yağış',
 } as const;
 
+/** Okuyucu: ilçeleri ve ürün adları (arazilerinden). */
+export interface Okuyucu {
+  ilceler: string[];
+  urunler: string[];
+}
+
+const kucuk = (x: string) => x.toLocaleLowerCase('tr');
+/** Ek almış hâlleri de yakalar ("Akhisar'da", "Akhisarlı"): kelimenin başında eşleşir. */
+const gecer = (metin: string, ad: string) =>
+  new RegExp(`(^|[^\\p{L}])${ad.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(metin);
+
+/** Ön sayfa puanı: ilçe +4, ürün +3, destek/başvuru +1; en yeni biraz öne geçer. */
+export function onSayfaPuani(a: AnnouncementDto, k: Okuyucu): { puan: number; neden?: string } {
+  const metin = kucuk(`${a.title} ${a.body}`);
+  let puan = 0;
+  let neden: string | undefined;
+  const ilce = k.ilceler.find((x) => gecer(metin, kucuk(x)));
+  if (ilce) {
+    puan += 4;
+    neden = `${ilce} için`;
+  }
+  const urun = k.urunler.find((x) => gecer(metin, kucuk(x.split(' (')[0]!)));
+  if (urun) {
+    puan += 3;
+    neden ??= `${urun.split(' (')[0]} için`;
+  }
+  if (destekMi(a)) puan += 1;
+  return { puan, neden };
+}
+
+const SAYFA_HABER = 4;
+const BOLUM_SAYFA = 2;
+
 /**
- * Sayfalar: 1 Ön sayfa (manşet + bölge haberleri + haftanın uyarıları), 2 Destek ve Hibe (duyurular + son
- * başvuru günleri), 3 Bölgeden (kalan yerel haberler), 4 Türkiye (ülke geneli), 5 Piyasa (hal ve borsa).
- * Boş sayfa basılmaz; hiçbir haber yoksa tek sayfa döner.
+ * Sayfalar: 1 Ön Sayfa (kişiye özel manşet + haberler + haftanın uyarıları), sonra İlçeniz, İliniz, Türkiye
+ * (her biri en çok 2 sayfa; il sayfasında son başvuru günleri), en sonda Piyasa. Boş sayfa basılmaz; her
+ * haber bir kez. Hiç haber yoksa tek sayfa döner.
  */
 export function gazeteSayfalari(
   duyurular: AnnouncementDto[],
   ozet: HaftalikOzetDto | null,
+  okuyucu: Okuyucu = { ilceler: [], urunler: [] },
 ): GazeteSayfasi[] {
-  const yerel = duyurular.filter((a) => !a.nationwide);
-  const ulke = duyurular.filter((a) => a.nationwide);
+  const benzersiz = [...new Map(duyurular.map((a) => [a.id, a])).values()].sort((a, b) =>
+    b.publishedAt.localeCompare(a.publishedAt),
+  );
+  const puanli = benzersiz.map((a) => ({ a, ...onSayfaPuani(a, okuyucu) }));
   const kullanildi = new Set<string>();
-  const al = (l: AnnouncementDto[], n: number, f: (a: AnnouncementDto) => boolean = () => true) => {
-    const out = l.filter((a) => !kullanildi.has(a.id) && f(a)).slice(0, n);
-    out.forEach((a) => kullanildi.add(a.id));
-    return out;
-  };
-  const sayfalar: GazeteSayfasi[] = [];
 
-  // Ön sayfa: manşet ilçeden, yoksa ülke genelinden.
-  const [m] = al(yerel.length ? yerel : ulke, 1);
-  const on = al(yerel, 3);
-  if (on.length < 3) on.push(...al(ulke, 3 - on.length));
+  // Ön sayfa: en yüksek puanlı 1 + 3 haber (eşitlikte en yeni).
+  const on = [...puanli].sort((x, y) => y.puan - x.puan).slice(0, 1 + 3);
+  on.forEach((x) => kullanildi.add(x.a.id));
   const uyarilar = (ozet?.uyarilar ?? []).slice(0, 5);
-  sayfalar.push({
-    bolum: 'Ön Sayfa',
-    manset: m ? haber(m, 320) : null,
-    haberler: on.map((a) => haber(a, 150)),
-    kutu: uyarilar.length
-      ? {
-          baslik: 'Haftanın uyarıları',
-          satirlar: uyarilar.map((u) => `${kisaTarih(u.tarih)} · ${UYARI_ADI[u.tur]} · ${u.tarla}`),
-          kaynak: 'Tarım Pusula hava taraması',
-        }
-      : null,
-  });
+  const [m, ...diger] = on;
+  const sayfalar: GazeteSayfasi[] = [
+    {
+      bolum: 'Ön Sayfa · Size Özel',
+      manset: m ? { ...haber(m.a, 320), neden: m.neden } : null,
+      haberler: diger.map((x) => ({ ...haber(x.a, 150), neden: x.neden })),
+      kutu: uyarilar.length
+        ? {
+            baslik: 'Haftanın uyarıları',
+            satirlar: uyarilar.map(
+              (u) => `${kisaTarih(u.tarih)} · ${UYARI_ADI[u.tur]} · ${u.tarla}`,
+            ),
+            kaynak: 'Tarım Pusula hava taraması',
+          }
+        : null,
+    },
+  ];
 
-  // Destek ve Hibe
-  const destek = [...al(yerel, 4, destekMi), ...al(ulke, 4, destekMi)].slice(0, 4);
+  const kalan = benzersiz.filter((a) => !kullanildi.has(a.id));
+  const ilceHaber = kalan.filter(
+    (a) => !a.nationwide && onSayfaPuani(a, { ...okuyucu, urunler: [] }).puan >= 4,
+  );
+  const ilceIds = new Set(ilceHaber.map((a) => a.id));
+  const ilHaber = kalan.filter((a) => !a.nationwide && !ilceIds.has(a.id));
+  const ulkeHaber = kalan.filter((a) => a.nationwide);
+
   const sonGunler = [
     ...(ozet?.destekler ?? [])
       .filter((d) => d.sonGun)
@@ -135,36 +176,32 @@ export function gazeteSayfalari(
       .filter((t) => t.tur === 'basvuru')
       .map((t) => `${kisaTarih(t.tarih)} · ${t.baslik}`),
   ];
-  if (destek.length || sonGunler.length)
-    sayfalar.push({
-      bolum: 'Destek ve Hibe',
-      manset: destek[0] ? haber(destek[0], 300) : null,
-      haberler: destek.slice(1).map((a) => haber(a, 170)),
-      kutu: sonGunler.length
-        ? {
-            baslik: 'Son başvuru günleri',
-            satirlar: [...new Set(sonGunler)].slice(0, 6),
-            kaynak: 'Kurum duyuruları',
-          }
-        : null,
-    });
+  const sonGunKutu: GazeteKutusu | null = sonGunler.length
+    ? {
+        baslik: 'Son başvuru günleri',
+        satirlar: [...new Set(sonGunler)].slice(0, 6),
+        kaynak: 'Kurum duyuruları',
+      }
+    : null;
 
-  // Bölgeden ve Türkiye: sayfa başına manşet + 3 haber.
-  for (const [bolum, liste] of [
-    ['Bölgeden', yerel],
-    ['Türkiye', ulke],
+  for (const [bolum, liste, kutu] of [
+    ['İlçeniz', ilceHaber, null],
+    ['İliniz', ilHaber, sonGunKutu],
+    ['Türkiye', ulkeHaber, null],
   ] as const) {
-    const s = al(liste, 4);
-    if (s.length)
+    for (let n = 0; n < BOLUM_SAYFA; n++) {
+      const dilim = liste.slice(n * SAYFA_HABER, (n + 1) * SAYFA_HABER);
+      const kutuBu = n === 0 ? kutu : null;
+      if (!dilim.length && !kutuBu) break;
       sayfalar.push({
-        bolum,
-        manset: haber(s[0]!, 300),
-        haberler: s.slice(1).map((a) => haber(a, 170)),
-        kutu: null,
+        bolum: n ? `${bolum} · 2` : bolum,
+        manset: dilim[0] ? haber(dilim[0], 300) : null,
+        haberler: dilim.slice(1).map((a) => haber(a, 170)),
+        kutu: kutuBu,
       });
+    }
   }
 
-  // Piyasa
   const fiyatlar = ozet?.fiyatlar ?? [];
   if (fiyatlar.length)
     sayfalar.push({

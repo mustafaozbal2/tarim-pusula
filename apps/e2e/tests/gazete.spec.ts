@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Canlı Gazete: menüden ayrı sayfa; künye, sayı numarası, sayfa çevirme. Ana sayfa şeridi değişmez. */
+/** Pusula Gazete: menüden ayrı sayfa; künye, sayı numarası, sayfa çevirme. Ana sayfa şeridi değişmez. */
 async function login(page: Page) {
   const u = (await (await page.request.get('/__e2e/user')).json()) as {
     api: string;
@@ -16,7 +16,7 @@ async function login(page: Page) {
   return u;
 }
 
-test('Canlı Gazete: künye, baskı, sayfa çevirme', async ({ page }) => {
+test('Pusula Gazete: künye, baskı, sayfa çevirme', async ({ page }) => {
   const u = await login(page);
   await page.request.post(`${u.api}/fields`, {
     headers: { authorization: `Bearer ${u.token}` },
@@ -28,7 +28,7 @@ test('Canlı Gazete: künye, baskı, sayfa çevirme', async ({ page }) => {
   await expect(page.getByTestId('gazete')).toBeVisible();
   await expect(page.getByText('TARIM PUSULA GAZETESİ').first()).toBeVisible();
   await expect(page.getByText(/Sayı \d+/).first()).toBeVisible();
-  await expect(page.getByText(/baskısı/).first()).toBeVisible();
+  await expect(page.getByText(/okuyucusuna özel ön sayfa/).first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('gazete-1.png') });
   const sonraki = page.getByTestId('gazete-sonraki');
   if (await sonraki.isEnabled()) {

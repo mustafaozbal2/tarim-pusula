@@ -27,6 +27,8 @@ export interface MenuOgesi {
   ikon: IkonAdi;
   /** Sağda küçük etiket (ör. "Yeni"). */
   etiket?: string;
+  /** Adın altında küçük alt başlık. */
+  alt?: string;
 }
 
 type IkonAdi =
@@ -161,7 +163,13 @@ export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] 
       { ad: 'Sulama', rota: '/sulama', ikon: 'su' },
       { ad: 'Bildirimler', rota: '/bildirimler', ikon: 'zil' },
       { ad: 'Haftalık özet', rota: '/haftalik-ozet', ikon: 'takvim', etiket: 'Yeni' },
-      { ad: 'Canlı Gazete (haberler gazete gibi)', rota: '/gazete', ikon: 'haber', etiket: 'Yeni' },
+      {
+        ad: 'Pusula Gazete',
+        alt: 'Haftalık Gazete',
+        rota: '/gazete',
+        ikon: 'haber',
+        etiket: 'Yeni',
+      },
       { ad: 'Bölgemdeki riskler', rota: '/riskler', ikon: 'radar', etiket: 'Yeni' },
       { ad: 'Maliyet defteri', rota: '/maliyet-defteri', ikon: 'defter', etiket: 'Yeni' },
     ],
@@ -341,7 +349,10 @@ export function YanMenu({
                   style={[s.satir, g.vurgulu && s.yzSatir]}
                 >
                   <Ikon ad={o.ikon} renk={g.vurgulu ? '#B7791F' : YESIL} />
-                  <Text style={[s.ad, { flex: 1 }]}>{o.ad}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.ad}>{o.ad}</Text>
+                    {o.alt ? <Text style={s.alt}>{o.alt}</Text> : null}
+                  </View>
                   {o.etiket ? <Text style={s.etiket}>{o.etiket}</Text> : null}
                 </Pressable>
               ))}

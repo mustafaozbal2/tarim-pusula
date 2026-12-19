@@ -13,7 +13,7 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import type { FieldDto, HaftalikOzetDto } from '../src/api/client';
+import type { CropDto, FieldDto, HaftalikOzetDto } from '../src/api/client';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import {
@@ -52,6 +52,7 @@ function Haber({
       onPress={() => h.id && onAc(h.id)}
       style={({ pressed }) => [{ gap: 4 }, pressed && { opacity: 0.7 }]}
     >
+      {h.neden ? <Text style={s.neden}>{h.neden.toLocaleUpperCase('tr-TR')}</Text> : null}
       <Text style={buyuk ? s.manset : s.haberBaslik}>{h.baslik}</Text>
       <Text style={[s.metin, buyuk ? s.metinBuyuk : { textAlign: 'left' }]}>{h.ozet}</Text>
       <Text style={s.kaynak}>
@@ -96,7 +97,10 @@ function Sayfa({
             <Text style={s.kunyeYazi}>Sayı {kunye.sayi}</Text>
           </View>
           <View style={s.cizgiCift} />
-          <Text style={s.baski}>{kunye.baski} baskısı · Resmî kaynaklardan derlenmiştir</Text>
+          <Text style={s.baski}>
+            Haftalık Gazete · {kunye.baski} okuyucusuna özel ön sayfa · Resmî kaynaklardan
+            derlenmiştir
+          </Text>
         </View>
       ) : (
         <View style={s.ustBaslik}>
@@ -157,7 +161,7 @@ function Sayfa({
 }
 
 /**
- * Canlı Gazete (19.12.2026): haberler ve haftalık özet eski usul gazete sayfaları olarak. Sayfa parmakla
+ * Pusula Gazete (19.12.2026): haberler ve haftalık özet eski usul gazete sayfaları olarak. Sayfa parmakla
  * sürüklenerek ya da düğmeyle 3B çevrilir (sol kenardan perspektifli dönüş, gölge). Yalnız RN Animated:
  * yeni yerel modül yok, OTA ile gider. Ana sayfadaki haber şeridi ve akış değişmez.
  */
@@ -181,13 +185,25 @@ export default function Gazete() {
           const alanlar: FieldDto[] = await api.fields().catch(() => []);
           const secili = await kv.get(SELECTED);
           const f = alanlar.find((x) => x.id === secili) ?? alanlar[0] ?? null;
-          const [anns, ozet] = await Promise.all([
-            f ? loadAnnouncements(api, kv, f.id) : Promise.resolve([]),
+          const [listeler, ozet, urunler] = await Promise.all([
+            Promise.all(alanlar.map((a) => loadAnnouncements(api, kv, a.id))),
             api.haftalikOzet().catch((): HaftalikOzetDto | null => null),
+            api.crops().catch((): CropDto[] => []),
           ]);
+          const ad = new Map(urunler.map((u) => [u.id, u.nameTr]));
+          const okuyucu = {
+            ilceler: [...new Set(alanlar.map((a) => a.district).filter((x): x is string => !!x))],
+            urunler: [
+              ...new Set(
+                alanlar
+                  .map((a) => (a.cropId ? ad.get(a.cropId) : undefined))
+                  .filter((x): x is string => !!x),
+              ),
+            ],
+          };
           return {
-            sayfalar: gazeteSayfalari(anns.filter(gosterilir), ozet),
-            baski: f?.district ?? f?.province ?? 'Türkiye',
+            sayfalar: gazeteSayfalari(listeler.flat().filter(gosterilir), ozet, okuyucu),
+            baski: okuyucu.ilceler[0] ?? f?.province ?? 'Türkiye',
             fieldId: f?.id ?? null,
           };
         })(),
@@ -278,13 +294,13 @@ export default function Gazete() {
 
   if (veri === null)
     return (
-      <Screen title="Canlı Gazete">
+      <Screen title="Pusula Gazete">
         <Iskelet rows={3} />
       </Screen>
     );
   if (veri === 'hata')
     return (
-      <Screen title="Canlı Gazete">
+      <Screen title="Pusula Gazete">
         <YuklemeHatasi onRetry={() => void yukle()} />
       </Screen>
     );
@@ -322,7 +338,7 @@ export default function Gazete() {
   };
 
   return (
-    <Screen title="Canlı Gazete">
+    <Screen title="Pusula Gazete">
       <View
         style={[s.sahne, { height: Math.max(480, ekran.height - 250) }]}
         onLayout={olc}
@@ -416,6 +432,7 @@ const s = StyleSheet.create({
   },
   metin: { fontFamily: SERIF, fontSize: 13, lineHeight: 18, color: MUREKKEP, textAlign: 'justify' },
   metinBuyuk: { fontSize: 14, lineHeight: 20 },
+  neden: { fontFamily: SERIF, fontSize: 12, fontWeight: '700', color: '#8A2B1D', letterSpacing: 1 },
   kaynak: { fontFamily: SERIF, fontSize: 12, color: SOLUK, fontStyle: 'italic' },
   sutunlar: { flexDirection: 'row', gap: 10 },
   sutun: { flex: 1, gap: 14 },
