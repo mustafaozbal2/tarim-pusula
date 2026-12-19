@@ -597,3 +597,12 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
   bilgiye taşındı. SSS'deki "Ana ekrana ekle" cümlesi kaldırıldı.
 - **Eklenmeyenler (Mustafa):** günün ipucu, toplu alım havuzu, veteriner, hayvancılık kategorileri,
   herkese açık soru-cevap, üye indirimi, süreli teklif ve açık artırma. Rozet hocalara sorulacak.
+
+## G46 (19.12.2026) — Canlı Gazete
+
+- **Ne:** Haberler ve haftalık özet eski usul gazete sayfaları olarak (`/gazete`, menüde "Canlı Gazete", haftalık özette "Gazete olarak oku"). Ana sayfadaki haber şeridi ve akış değişmedi.
+- **Kaynak:** Yeni kaynak yok. Seçili arazinin duyuru akışı (`GET /fields/:id/announcements`, il/ilçe hedefli; ülke geneli arkada) ve `GET /me/haftalik-ozet`.
+- **Baskı:** Seçili arazinin ilçesine özel ("Şehitkamil baskısı"); ilçe haberi azsa ülke geneli haberlerle tamamlanır (Mustafa'ya önerildi, cevabı bekleniyor; herkese aynı baskı istenirse yalnız `gazeteSayfalari` girdisi değişir).
+- **Sayfalar:** Ön Sayfa (manşet + bölge haberleri + haftanın uyarıları), Destek ve Hibe (duyurular + son başvuru günleri), Bölgeden, Türkiye, Piyasa (haftalık hal/borsa). Boş sayfa basılmaz; her haber bir kez. Künye: "Tarım Pusula Gazetesi", tarih, sayı numarası (yılın kaçıncı günü).
+- **Görünüm:** Eskimiş kâğıt tonu, serif yazı (Android `serif`, iOS Georgia; yeni yazı tipi dosyası yok), çift çizgili künye, iki sütun, kutu.
+- **3B çevirme:** React Native `Animated` + `perspective`/`rotateY` (sol kenar ekseni), sürüklemeyle parmağı izler, bırakınca tamamlar ya da geri döner; dönen ve alttaki sayfada gölge. Yeni yerel modül yok (reanimated eklenmedi): APK boyutu değişmez, OTA ile gider.

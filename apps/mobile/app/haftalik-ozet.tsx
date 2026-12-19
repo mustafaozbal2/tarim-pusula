@@ -1,5 +1,5 @@
 import { hedefRef } from '../src/tanitim/hedef';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { sonGunYakin } from '@tarim/agro-core';
@@ -17,6 +17,7 @@ import { api } from '../src/session';
  * Her pazartesi sabah bildirim olarak da gelir.
  */
 export default function HaftalikOzet() {
+  const router = useRouter();
   const [o, setO] = useState<HaftalikOzetDto | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
@@ -40,6 +41,12 @@ export default function HaftalikOzet() {
       <Text style={styles.small}>
         Arazilerinizin iline ve ürününe göre hazırlanır. Her pazartesi bildirim olarak da gelir.
       </Text>
+      <Button
+        label="Gazete olarak oku"
+        variant="secondary"
+        onPress={() => router.push('/gazete')}
+        testID="haftalik-gazete"
+      />
       {o === null && !failed ? <Iskelet /> : null}
       {failed ? <YuklemeHatasi onRetry={() => void load()} /> : null}
       {o?.not ? <Durum kind="bos" text={o.not} /> : null}

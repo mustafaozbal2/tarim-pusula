@@ -923,6 +923,20 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     GERI,
     AMPUL,
   ],
+  '/gazete': [
+    {
+      baslik: 'Canlı Gazete',
+      metin:
+        'Bölgenin haberleri ve haftalık özet, eski usul gazete gibi. Her gün yeni sayı; baskı arazinin ilçesine özel.',
+    },
+    {
+      baslik: 'Sayfa çevir',
+      metin:
+        'Sayfayı parmağınla sola çek ya da "Sonraki"ye dokun. Habere dokununca kaynağıyla açılır.',
+    },
+    GERI,
+    AMPUL,
+  ],
   '/haftalik-ozet': [
     {
       baslik: 'Haftalık özet',

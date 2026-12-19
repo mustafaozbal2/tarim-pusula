@@ -161,6 +161,7 @@ export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] 
       { ad: 'Sulama', rota: '/sulama', ikon: 'su' },
       { ad: 'Bildirimler', rota: '/bildirimler', ikon: 'zil' },
       { ad: 'Haftalık özet', rota: '/haftalik-ozet', ikon: 'takvim', etiket: 'Yeni' },
+      { ad: 'Canlı Gazete (haberler gazete gibi)', rota: '/gazete', ikon: 'haber', etiket: 'Yeni' },
       { ad: 'Bölgemdeki riskler', rota: '/riskler', ikon: 'radar', etiket: 'Yeni' },
       { ad: 'Maliyet defteri', rota: '/maliyet-defteri', ikon: 'defter', etiket: 'Yeni' },
     ],
