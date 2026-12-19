@@ -88,6 +88,7 @@ const kisaTarih = (iso: string) => {
 function haber(a: AnnouncementDto, ozetEn: number): GazeteHaberi {
   return {
     id: a.id,
+    ...(a.baskaBolge && a.why ? { neden: a.why } : {}),
     baslik: a.title,
     ozet: kisalt(a.body, ozetEn),
     kaynak: a.sourceOrg,
@@ -216,15 +217,23 @@ export function gazeteSayfalari(
   ];
 
   const kalan = () => benzersiz.filter((a) => !kullanildi.has(a.id));
+  // Bölge sayfası asla boş kalmaz: ilçe, il, (az kaldıysa) çevre iller, o da azsa Türkiye geneli ile genişler.
   const ilceIlk = kalan().filter(
-    (a) => !a.nationwide && onSayfaPuani(a, { ...okuyucu, urunler: [] }).puan >= 4,
+    (a) => !a.nationwide && !a.baskaBolge && onSayfaPuani(a, { ...okuyucu, urunler: [] }).puan >= 4,
   );
   const ilceBlok = ilceIlk.length ? blok('İLÇENİZ', ilceIlk, 3) : null;
-  const ilBlok = (() => {
-    const il = kalan().filter((a) => !a.nationwide);
-    return il.length ? blok('İLİNİZ', il, 4) : null;
-  })();
+  const ilListe = kalan().filter((a) => !a.nationwide && !a.baskaBolge);
+  const ilBlok = ilListe.length ? blok('İLİNİZ', ilListe, 4) : null;
   const bolge = [ilceBlok, ilBlok].filter((x): x is GazeteBlok => !!x);
+  const sayilan = () => bolge.reduce((n, b) => n + (b.manset ? 1 : 0) + b.haberler.length, 0);
+  if (sayilan() < 3) {
+    const cevre = kalan().filter((a) => a.baskaBolge);
+    if (cevre.length) bolge.push(blok('ÇEVRE İLLER', cevre, 4));
+  }
+  if (sayilan() < 3) {
+    const ulkeDolgu = kalan().filter((a) => a.nationwide);
+    if (ulkeDolgu.length) bolge.push(blok('TÜRKİYE GENELİ', ulkeDolgu, 3 - sayilan() + 1));
+  }
   if (bolge.length)
     sayfalar.push({
       bolum: 'İlçe ve İl Haberleri',
@@ -233,12 +242,14 @@ export function gazeteSayfalari(
       kutular: [],
     });
 
+  // Türkiye sayfası: ülke geneli haberler; yoksa kalan çevre il haberleriyle dolar.
   const ulke = kalan().filter((a) => a.nationwide);
-  if (ulke.length)
+  const ulkeListe = ulke.length ? ulke : kalan().filter((a) => a.baskaBolge);
+  if (ulkeListe.length)
     sayfalar.push({
-      bolum: 'Türkiye',
+      bolum: ulke.length ? 'Türkiye' : 'Türkiye ve Çevre İller',
       renk: 'turuncu',
-      bloklar: [blok(null, ulke, 6, 300, 170)],
+      bloklar: [blok(null, ulkeListe, 6, 300, 170)],
       kutular: [],
     });
 

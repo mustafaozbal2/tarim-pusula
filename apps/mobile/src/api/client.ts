@@ -915,6 +915,8 @@ export interface AnnouncementDto {
   applyUntil?: string | null;
   /** G36: ülke geneli duyuru (TÜİK, TKDK...): yerel haberlerin arkasına sıralanır. */
   nationwide?: boolean;
+  /** Gazete (genis=1): tarlayla eşleşmeyen, başka bölgenin duyurusu; `why` bölge adını taşır. */
+  baskaBolge?: boolean;
 }
 
 export interface CalendarEventDto {
@@ -1251,8 +1253,11 @@ export function createApi(opts: ApiOptions) {
         'GET',
         `/supports?fieldId=${q(fieldId)}`,
       ),
-    announcements: (fieldId: string) =>
-      request<{ announcements: AnnouncementDto[] }>('GET', `/fields/${q(fieldId)}/announcements`),
+    announcements: (fieldId: string, genis = false) =>
+      request<{ announcements: AnnouncementDto[] }>(
+        'GET',
+        `/fields/${q(fieldId)}/announcements${genis ? '?genis=1' : ''}`,
+      ),
     haftalikOzet: () => request<HaftalikOzetDto>('GET', '/me/haftalik-ozet'),
     uretimPlanlama: () => request<UretimPlanlamaDto>('GET', '/uretim-planlama'),
     radar: (kapsam: 'bolge' | 'turkiye') => request<RadarDto>('GET', `/radar?kapsam=${kapsam}`),

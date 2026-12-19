@@ -121,4 +121,21 @@ describe('Pusula Gazete', () => {
       },
     ]);
   });
+
+  it('ilçe ve il boşsa çevre illerle, o da yoksa Türkiye genelle genişler; bölge sayfası boş kalmaz', () => {
+    const ok = { ilceler: ['Akhisar'], urunler: [] };
+    const cevre = [1, 2, 3, 4, 5, 6, 7].map((n) =>
+      d(`c${n}`, `Konya haberi ${n}`, { baskaBolge: true, why: 'Konya', nationwide: false }),
+    );
+    const ulke = [1, 2, 3, 4, 5, 6].map((n) =>
+      d(`u${n}`, `Türkiye haberi ${n}`, { nationwide: true }),
+    );
+    const s1 = gazeteSayfalari(cevre, null, ok);
+    const bolge = s1.find((p) => p.bolum === 'İlçe ve İl Haberleri')!;
+    expect(bolge.bloklar.map((b) => b.etiket)).toEqual(['ÇEVRE İLLER']);
+    expect(bolge.bloklar[0]!.manset!.neden).toBe('Konya');
+    const s2 = gazeteSayfalari(ulke, null, ok);
+    const b2 = s2.find((p) => p.bolum === 'İlçe ve İl Haberleri')!;
+    expect(b2.bloklar.map((b) => b.etiket)).toEqual(['TÜRKİYE GENELİ']);
+  });
 });

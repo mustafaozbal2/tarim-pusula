@@ -26,7 +26,10 @@ import {
   type GazeteRenk,
   type GazeteSayfasi,
 } from '../src/gazete/model';
+import { gazeteHtml, gazeteMetni } from '../src/gazete/pdf';
+import { SITE_ADRESI } from '../src/home/cizim';
 import { localIso } from '../src/home/model';
+import { paylasMenusu } from '../src/paylas/paylas';
 import { withDeadline } from '../src/load/deadline';
 import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
@@ -221,6 +224,15 @@ function Sayfa({
  * dönen sayfada ışık ve gölge, altındaki sayfaya düşen gölge. İleri f 0→1, geri f 1→0 gider (aynı animasyon
  * tersine); sayfanın yalnız ön yüzü çizilir, bu yüzden geri giderken de sayfa tam okunur. Yalnız RN Animated.
  */
+/** Gazete tarlaya uyanlara ek olarak başka bölgenin duyurularını da ister; ulaşılamazsa tarlaya uyanlarla yetinir. */
+async function gazeteDuyurulari(fieldId: string) {
+  try {
+    return (await api.announcements(fieldId, true)).announcements;
+  } catch {
+    return loadAnnouncements(api, kv, fieldId);
+  }
+}
+
 export default function Gazete() {
   const router = useRouter();
   const ekran = useWindowDimensions();
@@ -242,7 +254,7 @@ export default function Gazete() {
           const secili = await kv.get(SELECTED);
           const ilk = alanlar.find((x) => x.id === secili) ?? alanlar[0] ?? null;
           const [listeler, ozet, urunler] = await Promise.all([
-            Promise.all(alanlar.map((a) => loadAnnouncements(api, kv, a.id))),
+            Promise.all(alanlar.map((a) => gazeteDuyurulari(a.id))),
             api.haftalikOzet().catch((): HaftalikOzetDto | null => null),
             api.crops().catch((): CropDto[] => []),
           ]);
@@ -355,6 +367,32 @@ export default function Gazete() {
       },
     }),
   ).current;
+  const [paylasiyor, setPaylasiyor] = useState(false);
+  const [paylasNotu, setPaylasNotu] = useState<string | null>(null);
+  /** Gazeteyi PDF yapıp paylaşım menüsünü açar; PDF olmazsa (web) manşetleri metin olarak paylaşır. */
+  const paylas = async () => {
+    if (!veri || veri === 'hata') return;
+    setPaylasiyor(true);
+    setPaylasNotu(null);
+    try {
+      const Print = await import('expo-print');
+      const Sharing = await import('expo-sharing');
+      const { uri } = await Print.printToFileAsync({ html: gazeteHtml(veri.sayfalar, kunye) });
+      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Pusula Gazete' });
+    } catch {
+      try {
+        const r = await paylasMenusu(
+          gazeteMetni(veri.sayfalar, kunye, SITE_ADRESI),
+          'Tarım Pusula Gazetesi',
+        );
+        if (r === 'kopyalandi') setPaylasNotu('Metin kopyalandı; istediğin yere yapıştır.');
+      } catch {
+        setPaylasNotu('Paylaşılamadı. Biraz sonra yeniden dene.');
+      }
+    } finally {
+      setPaylasiyor(false);
+    }
+  };
   const olc = (e: LayoutChangeEvent) => {
     setW(e.nativeEvent.layout.width);
     genislik.current = e.nativeEvent.layout.width;
@@ -407,7 +445,7 @@ export default function Gazete() {
     outputRange: [0, 1, 1, 0],
   });
   const katlama = f.interpolate({ inputRange: [0, 0.12, 0.45], outputRange: [0, 0.4, 0.1] });
-  const sahneYuk = Math.max(500, ekran.height - 230);
+  const sahneYuk = Math.max(500, ekran.height - 285);
 
   return (
     <Screen title="Pusula Gazete">
@@ -455,6 +493,16 @@ export default function Gazete() {
           <View pointerEvents="none" style={s.sirt} />
         </Animated.View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Gazeteyi paylaş"
+        onPress={() => void paylas()}
+        style={s.paylas}
+        testID="gazete-paylas"
+      >
+        <Text style={s.paylasYazi}>{paylasiyor ? 'Hazırlanıyor...' : 'Gazeteyi paylaş'}</Text>
+      </Pressable>
+      {paylasNotu ? <Text style={s.paylasNot}>{paylasNotu}</Text> : null}
       <View style={s.alt}>
         <Pressable
           accessibilityRole="button"
@@ -555,6 +603,16 @@ const s = StyleSheet.create({
     width: 12,
     backgroundColor: 'rgba(40,30,15,0.12)',
   },
+  paylas: {
+    marginTop: 10,
+    borderWidth: 1.5,
+    borderColor: MUREKKEP,
+    borderRadius: 8,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  paylasYazi: { fontFamily: SERIF, fontSize: 14, fontWeight: '700', color: MUREKKEP },
+  paylasNot: { fontFamily: SERIF, fontSize: 12, color: SOLUK, marginTop: 4 },
   alt: {
     flexDirection: 'row',
     alignItems: 'center',

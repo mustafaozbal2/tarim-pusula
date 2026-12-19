@@ -83,6 +83,9 @@ const iso = (v: Date | string) => new Date(v).toISOString();
 /** Bir tarlaya en çok bu kadar duyuru döner (en yeniler). */
 const EN_COK_DUYURU = 80;
 
+/** Gazete için tarlayla eşleşmeyen (başka bölge) en çok bu kadar ek duyuru döner. */
+const EN_COK_GENIS = 40;
+
 /** Bugünün tarihi Türkiye saatiyle (UTC+3, sabit; G3 ile aynı kabul). */
 export function trToday(now: Date): string {
   return new Date(now.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
@@ -167,7 +170,11 @@ export class FieldCalendarController {
    * 500 duyurunun fotoğrafı da çekiliyordu; ana sayfa bunu her arazi için ayrı ayrı istiyordu.
    */
   @Get(':id/announcements')
-  async announcements(@Me() me: Principal, @Param('id') id: string) {
+  async announcements(
+    @Me() me: Principal,
+    @Param('id') id: string,
+    @Query('genis') genis?: string,
+  ) {
     const now = this.now();
     const { f, site, extra } = await this.loadField(
       me,
@@ -186,6 +193,22 @@ export class FieldCalendarController {
             (a) => isActive(a, now) && matchesField(a.targeting, s) && !yalnizHayvancilik(a.title),
           )
           .slice(0, EN_COK_DUYURU);
+        // Gazete (genis=1): tarlayla eşleşmeyen ama yayında olan duyurular da, başka il/bölge etiketiyle, sona eklenir.
+        // Böylece ilçe ve il sayfası boşsa çevre illere ve Türkiye geneline genişlenebilir. Ana akış etkilenmez.
+        if (genis === '1') {
+          const secili = new Set(uyan.map((a) => a.id));
+          const baska = rows
+            .filter(
+              (a) =>
+                !secili.has(a.id) &&
+                isActive(a, now) &&
+                !yalnizHayvancilik(a.title) &&
+                (a.targeting.places ?? []).length > 0,
+            )
+            .slice(0, EN_COK_GENIS)
+            .map((a) => ({ ...a, baskaBolge: true }));
+          uyan.push(...(baska as typeof uyan));
+        }
         const gorselli = uyan.filter((a) => a.hasImage).map((a) => a.id);
         const gorseller = gorselli.length
           ? await q.query<{ id: string; imageDataUrl: string }>(
@@ -224,7 +247,16 @@ export class FieldCalendarController {
       // Ülke geneli (hedef yeri olmayan) duyuru: ekranda yerel haberlerin arkasına sıralanır.
       nationwide: (a.targeting.places ?? []).length === 0 && !a.targeting.circle,
       needsBadge: needsDraftBadge(a.reviewStatus),
-      why: explainMatch(a.targeting, site, { tarlaAdi: f.name, urunAdi }),
+      why:
+        'baskaBolge' in a
+          ? ((a.targeting.places ?? [])
+              .map((p) => [p.district, p.province].filter(Boolean).join(', '))
+              .slice(0, 3)
+              .join(' · ') || 'Başka bölge')
+          : explainMatch(a.targeting, site, { tarlaAdi: f.name, urunAdi }),
+      ...('baskaBolge' in a
+        ? { baskaBolge: true, bolgeler: (a.targeting.places ?? []).map((p) => p.province) }
+        : {}),
     }));
     return { fieldId: f.id, announcements: cards };
   }
