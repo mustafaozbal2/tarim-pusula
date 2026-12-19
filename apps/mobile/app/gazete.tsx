@@ -522,7 +522,7 @@ const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: KAGIT, borderWidth: 5, borderColor: KAGIT_KENAR },
   sayfaIc: { flexGrow: 1, padding: 14, paddingLeft: 20, paddingBottom: 24, gap: 12 },
   kunye: { alignItems: 'center', gap: 5 },
-  gazeteAdi: { fontFamily: SERIF, fontSize: 26, fontWeight: '900', color: MUREKKEP },
+  gazeteAdi: { fontFamily: SERIF, fontSize: 23, fontWeight: '900', color: MUREKKEP },
   kurdele: { alignSelf: 'stretch', paddingVertical: 4, paddingHorizontal: 8, alignItems: 'center' },
   kurdeleYazi: { fontFamily: SERIF, fontSize: 12, fontWeight: '700', color: '#FFF' },
   kunyeSatir: { flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' },

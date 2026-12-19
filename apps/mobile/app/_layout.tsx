@@ -20,6 +20,7 @@ import { kv } from '../src/offline/kvStore';
 import { api, queue, useSessionKind, useToken } from '../src/session';
 import { expoUpdates, installedVersion } from '../src/updates';
 import { UpdateGate } from '../src/updates/UpdateGate';
+import { SayfaSesi } from '../src/tanitim/SayfaSesi';
 import { TanitimKatmani } from '../src/tanitim/TanitimKatmani';
 import { useSettings } from '../src/settings';
 
@@ -120,6 +121,7 @@ export default function RootLayout() {
         <TanitimKatmani etkin={!!token && kind !== undefined && kind !== 'yetkili'} />
         {/* Yeni sürüm arka planda iner; hazır olunca üstte "Yeniden başlat" şeridi çıkar (bekletmez). */}
         <UpdateGate api={expoUpdates} installed={installedVersion()} />
+        {token && kind !== 'yetkili' ? <SayfaSesi /> : null}
         <CevrimdisiSeridi />
         <Acilis />
       </View>
