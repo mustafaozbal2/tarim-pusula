@@ -13,7 +13,6 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import type { CropDto, FieldDto, HaftalikOzetDto } from '../src/api/client';
 import { ImageSlot } from '../src/components/ImageSlot';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
@@ -26,6 +25,7 @@ import {
   type GazeteRenk,
   type GazeteSayfasi,
 } from '../src/gazete/model';
+import { loadGazeteVerisi } from '../src/gazete/load';
 import { gazeteHtml, gazeteMetni } from '../src/gazete/pdf';
 import { SITE_ADRESI } from '../src/home/cizim';
 import { localIso } from '../src/home/model';
@@ -33,9 +33,7 @@ import { paylasMenusu } from '../src/paylas/paylas';
 import { withDeadline } from '../src/load/deadline';
 import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
-import { loadAnnouncements } from '../src/today/announcements';
 import { gosterilir } from '../src/today/duyuru';
-import { SELECTED } from '../src/today/load';
 
 const KAGIT = '#F4ECD8';
 const KAGIT_KENAR = '#E6D9B8';
@@ -224,15 +222,6 @@ function Sayfa({
  * dönen sayfada ışık ve gölge, altındaki sayfaya düşen gölge. İleri f 0→1, geri f 1→0 gider (aynı animasyon
  * tersine); sayfanın yalnız ön yüzü çizilir, bu yüzden geri giderken de sayfa tam okunur. Yalnız RN Animated.
  */
-/** Gazete tarlaya uyanlara ek olarak başka bölgenin duyurularını da ister; ulaşılamazsa tarlaya uyanlarla yetinir. */
-async function gazeteDuyurulari(fieldId: string) {
-  try {
-    return (await api.announcements(fieldId, true)).announcements;
-  } catch {
-    return loadAnnouncements(api, kv, fieldId);
-  }
-}
-
 export default function Gazete() {
   const router = useRouter();
   const ekran = useWindowDimensions();
@@ -250,29 +239,23 @@ export default function Gazete() {
     try {
       const r = await withDeadline(
         (async () => {
-          const alanlar: FieldDto[] = await api.fields().catch(() => []);
-          const secili = await kv.get(SELECTED);
-          const ilk = alanlar.find((x) => x.id === secili) ?? alanlar[0] ?? null;
-          const [listeler, ozet, urunler] = await Promise.all([
-            Promise.all(alanlar.map((a) => gazeteDuyurulari(a.id))),
-            api.haftalikOzet().catch((): HaftalikOzetDto | null => null),
-            api.crops().catch((): CropDto[] => []),
-          ]);
-          const ad = new Map(urunler.map((u) => [u.id, u.nameTr]));
+          const g = await loadGazeteVerisi(api, kv);
+          const ad = new Map(g.urunler.map((u) => [u.id, u.nameTr]));
           const okuyucu = {
-            ilceler: [...new Set(alanlar.map((a) => a.district).filter((x): x is string => !!x))],
+            ilceler: [...new Set(g.alanlar.map((a) => a.district).filter((x): x is string => !!x))],
             urunler: [
               ...new Set(
-                alanlar
+                g.alanlar
                   .map((a) => (a.cropId ? ad.get(a.cropId) : undefined))
                   .filter((x): x is string => !!x),
               ),
             ],
           };
+          const ilk = g.alanlar.find((x) => x.id === g.fieldId) ?? null;
           return {
-            sayfalar: gazeteSayfalari(listeler.flat().filter(gosterilir), ozet, okuyucu),
+            sayfalar: gazeteSayfalari(g.duyurular.filter(gosterilir), g.ozet, okuyucu),
             baski: okuyucu.ilceler[0] ?? ilk?.province ?? 'Türkiye',
-            fieldId: ilk?.id ?? null,
+            fieldId: g.fieldId,
           };
         })(),
       );

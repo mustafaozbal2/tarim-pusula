@@ -1133,6 +1133,8 @@ export interface ApiOptions {
   getToken: () => Promise<string | null> | string | null;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Her istekten sonra: sunucudan yanıt geldi (true) ya da ağ hatası/zaman aşımı oldu (false). */
+  onBaglanti?: (cevrimici: boolean) => void;
 }
 
 export function createApi(opts: ApiOptions) {
@@ -1155,10 +1157,12 @@ export function createApi(opts: ApiOptions) {
         signal: ctrl?.signal,
       });
     } catch {
+      opts.onBaglanti?.(false);
       throw new NetworkError();
     } finally {
       if (timer) clearTimeout(timer);
     }
+    opts.onBaglanti?.(true);
     const text = await res.text();
     const data = text ? (JSON.parse(text) as unknown) : undefined;
     if (!res.ok) {
@@ -1170,6 +1174,8 @@ export function createApi(opts: ApiOptions) {
 
   const q = encodeURIComponent;
   return {
+    /** Bağlantı denemesi (çevrimdışı şeridi için). */
+    health: () => request<unknown>('GET', '/health'),
     // --- G24: şifreli giriş, kayıt, yetkili ---
     register: (b: {
       phone: string;

@@ -12,9 +12,12 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
 import { Acilis } from '../src/components/Acilis';
 import { AltCubuk } from '../src/components/AltCubuk';
+import { CevrimdisiSeridi } from '../src/components/CevrimdisiSeridi';
 import { i18n } from '../src/i18n';
 import { onPushTap } from '../src/push';
-import { queue, useSessionKind, useToken } from '../src/session';
+import { onbellekleHepsi, onbellekZamaniGeldi } from '../src/offline/onbellek';
+import { kv } from '../src/offline/kvStore';
+import { api, queue, useSessionKind, useToken } from '../src/session';
 import { expoUpdates, installedVersion } from '../src/updates';
 import { UpdateGate } from '../src/updates/UpdateGate';
 import { TanitimKatmani } from '../src/tanitim/TanitimKatmani';
@@ -42,6 +45,20 @@ function useSessionGate() {
     else if (staff && (root === '(tabs)' || root === undefined)) router.replace('/yetkili');
     else if (!staff && root === 'yetkili') router.replace('/');
   }, [token, kind, onLogin, root, router]);
+
+  // İnternet varken temel veriler telefona indirilir (30 dakikada bir); internet gidince son kayıt görünür.
+  useEffect(() => {
+    if (!token || kind === 'yetkili') return;
+    const hazirla = () => void onbellekZamaniGeldi(kv).then((g) => g && onbellekleHepsi(api, kv));
+    const t0 = setTimeout(hazirla, 4000);
+    const t = setInterval(hazirla, 10 * 60_000);
+    globalThis.addEventListener?.('online', hazirla);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(t);
+      globalThis.removeEventListener?.('online', hazirla);
+    };
+  }, [token, kind]);
 
   // G24: telefon bildirimine dokununca ilgili ekran (çiftçi oturumunda).
   useEffect(() => {
@@ -103,6 +120,7 @@ export default function RootLayout() {
         <TanitimKatmani etkin={!!token && kind !== undefined && kind !== 'yetkili'} />
         {/* Yeni sürüm arka planda iner; hazır olunca üstte "Yeniden başlat" şeridi çıkar (bekletmez). */}
         <UpdateGate api={expoUpdates} installed={installedVersion()} />
+        <CevrimdisiSeridi />
         <Acilis />
       </View>
     </I18nextProvider>

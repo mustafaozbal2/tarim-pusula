@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { createApi, NetworkError } from './api/client';
+import { baglantiBildir } from './offline/baglanti';
 import { resolveApiUrl } from './config';
 import { kv } from './offline/kvStore';
 import { secure } from './offline/secureStore';
@@ -102,6 +103,7 @@ export async function saveApiUrl(url: string): Promise<void> {
 }
 
 export const api = createApi({
+  onBaglanti: baglantiBildir,
   // Adres depodan okunabilir (test ve saha kurulumu için); yoksa varsayılan.
   baseUrl: async () => {
     const url = await currentApiUrl();
