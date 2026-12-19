@@ -258,3 +258,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Yapıldı: `apps/mobile/app/gazete.tsx`, `src/gazete/model.ts` (+3 test), menü + haftalık özet girişi, tanıtım adımı, e2e `gazete.spec.ts`. KARARLAR G46.
 - Yayınlanmadı (Mustafa söyleyecek). Telefonda denenmedi (OTA yok); 3B çevirme yalnız web'de tıklamayla denendi, sürükleme ve gölge gerçek cihazda bakılmalı.
 - Açık: gazete ilçeye özel mi herkese aynı mı (varsayılan ilçeye özel).
+
+## G47 (2026-12-20) — Gece işleri
+- Yapıldı: KARARLAR G47. Gaziantep hal + 3 TOBB borsası, gazete asla boş kalmaz + PDF paylaşım, çevrimdışı şerit ve ön bellek hazırlığı, hastalık-hava (geç yanıklık) takvim hatırlatıcısı, sesli sayfa tanıtımı ve uçan Nuvia. Testler: market gaziantep 4, gazete 8, bağlantı 2, hastalık-hava (agro-core 8, api 2), ozet 2, e2e sayfa-sesi.
+- Yarım: telefonda hiçbiri denenmedi (telefon bağlı değil); Nuvia uçuşu ve alevler yalnız web'de görüldü. Pazar fiyatı için Ankara/Adana/Bursa/Mersin/Antalya kaynakları eklenemedi (nedenleri KARARLAR G47). Sunucuda `MARKET_COLLECT_INTERVAL_MIN` ve İBB/İzmir adresleri tanımlı mı kontrol edilmeli.
+- Sonraki: telefon günü (plan defteri), hal fiyatı kaynaklarını genişletme.
