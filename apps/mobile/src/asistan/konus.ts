@@ -68,8 +68,8 @@ function cihazSesiyle(metin: string, bitince?: () => void): void {
     Speech.speak(metin, {
       language: 'tr-TR',
       ...(ses ? { voice: ses } : {}),
-      rate: 0.97,
-      pitch: 1.05,
+      rate: 1.04,
+      pitch: 1.04,
       onDone: bitti,
       onStopped: bitti,
       onError: bitti,
@@ -147,6 +147,25 @@ function nuviaSesiOynat(uri: string, bitince?: () => void): boolean {
   }
 }
 
+/** Önceden hazırlanmış Nuvia sesleri (metin -> ses adresi). Sayfa açılınca arka planda doldurulur. */
+const sesOnbellek = new Map<string, Promise<string | null>>();
+
+/**
+ * Metnin Nuvia sesini arka planda hazırlar; düğmeye dokunulunca bekleme olmadan, tek akıcı sesle (cümle arası
+ * boşluk olmadan) okunur. Hazır değilse ya da ses gelmezse cihaz sesi devreye girer.
+ */
+export function sesiOnHazirla(m: string, api: SesApi): void {
+  const metin = okunacakMetin(m);
+  if (!metin || sesOnbellek.has(metin)) return;
+  sesOnbellek.set(
+    metin,
+    nuviaSesiHazirla(metin, api).then((u) => {
+      if (!u) sesOnbellek.delete(metin);
+      return u;
+    }),
+  );
+}
+
 /** İlk cümle (en çok ~140 karakter) ve kalanı. */
 export function ilkCumleyiAyir(metin: string): [string, string] {
   const m = /^(.{12,140}?[.!?])\s+(.+)$/s.exec(metin);
@@ -163,6 +182,15 @@ export async function konus(m: string, api: SesApi, bitince?: () => void): Promi
   if (!metin) return bitince?.();
   sustur();
   const benim = seri;
+  const onceden = sesOnbellek.get(metin);
+  if (onceden) {
+    const uri = await Promise.race([
+      onceden,
+      new Promise<null>((r) => setTimeout(() => r(null), 400)),
+    ]);
+    if (benim !== seri) return;
+    if (uri && nuviaSesiOynat(uri, bitince)) return;
+  }
   const [ilk, kalan] = ilkCumleyiAyir(metin);
   if (!kalan) return cihazSesiyle(metin, bitince);
   const hazir = nuviaSesiHazirla(kalan, api);

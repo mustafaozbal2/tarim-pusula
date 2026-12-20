@@ -7,8 +7,18 @@ import { useAzHareket } from '../design/Gecis';
  * parlak gözler ve gülümseme, yanaklarda sıcak renk). Çizim tamamen vektör (her boyutta net).
  * Gözler arada bir kırpışır (hareketi azalt açıksa kırpışmaz).
  */
-export function Robot({ size = 56, id = 'robot' }: { size?: number; id?: string }) {
+export function Robot({
+  size = 56,
+  id = 'robot',
+  konusuyor = false,
+}: {
+  size?: number;
+  id?: string;
+  /** Konuşurken ağız hece hece açılıp kapanır, gözler hafifçe kısılır. */
+  konusuyor?: boolean;
+}) {
   const [blink, setBlink] = useState(false);
+  const [agiz, setAgiz] = useState(0);
   const az = useAzHareket();
   useEffect(() => {
     if (az) return;
@@ -22,7 +32,19 @@ export function Robot({ size = 56, id = 'robot' }: { size?: number; id?: string 
       if (t2) clearTimeout(t2);
     };
   }, [az]);
-  const eyeRy = blink ? 0.8 : 5.2;
+  // Konuşma: ağız açıklığı ~9 kez/sn rastgele değişir (hece ritmi); susunca kapanır.
+  useEffect(() => {
+    if (!konusuyor) {
+      setAgiz(0);
+      return;
+    }
+    const t = setInterval(
+      () => setAgiz((a) => (a > 2 && Math.random() < 0.55 ? 0.6 : 1.5 + Math.random() * 4.5)),
+      110,
+    );
+    return () => clearInterval(t);
+  }, [konusuyor]);
+  const eyeRy = blink ? 0.8 : konusuyor ? 4.4 : 5.2;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityElementsHidden>
       <Defs>
@@ -64,13 +86,31 @@ export function Robot({ size = 56, id = 'robot' }: { size?: number; id?: string 
       <Rect x={26} y={35} width={48} height={28} rx={14} fill="#0E3B2C" />
       <Ellipse cx={39} cy={47} rx={4.6} ry={eyeRy} fill="#9CFFD0" />
       <Ellipse cx={61} cy={47} rx={4.6} ry={eyeRy} fill="#9CFFD0" />
-      <Path
-        d="M42 55 Q50 61 58 55"
-        stroke="#9CFFD0"
-        strokeWidth={3}
-        strokeLinecap="round"
-        fill="none"
-      />
+      {konusuyor ? (
+        <>
+          <Ellipse cx={50} cy={57} rx={6.5} ry={Math.max(agiz, 0.6)} fill="#07251C" />
+          <Ellipse
+            cx={50}
+            cy={57}
+            rx={6.5}
+            ry={Math.max(agiz, 0.6)}
+            fill="none"
+            stroke="#9CFFD0"
+            strokeWidth={1.8}
+          />
+          {agiz > 3.2 ? (
+            <Ellipse cx={50} cy={59.2} rx={3.2} ry={1.1} fill="#FF8F7A" opacity={0.85} />
+          ) : null}
+        </>
+      ) : (
+        <Path
+          d="M42 55 Q50 61 58 55"
+          stroke="#9CFFD0"
+          strokeWidth={3}
+          strokeLinecap="round"
+          fill="none"
+        />
+      )}
       {/* Yanaklar */}
       <Circle cx={29} cy={60} r={3.6} fill="#FF9E80" opacity={0.55} />
       <Circle cx={71} cy={60} r={3.6} fill="#FF9E80" opacity={0.55} />

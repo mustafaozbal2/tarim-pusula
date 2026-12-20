@@ -165,6 +165,7 @@ export default function HomeScreen() {
     const w = ilk.today.weather;
     return {
       g: ilk.today.gece,
+      arazi: ilk.ad,
       cropId: ilk.cropId ?? null,
       kaynak: `${w.source.split(' (')[0]} tahmini, ${w.fetchedAt.slice(11, 16)} · ${ilk.ad}`,
       digerAdlar: hepsi.slice(1).map((x) => x.ad),
@@ -258,6 +259,7 @@ export default function HomeScreen() {
                     <View ref={hedefRef('ana.don')} collapsable={false}>
                       <DonKarti
                         g={gece.g}
+                        arazi={gece.arazi}
                         cropId={gece.cropId}
                         kaynak={gece.kaynak}
                         digerAdlar={gece.digerAdlar}

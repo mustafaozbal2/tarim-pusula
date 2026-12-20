@@ -104,6 +104,12 @@ export function gercekOrtam(d: {
       const ozet = `${f.name}: ${weatherText(w.current?.weatherCode).toLowerCase()}${now ? `, şu an ${now}` : ''}. Bugün en düşük ${Math.round(w.today.tMinC)}°, en yüksek ${Math.round(w.today.tMaxC)}°.`;
       return `${ozet} ${donCumlesi(t.gece ?? null, t.frost.outlook)}`;
     },
+    async hafta() {
+      const f = await secili();
+      if (!f) return null;
+      const t = await d.api.today(f.id);
+      return haftaCumlesi(f.name, t.weather.days ?? [t.weather.today]);
+    },
     async takvim() {
       const f = await secili();
       if (!f) return [];
@@ -140,6 +146,28 @@ export function gercekOrtam(d: {
       return (await secili())?.cropId ?? null;
     },
   };
+}
+
+const GUN_ADI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+/** Önümüzdeki günlerin tahmini (tek paragraf): en düşük/en yüksek sıcaklık, yağışlı ve donlu günler. */
+export function haftaCumlesi(
+  ad: string,
+  gunler: { date: string; tMinC: number; tMaxC: number; precipMm: number | null }[],
+): string {
+  if (gunler.length === 0) return `${ad}: tahmin şu an alınamadı.`;
+  const min = Math.min(...gunler.map((g) => g.tMinC));
+  const max = Math.max(...gunler.map((g) => g.tMaxC));
+  const gun = (g: { date: string }) => GUN_ADI[new Date(`${g.date}T12:00:00Z`).getUTCDay()]!;
+  const yagisli = gunler.filter((g) => (g.precipMm ?? 0) >= 1);
+  const donlu = gunler.filter((g) => g.tMinC <= 0);
+  const yagis = yagisli.length
+    ? `Yağış beklenen günler: ${yagisli.map((g) => `${gun(g)} (${Math.round(g.precipMm ?? 0)} mm)`).join(', ')}.`
+    : 'Önemli yağış beklenmiyor.';
+  const don = donlu.length
+    ? `Don riski olan günler: ${donlu.map(gun).join(', ')}.`
+    : 'Don beklenmiyor.';
+  return `${ad}: önümüzdeki ${gunler.length} gün en düşük ${Math.round(min)}°, en yüksek ${Math.round(max)}°. ${yagis} ${don}`;
 }
 
 /**

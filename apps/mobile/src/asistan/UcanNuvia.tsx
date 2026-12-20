@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Robot } from './Robot';
 import { useAzHareket } from '../design/Gecis';
@@ -96,98 +104,169 @@ function Alev({ genislik, calisiyor }: { genislik: number; calisiyor: boolean })
 }
 
 /**
- * Uçan Nuvia: sağdan süzülerek gelir, konuşurken yeşil alevlerle havada durur (hafif sallanır ve eğilir),
- * konuşma bitince sola uçup gider. Konuşulan cümle yazı balonunda da görünür. "Hareketi azalt" açıksa uçmaz,
- * yerinde durur (yalnız belirir ve kaybolur).
+ * Uçan Nuvia (tam ekran, dokunuşu engellemez): sağdan girer, konuşurken ekranda zikzaklar çizerek uçar,
+ * arada havada durup sallanır, sonra yeniden uçar (çiftçi robota bakarken sayfayı inceleyecek zaman bulur).
+ * Ağzı hecelere göre oynar, uçuş yönüne doğru yatar; alevler hep altındadır. Konuşma bitince sola uçup gider.
+ * Cümle altta yazı balonunda da görünür. "Hareketi azalt" açıksa uçmaz: ortada durur, yalnız ağzı oynar.
  */
+const DURAKLAR: [number, number][] = [
+  [0.18, 0.18],
+  [0.72, 0.34],
+  [0.28, 0.5],
+  [0.76, 0.16],
+  [0.5, 0.42],
+  [0.12, 0.38],
+  [0.8, 0.52],
+  [0.4, 0.2],
+];
+const GENISLIK = 130;
+
 export function UcanNuvia({
   metin,
   bitti,
-  ekranGenislik,
-  alt,
   onKapat,
 }: {
   metin: string | null;
   /** Konuşma bitti: robot uçup gider. */
   bitti: boolean;
-  ekranGenislik: number;
-  /** Robotun tabanının ekran altından uzaklığı. */
-  alt: number;
   onKapat: () => void;
 }) {
   const az = useAzHareket();
-  const x = useRef(new Animated.Value(ekranGenislik + 40)).current;
+  const { width: W, height: H } = useWindowDimensions();
+  const x = useRef(new Animated.Value(W + 40)).current;
+  const y = useRef(new Animated.Value(H * 0.3)).current;
   const bob = useRef(new Animated.Value(0)).current;
+  const egim = useRef(new Animated.Value(0)).current;
   const gorunur = useRef(new Animated.Value(0)).current;
   const durdu = useRef(false);
+  const iptal = useRef(false);
 
   useEffect(() => {
     if (!metin) return;
     durdu.current = false;
-    const hedef = Math.max(8, ekranGenislik / 2 - BOY / 2);
-    x.setValue(az ? hedef : ekranGenislik + 40);
+    iptal.current = false;
+    const alanW = Math.max(0, W - GENISLIK - 8);
+    const ust = 100;
+    const alanH = Math.max(120, H * 0.55 - ust);
+    const nokta = (i: number) => {
+      const [fx, fy] = DURAKLAR[i % DURAKLAR.length]!;
+      return { px: 4 + fx * alanW, py: ust + fy * alanH };
+    };
+    const ilk = nokta(0);
+    x.setValue(az ? W / 2 - GENISLIK / 2 : W + 40);
+    y.setValue(az ? ust + alanH * 0.3 : H * 0.3);
     gorunur.setValue(az ? 1 : 0);
-    Animated.parallel([
-      Animated.timing(x, {
-        toValue: hedef,
-        duration: az ? 1 : 900,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: surucu,
-      }),
-      Animated.timing(gorunur, { toValue: 1, duration: 300, useNativeDriver: surucu }),
-    ]).start();
+    Animated.timing(gorunur, { toValue: 1, duration: 300, useNativeDriver: surucu }).start();
     const sallan = az
       ? null
       : Animated.loop(
           Animated.sequence([
             Animated.timing(bob, {
               toValue: 1,
-              duration: 900,
+              duration: 700,
               easing: Easing.inOut(Easing.sin),
               useNativeDriver: surucu,
             }),
             Animated.timing(bob, {
               toValue: 0,
-              duration: 900,
+              duration: 700,
               easing: Easing.inOut(Easing.sin),
               useNativeDriver: surucu,
             }),
           ]),
         );
     sallan?.start();
-    return () => sallan?.stop();
-  }, [metin, ekranGenislik, az, x, bob, gorunur]);
+
+    // Zikzak: durak durak uç, her durakta kısa süre havada dur.
+    let i = 0;
+    let onceki = { px: W + 40, py: H * 0.3 };
+    const sonraki = () => {
+      if (iptal.current || az) return;
+      const h = nokta(i++);
+      const yon = h.px >= onceki.px ? 1 : -1;
+      const sure = 1100 + (i % 3) * 260;
+      onceki = h;
+      Animated.parallel([
+        Animated.timing(x, {
+          toValue: h.px,
+          duration: sure,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: surucu,
+        }),
+        Animated.timing(y, {
+          toValue: h.py,
+          duration: sure,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: surucu,
+        }),
+        Animated.sequence([
+          Animated.timing(egim, { toValue: yon, duration: sure * 0.35, useNativeDriver: surucu }),
+          Animated.timing(egim, { toValue: 0, duration: sure * 0.65, useNativeDriver: surucu }),
+        ]),
+      ]).start(({ finished }) => {
+        if (!finished || iptal.current) return;
+        // Havada durma: 0,8-1,4 sn (sallanır), sonra yeniden uçar.
+        setTimeout(sonraki, 800 + (i % 3) * 300);
+      });
+    };
+    if (!az) {
+      x.setValue(ilk.px + alanW * 0.5 + 200);
+      sonraki();
+    }
+    return () => {
+      iptal.current = true;
+      sallan?.stop();
+      x.stopAnimation();
+      y.stopAnimation();
+    };
+  }, [metin, W, H, az, x, y, bob, egim, gorunur]);
 
   /** Konuşma bitince (bitti = true): sola uçar ve kapanır. */
   useEffect(() => {
     if (!metin || !bitti || durdu.current) return;
     durdu.current = true;
+    iptal.current = true;
+    x.stopAnimation();
+    y.stopAnimation();
     Animated.parallel([
       Animated.timing(x, {
-        toValue: -BOY - 60,
-        duration: az ? 1 : 700,
+        toValue: -GENISLIK - 60,
+        duration: az ? 1 : 800,
         easing: Easing.in(Easing.cubic),
         useNativeDriver: surucu,
       }),
-      Animated.timing(gorunur, { toValue: 0, duration: az ? 1 : 650, useNativeDriver: surucu }),
+      Animated.timing(gorunur, { toValue: 0, duration: az ? 1 : 750, useNativeDriver: surucu }),
     ]).start(onKapat);
-  }, [metin, bitti, az, x, gorunur, onKapat]);
+  }, [metin, bitti, az, x, y, gorunur, onKapat]);
 
   if (!metin) return null;
-  const yukari = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -10] });
-  const egim = bob.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '4deg'] });
+  const yukari = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -9] });
+  const yatik = egim.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-16deg', '0deg', '16deg'],
+  });
+  const sallanma = bob.interpolate({ inputRange: [0, 1], outputRange: ['-3deg', '3deg'] });
   return (
-    <View pointerEvents="none" style={[styles.kap, { bottom: alt }]} testID="ucan-nuvia">
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="ucan-nuvia">
       <Animated.View
         style={{
-          opacity: gorunur,
-          transform: [{ translateX: x }, { translateY: yukari }, { rotate: egim }],
-          width: 130,
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: GENISLIK,
           alignItems: 'center',
+          opacity: gorunur,
+          transform: [
+            { translateX: x },
+            { translateY: y },
+            { translateY: yukari },
+            { rotate: yatik },
+            { rotate: sallanma },
+          ],
         }}
       >
-        <Robot size={BOY} id="ucan-robot" />
-        <Alev genislik={130} calisiyor={!az} />
+        <Robot size={BOY} id="ucan-robot" konusuyor={!bitti} />
+        <Alev genislik={GENISLIK} calisiyor={!az} />
       </Animated.View>
       <Animated.View style={[styles.balon, { opacity: gorunur }]}>
         <Text style={styles.balonYazi}>{metin}</Text>
@@ -197,10 +276,10 @@ export function UcanNuvia({
 }
 
 const styles = StyleSheet.create({
-  kap: { position: 'absolute', left: 0, right: 0, zIndex: 60, alignItems: 'flex-start' },
   balon: {
+    position: 'absolute',
+    bottom: 118,
     alignSelf: 'center',
-    marginTop: 4,
     marginHorizontal: 20,
     backgroundColor: 'rgba(14,59,44,0.94)',
     borderRadius: 16,

@@ -73,6 +73,8 @@ export interface Ortam {
   tarlalar(): Promise<{ id: string; name: string; il?: string | null; ilce?: string | null }[]>;
   /** Seçili tarlanın bugünkü hava özeti (tek cümle); yoksa null. */
   bugun(): Promise<string | null>;
+  /** Seçili tarlanın önümüzdeki günlerin hava özeti ("bu hafta"); yoksa null. */
+  hafta?(): Promise<string | null>;
   /** Seçili tarlanın yaklaşan işleri (satır satır). */
   takvim(): Promise<string[]>;
   sor(soru: string): Promise<PusulaCardDto>;
@@ -421,7 +423,8 @@ async function serbest(g: string, o: Ortam, son?: string): Promise<Adim> {
   }
   if (e?.key === 'tarla-ekle') return tarlaEkleBaslat();
   if (e?.key === 'hava' && !/\b(don|yagmur|kar)\b.*\b(olur mu|olacak mi|yarin)\b/.test(n)) {
-    const b = await o.bugun().catch(() => null);
+    const haftalik = /\b(hafta|haftalik|7 gun|yedi gun|onumuzdeki gunler|gelecek gunler)\b/.test(n);
+    const b = await (haftalik && o.hafta ? o.hafta() : o.bugun()).catch(() => null);
     return {
       durum: bos,
       mesajlar: [

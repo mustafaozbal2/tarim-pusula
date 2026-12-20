@@ -1,8 +1,7 @@
 import { usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { UcanNuvia } from '../asistan/UcanNuvia';
-import { konus, sustur } from '../asistan/konus';
+import { konus, sesiOnHazirla, sustur } from '../asistan/konus';
 import { useSettings } from '../settings';
 import { api } from '../session';
 import { sayfaAnahtari } from './adimlar';
@@ -17,11 +16,10 @@ const anlatilan = new Set<string>();
  * sesli anlatır (okuma yazma bilmeyen çiftçi için). Ayarlar'da "ses rehberi" açıksa her sayfayı ilk girişte
  * kendiliğinden anlatır. Konuşurken düğmeye yeniden dokunmak susturur.
  */
-export function SayfaSesi({ alt = 130 }: { alt?: number }) {
+export function SayfaSesi() {
   const yol = sayfaAnahtari(usePathname());
   const ozet = SAYFA_OZETI[yol];
   const { voiceGuide } = useSettings();
-  const { width } = useWindowDimensions();
   const [metin, setMetin] = useState<string | null>(null);
   const [bitti, setBitti] = useState(false);
   const sira = useRef(0);
@@ -39,6 +37,11 @@ export function SayfaSesi({ alt = 130 }: { alt?: number }) {
     sustur();
     setBitti(true);
   }, []);
+
+  // Sayfa açılınca Nuvia sesi arka planda hazırlanır: düğmeye dokununca bekleme olmaz.
+  useEffect(() => {
+    if (ozet) sesiOnHazirla(ozet, api);
+  }, [ozet]);
 
   // Sayfa değişince eski anlatım kesilir; ses rehberi açıksa yeni sayfa bir kez anlatılır.
   useEffect(() => {
@@ -65,5 +68,5 @@ export function SayfaSesi({ alt = 130 }: { alt?: number }) {
   }, [istek, ozet, konusuyor, anlat, durdur]);
 
   if (!ozet) return null;
-  return <UcanNuvia metin={metin} bitti={bitti} ekranGenislik={width} alt={alt} onKapat={kapat} />;
+  return <UcanNuvia metin={metin} bitti={bitti} onKapat={kapat} />;
 }

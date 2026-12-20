@@ -95,12 +95,15 @@ function Grafik({ g, w }: { g: GeceDonuDto; w: number }) {
  */
 export function DonKarti({
   g,
+  arazi,
   cropId,
   kaynak,
   digerAdlar,
   yer,
 }: {
   g: GeceDonuDto;
+  /** Donun beklendiği arazi: seçili arazide don yoksa başka arazinin kartı çıkar; adı açıkça yazılır. */
+  arazi?: string;
   cropId: string | null;
   kaynak: string;
   digerAdlar: string[];
@@ -119,6 +122,7 @@ export function DonKarti({
       <Text style={s.baslik} accessibilityRole="header">
         Bu gece don var
       </Text>
+      {arazi ? <Text style={s.araziAd}>{arazi}</Text> : null}
       <Text style={s.alt}>{aralik}</Text>
       {digerAdlar.length ? <Text style={s.diger}>{`Ayrıca: ${digerAdlar.join(', ')}`}</Text> : null}
       {w > 0 ? <Grafik g={g} w={w} /> : <View style={{ height: 120 }} />}
@@ -212,6 +216,7 @@ const s = StyleSheet.create({
     lineHeight: 21,
   },
   diger: { fontFamily: fontFamily.bold, fontSize: 13, color: ALTIN, marginTop: 4 },
+  araziAd: { fontFamily: fontFamily.bold, fontSize: 14, color: ALTIN, marginTop: 6 },
   dugme: {
     backgroundColor: ALTIN,
     borderRadius: 16,
