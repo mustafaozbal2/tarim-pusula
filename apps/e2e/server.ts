@@ -357,6 +357,31 @@ async function main() {
         res.end('ok');
         return;
       }
+      if (url.pathname === '/__e2e/oturum') {
+        // Emülatör/telefon tarayıcısı için: kullanıcı + örnek arazi açar, oturumu localStorage'a yazıp ana sayfaya gider.
+        // `host` parametresi emülatörde 10.0.2.2 olur (cihazın bilgisayara görünen adresi).
+        const host = url.searchParams.get('host') ?? '127.0.0.1';
+        const u = await newUser();
+        const apiAdresi = `http://${host}:${API_PORT}`;
+        const auth = { authorization: `Bearer ${u.token}`, 'content-type': 'application/json' };
+        for (const f of [
+          {
+            name: 'Burç Köyü Antep fıstığı',
+            lat: 37.09,
+            lon: 37.36,
+            cropId: 'antep-fistigi',
+            areaDecare: 40,
+          },
+          { name: 'Yayla zeytinliği', lat: 37.05, lon: 37.41, cropId: 'zeytin', areaDecare: 25 },
+          { name: 'Domates serası', lat: 37.07, lon: 37.38, cropId: 'domates', areaDecare: 6 },
+        ])
+          await api('/fields', { method: 'POST', headers: auth, body: JSON.stringify(f) });
+        res.setHeader('content-type', 'text/html; charset=utf-8');
+        res.end(
+          `<script>localStorage.setItem('config.apiUrl',${JSON.stringify(apiAdresi)});localStorage.setItem('session.token',${JSON.stringify(u.token)});location.replace('/');</script>`,
+        );
+        return;
+      }
       if (url.pathname === '/__e2e/health') {
         res.end('ok');
         return;
