@@ -252,6 +252,95 @@ async function main() {
         // Test için: Gaziantep'e hedefli duyuru (taslak; approve=1 ile onaylı).
         const approve = url.searchParams.get('approve') === '1';
         const count = Math.min(Number(url.searchParams.get('n') ?? 1) || 1, 20);
+        if (url.searchParams.get('set') === 'sunum') {
+          // Videolu sunum için gerçekçi örnek haberler (yerel, başka il ve ülke geneli).
+          const SUNUM: [string, string, string, string | null, number][] = [
+            [
+              'Gaziantep İl Tarım ve Orman Müdürlüğü',
+              'Antep fıstığı bahçelerinde kış budaması eğitimi yapılacak',
+              'Şehitkamil ve Nizip ilçelerinde bahçe sahiplerine yönelik kış budaması eğitimi bu hafta ilçe müdürlüklerinde yapılacak.',
+              'Gaziantep',
+              1,
+            ],
+            [
+              'Gaziantep İl Tarım ve Orman Müdürlüğü',
+              'Zeytin ve fıstık fidanı desteği için başvurular sürüyor',
+              'Destek başvuruları ilçe tarım müdürlüklerine yapılıyor. Son başvuru günü ve gerekli belgeler için ilçe müdürlüğünüze başvurun.',
+              'Gaziantep',
+              2,
+            ],
+            [
+              'Eskişehir İl Tarım ve Orman Müdürlüğü',
+              "Eskişehir'de buğday ve arpa verimliliğini artırmak için demonstrasyon çalışmaları başladı",
+              'Odunpazarı, Seyitgazi ve Sivrihisar’da demonstrasyon parselleri kuruldu. Toplam 140 dekar alanda 27 farklı buğday çeşidi denenecek.',
+              'Eskişehir',
+              3,
+            ],
+            [
+              'Konya İl Tarım ve Orman Müdürlüğü',
+              'Konya’da “Lider Çocuk Tarım Kampı” “Çocuk, Kadın, İklim” Temasıyla Gerçekleştirildi',
+              'Kampta çocuklara tarım ve iklim konularında uygulamalı eğitim verildi.',
+              'Konya',
+              4,
+            ],
+            [
+              'Adana İl Tarım ve Orman Müdürlüğü',
+              "Çukurova'da buğday ve arpa ekilişleri tamamlandı",
+              'Çukurova Tarım İşletmesi’nde 2026-2027 sezonu ekilişleri bitti. Toplam 23 bin 778 dekar alana arpa ekildi.',
+              'Adana',
+              5,
+            ],
+            [
+              'TKDK',
+              "TKDK Kasım 2026'da 387,7 milyon TL IPARD hibe ödemesi yaptı",
+              'Kurum Kasım ayında yatırımcılara toplam 387,7 milyon TL hibe ödemesi gerçekleştirdi.',
+              null,
+              2,
+            ],
+            [
+              'Tarım ve Orman Bakanlığı',
+              '2027 Yılı ÇKS Başvuruları Başlıyor',
+              'Çiftçi Kayıt Sistemi başvuruları il ve ilçe tarım müdürlüklerinde alınacak.',
+              null,
+              3,
+            ],
+            [
+              'TÜİK',
+              'Tarım Ürünleri Üretici Fiyat Endeksi, Kasım 2026',
+              'Tarım ürünleri üretici fiyat endeksi yıllık bazda değişti. Ayrıntılı tablolar TÜİK sitesindedir.',
+              null,
+              4,
+            ],
+            [
+              'Tarım ve Orman Bakanlığı',
+              '17. Etap Kırsal Kalkınma Yatırımları Hibe Sözleşmesi Askı Listesi Yayınlandı',
+              'Askı listesi kurumun resmî sitesinde yayımlandı.',
+              null,
+              6,
+            ],
+          ];
+          for (const [org, title, body, il, gun] of SUNUM) {
+            await systemTx(db, (q) =>
+              q.query(
+                `INSERT INTO announcements(source_org, title, body, published_at, targeting, review_status)
+                 VALUES ($1, $2, $3, now() - ($5 || ' day')::interval, $4::jsonb, 'uzman-onayli')`,
+                [
+                  org,
+                  title,
+                  body,
+                  JSON.stringify(
+                    il
+                      ? { places: [{ province: il }], circle: null, cropIds: [] }
+                      : { places: [], circle: null, cropIds: [] },
+                  ),
+                  String(gun),
+                ],
+              ),
+            );
+          }
+          res.end('ok');
+          return;
+        }
         for (let i = 1; i <= count; i++) {
           const title =
             count === 1 ? 'Sulama toplantısı duyurusu' : `Sulama toplantısı duyurusu ${i}`;
