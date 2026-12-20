@@ -185,7 +185,11 @@ export function gazeteSayfalari(
   };
 
   // 1. Ön sayfa: en yüksek puanlı 4 haber (eşitlikte en yeni).
-  const on = [...puanli].sort((x, y) => y.puan - x.puan).slice(0, 4);
+  // Başka bölgenin haberi ön sayfaya yalnız yerel haber yetmezse girer (okuyucunun ilçesi ve ili önce gelir).
+  const sirali = [...puanli].sort(
+    (x, y) => Number(!!x.a.baskaBolge) - Number(!!y.a.baskaBolge) || y.puan - x.puan,
+  );
+  const on = sirali.slice(0, 4);
   const onBlok = blok(
     '',
     on.map((x) => x.a),

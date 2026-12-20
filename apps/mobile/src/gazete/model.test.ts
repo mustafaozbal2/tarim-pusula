@@ -138,4 +138,19 @@ describe('Pusula Gazete', () => {
     const b2 = s2.find((p) => p.bolum === 'İlçe ve İl Haberleri')!;
     expect(b2.bloklar.map((b) => b.etiket)).toEqual(['TÜRKİYE GENELİ']);
   });
+
+  it('başka bölgenin haberi ön sayfaya yalnız yerel haber yetmezse girer', () => {
+    const ok = { ilceler: ['Akhisar'], urunler: ['Buğday'] };
+    const yerel = [1, 2, 3, 4].map((n) => d(`y${n}`, `Yerel haber ${n}`));
+    const uzak = d('uz', 'Eskişehir buğday', {
+      baskaBolge: true,
+      why: 'Eskişehir',
+      title: 'Eskişehir buğday verimi',
+    });
+    const s1 = gazeteSayfalari([uzak, ...yerel], null, ok)[0]!;
+    const ids = [s1.bloklar[0]!.manset, ...s1.bloklar[0]!.haberler].map((h) => h!.id);
+    expect(ids).not.toContain('uz');
+    const s2 = gazeteSayfalari([uzak, yerel[0]!], null, ok)[0]!;
+    expect([s2.bloklar[0]!.manset, ...s2.bloklar[0]!.haberler].map((h) => h!.id)).toContain('uz');
+  });
 });

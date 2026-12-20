@@ -2,6 +2,8 @@ import { usePathname } from 'expo-router';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import { sayfaAdimlari, sayfaAnahtari } from './adimlar';
+import { SAYFA_OZETI } from './ozet';
+import { sesIste, useSesKonusuyor } from './sesDurum';
 import { turAc } from './durum';
 import { hedefRef } from './hedef';
 
@@ -12,12 +14,85 @@ import { hedefRef } from './hedef';
 export function YardimDugmesi({
   boyut = 36,
   style,
+  sesStyle,
 }: {
   boyut?: number;
   style?: StyleProp<ViewStyle>;
+  /** Hoparlör düğmesinin konumu (ana sayfada ampulün soluna mutlak yerleştirilir). */
+  sesStyle?: StyleProp<ViewStyle>;
 }) {
   const sayfa = sayfaAnahtari(usePathname());
-  if (sayfaAdimlari(sayfa).length === 0) return null;
+  const konusuyor = useSesKonusuyor();
+  const sesli = !!SAYFA_OZETI[sayfa];
+  if (sayfaAdimlari(sayfa).length === 0 && !sesli) return null;
+  const ampul = sayfaAdimlari(sayfa).length > 0;
+  return (
+    <>
+      {sesli ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={konusuyor ? 'Anlatımı durdur' : 'Bu sayfayı sesli anlat'}
+          testID="sayfa-sesi"
+          onPress={sesIste}
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.dokun,
+            pressed && { transform: [{ scale: 1.1 }] },
+            sesStyle,
+          ]}
+        >
+          <View
+            style={[
+              styles.daire,
+              styles.sesDaire,
+              { width: boyut, height: boyut, borderRadius: boyut / 2 },
+            ]}
+          >
+            <Svg width={boyut * 0.6} height={boyut * 0.6} viewBox="0 0 24 24">
+              <Path d="M4 9v6h4l5 4V5L8 9H4z" fill="#FFFFFF" />
+              {konusuyor ? (
+                <Path
+                  d="M17 8l4 8M21 8l-4 8"
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+              ) : (
+                <>
+                  <Path
+                    d="M16 9a4 4 0 0 1 0 6"
+                    stroke="#FFFFFF"
+                    strokeWidth={2}
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                  <Path
+                    d="M18.5 6.5a7.5 7.5 0 0 1 0 11"
+                    stroke="#FFFFFF"
+                    strokeWidth={2}
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                </>
+              )}
+            </Svg>
+          </View>
+        </Pressable>
+      ) : null}
+      {ampul ? <Ampul boyut={boyut} style={style} sayfa={sayfa} /> : null}
+    </>
+  );
+}
+
+function Ampul({
+  boyut,
+  style,
+  sayfa,
+}: {
+  boyut: number;
+  style?: StyleProp<ViewStyle>;
+  sayfa: string;
+}) {
   return (
     <Pressable
       ref={hedefRef('ortak.yardim')}
@@ -68,6 +143,7 @@ export function YardimDugmesi({
 const styles = StyleSheet.create({
   dokun: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   // Mavi, ışıklı ve kabartmalı: turkuaz bantta hemen seçilir ama temayı bozmaz.
+  sesDaire: { backgroundColor: '#17A35E', shadowColor: '#0B6B3A' },
   daire: {
     backgroundColor: '#2F7FE0',
     alignItems: 'center',

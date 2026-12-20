@@ -148,6 +148,12 @@ export function TopBand({
       {/* Mavi ampul: menü düğmesinin hemen altında; ana sayfanın tanıtımını yeniden açar. */}
       <YardimDugmesi
         boyut={32}
+        sesStyle={{
+          position: 'absolute',
+          left: (L.icon.cx0 + (HOME_ICONS.length - 1) * L.icon.pitch) * k - 22 - 46,
+          top: top + L.icon.cy * k + 20,
+          zIndex: 3,
+        }}
         style={{
           position: 'absolute',
           left: (L.icon.cx0 + (HOME_ICONS.length - 1) * L.icon.pitch) * k - 22,
