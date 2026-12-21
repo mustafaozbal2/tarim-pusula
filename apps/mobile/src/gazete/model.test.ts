@@ -50,7 +50,7 @@ describe('Pusula Gazete', () => {
   it('tarih, sayı numarası, kısaltma', () => {
     expect(gazeteTarihi('2026-12-19')).toBe('19 Aralık 2026 Cumartesi');
     expect(sayiNo('2026-01-01')).toBe(1);
-    expect(sayiNo('2026-12-19')).toBe(353);
+    expect(sayiNo('2026-12-19')).toBe(51);
     expect(kisalt('bir iki üç dört', 9)).toBe('bir iki...');
     expect(kisalt('kısa', 10)).toBe('kısa');
   });

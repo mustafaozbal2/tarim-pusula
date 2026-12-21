@@ -11,6 +11,15 @@ interface Kayit {
   sayfa: string;
 }
 
+/** Dosya adını okunur başlığa çevirir: ön ek, uzantı, alt çizgi. */
+const okunur = (b: string) =>
+  b
+    .replace(/^File:/, '')
+    .replace(/\.(jpe?g|png|webp|tiff?)$/i, '')
+    .replace(/_/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+
 /** Play ve lisans koşulu: haber görsellerinin yazarı, lisansı ve kaynağı. */
 export default function GorselKaynaklari() {
   const liste = Object.values(KAYNAKLAR as Record<string, Kayit>);
@@ -24,13 +33,13 @@ export default function GorselKaynaklari() {
       </Text>
       {liste.map((k) => (
         <Card key={k.dosya} style={styles.card}>
-          <Text style={styles.name}>{k.baslik.replace(/^File:/, '')}</Text>
+          <Text style={styles.name}>{okunur(k.baslik)}</Text>
           <Text style={styles.muted}>
-            {k.yazar} · {k.lisans}
+            {okunur(k.yazar)} · {k.lisans}
           </Text>
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel={`Kaynağı aç: ${k.baslik}`}
+            accessibilityLabel={`Kaynağı aç: ${okunur(k.baslik)}`}
             onPress={() => void Linking.openURL(k.sayfa)}
             style={styles.link}
           >

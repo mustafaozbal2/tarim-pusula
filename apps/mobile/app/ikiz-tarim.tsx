@@ -320,10 +320,13 @@ export default function IkizTarimScreen() {
       <OzetKarolari
         ref={hedefRef('ikiz.ozet')}
         items={[
-          { label: 'Kökün tuttuğu su', value: mm(dto.state.end.taw) },
-          { label: 'Rahat sınır', value: mm(dto.state.end.raw) },
+          { label: 'Toprakta bitkinin alabileceği su', value: mm(dto.state.end.taw) },
+          { label: 'Sulama sınırı', value: mm(dto.state.end.raw) },
           dto.gdd
-            ? { label: `Derece-gün (${dto.gdd.baseC}°)`, value: String(Math.round(dto.gdd.sum)) }
+            ? {
+                label: `Isı birikimi (derece-gün, ${dto.gdd.baseC}°)`,
+                value: String(Math.round(dto.gdd.sum)),
+              }
             : { label: 'Sensör ölçümü', value: String(dto.observations) },
         ]}
       />

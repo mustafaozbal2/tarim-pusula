@@ -131,8 +131,8 @@ export function durumKarti(t: TwinDto): {
     doluluk: d,
     belirsizlik:
       sigmaMm >= 0.3 * Math.max(taw, 1)
-        ? 'Belirsizlik yüksek: sensör ya da sulama kaydı ekleyince netleşir.'
-        : `Belirsizlik ±${Math.round(sigmaMm)} mm`,
+        ? 'Tahmin payı büyük: sensör ya da sulama kaydı ekleyince netleşir.'
+        : `Tahmin payı ±${Math.round(sigmaMm)} mm`,
     durum,
   };
 }

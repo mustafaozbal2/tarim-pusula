@@ -66,10 +66,11 @@ export function gazeteTarihi(iso: string): string {
   return `${g} ${AY[a - 1]} ${y} ${GUN[d.getUTCDay()]}`;
 }
 
-/** Sayı numarası: yılın kaçıncı günü (her gün yeni sayı). */
+/** Sayı numarası: yılın kaçıncı haftası (gazete haftalıktır). */
 export function sayiNo(iso: string): number {
   const [y, a, g] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
-  return Math.round((Date.UTC(y, a - 1, g) - Date.UTC(y, 0, 1)) / 86_400_000) + 1;
+  const gun = Math.round((Date.UTC(y, a - 1, g) - Date.UTC(y, 0, 1)) / 86_400_000) + 1;
+  return Math.ceil(gun / 7);
 }
 
 /** Metni kelime sınırında kısaltır. */

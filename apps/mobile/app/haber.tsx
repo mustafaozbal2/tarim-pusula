@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { Card, colors, Durum, fontFamily, fontSize } from '@tarim/ui';
@@ -27,6 +27,7 @@ export default function NewsScreen() {
     ornek?: string;
     i?: string;
   }>();
+  const router = useRouter();
   const [shown, setShown] = useState<Shown | null | undefined | 'error'>(undefined);
   const load = useCallback(() => {
     setShown(undefined);
@@ -59,7 +60,13 @@ export default function NewsScreen() {
     <Screen title={tr.home.newsTitle}>
       {shown === undefined ? <Iskelet rows={1} /> : null}
       {shown === 'error' ? <YuklemeHatasi onRetry={load} /> : null}
-      {shown === null ? <Durum kind="bos" text={tr.home.newsMissing} /> : null}
+      {shown === null ? (
+        <Durum
+          kind="bos"
+          text={tr.home.newsMissing}
+          action={{ label: 'Ana sayfaya dön', onPress: () => router.replace('/') }}
+        />
+      ) : null}
       {shown && shown !== 'error' && shown.kind === 'duyuru' ? (
         <AnnouncementCard a={shown.a} />
       ) : null}

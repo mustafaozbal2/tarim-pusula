@@ -36,6 +36,27 @@ import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
 import { FIELDS_CACHE, SELECTED } from '../src/today/load';
 
+/** Çok yıllık (ağaç/asma) ürünler: ekim sıralaması bunlara uygulanmaz. */
+const COK_YILLIK = new Set([
+  'antep-fistigi',
+  'zeytin',
+  'badem',
+  'ceviz',
+  'incir',
+  'nar',
+  'findik',
+  'uzum',
+  'elma',
+  'kayisi',
+  'seftali',
+  'visne',
+  'kiraz',
+  'portakal',
+  'mandalina',
+  'limon',
+  'hurma',
+]);
+
 const KOYU = '#0E3B37';
 const ALTIN = '#F2B84B';
 const YESIL = '#5FD394';
@@ -349,6 +370,13 @@ export default function NeEksemScreen() {
         {field.areaDecare ? ` · ${Math.round(field.areaDecare)} dönüm` : ''}
       </Text>
       {offline ? <Notice tone="warn">Sunucuya ulaşılamadı; son hesap gösteriliyor.</Notice> : null}
+      {field.cropId && COK_YILLIK.has(field.cropId) ? (
+        <Notice tone="info">
+          Bu sıralama tek yıllık ürünler (buğday, mısır, domates gibi) için geçerlidir. Ağaç
+          ürünlerinde her yıl yeniden ekim kararı verilmez; budama ve gübreleme için Takvim
+          sayfasına bak.
+        </Notice>
+      ) : null}
 
       {/* Özet kartı */}
       <Card ref={hedefRef('neeksem.ozet')} style={[styles.card, styles.koyu]} testID="neeksem-ozet">

@@ -30,7 +30,7 @@ export function bolgeler(
   return [...m.values()];
 }
 
-function MudurlukKarti({ b }: { b: Bolge }) {
+function MudurlukKarti({ b, ilGoster }: { b: Bolge; ilGoster: boolean }) {
   const [v, setV] = useState<IlceMudurluguDto | null | 'hata'>(null);
   const yukle = useCallback(async () => {
     setV(null);
@@ -81,7 +81,7 @@ function MudurlukKarti({ b }: { b: Bolge }) {
           sayfası bulunur.
         </Text>
       )}
-      {v.ilMudurlugu ? (
+      {v.ilMudurlugu && (ilGoster || !m) ? (
         <>
           <Text style={s.alt}>{v.ilMudurlugu.ad}</Text>
           {!m && v.ilMudurlugu.adres ? <Text style={s.govde}>{v.ilMudurlugu.adres}</Text> : null}
@@ -140,8 +140,12 @@ export default function IlceMudurlugu() {
         />
       ) : null}
       <View style={{ gap: 10 }}>
-        {liste?.map((b) => (
-          <MudurlukKarti key={`${b.il}|${b.ilce}`} b={b} />
+        {liste?.map((b, i) => (
+          <MudurlukKarti
+            key={`${b.il}|${b.ilce}`}
+            b={b}
+            ilGoster={liste.findIndex((x) => x.il === b.il) === i}
+          />
         ))}
       </View>
     </Screen>
