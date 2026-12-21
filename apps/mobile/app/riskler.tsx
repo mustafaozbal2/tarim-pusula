@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, colors, Durum, fontFamily, fontSize, SekmeAnahtari } from '@tarim/ui';
 import type { RadarDto, RadarSatiriDto } from '../src/api/client';
 import { Screen } from '../src/components/Screen';
+import { BosDurum } from '../src/components/BosDurum';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { gunTr } from '../src/haftalik/view';
 import { withDeadline } from '../src/load/deadline';
@@ -74,13 +75,26 @@ export default function Riskler() {
           <Text style={styles.baslik}>Uyarılar</Text>
           <View style={styles.liste} ref={hedefRef('riskler.uyarilar')}>
             {o.uyarilar.length === 0 ? (
-              <Durum
-                kind="bos"
-                text={
+              <BosDurum
+                baslik={
                   kapsam === 'bolge'
-                    ? 'Bölgenizde şu an uyarı yok. Bitkinizde bir sorun görürseniz fotoğrafla sorun; teşhisiniz bölgenizdeki çiftçileri de korur.'
-                    : 'Türkiye genelinde şu an uyarı eşiğini geçen bölge yok.'
+                    ? 'Bölgenizde şu an uyarı yok'
+                    : 'Türkiye genelinde şu an uyarı eşiğini geçen bölge yok'
                 }
+                metin="Uyarı, yanlış alarm vermemek için ancak birkaç çiftçi aynı sorunu bildirince çıkar. Şöyle çalışır:"
+                adimlar={[
+                  'Bitkinde bir sorun görürsen fotoğrafını çekip Nuvia ya da Uzmana sor ile gönder.',
+                  'Aynı ilçede bir haftada en az 3 farklı çiftçi aynı sorunu bildirirse bölge uyarısı verilir.',
+                  'O ürünü yetiştiren herkese bildirim gider; belirti ve genel önlemler kaynağıyla yazılır.',
+                ]}
+                ornek={{
+                  baslik: 'Domateste geç yanıklık (mildiyö)',
+                  satirlar: [
+                    'Şehitkamil · 3 çiftçi · son 7 gün',
+                    'Yapraklarda yağlı kahverengi lekeler',
+                  ],
+                }}
+                testID="riskler-bos"
               />
             ) : null}
             {o.uyarilar.map((u) => (

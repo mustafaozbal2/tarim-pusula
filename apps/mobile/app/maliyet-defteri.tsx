@@ -15,6 +15,7 @@ import {
 } from '@tarim/ui';
 import type { MaliyetDefteriDto, MaliyetTarlalarDto } from '../src/api/client';
 import { Screen } from '../src/components/Screen';
+import { BosDurum } from '../src/components/BosDurum';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { gunTr } from '../src/haftalik/view';
 import { withDeadline } from '../src/load/deadline';
@@ -259,7 +260,23 @@ export default function MaliyetDefteri() {
 
           <Text style={styles.baslik}>Kayıtlar</Text>
           {defter.kayitlar.length === 0 ? (
-            <Durum kind="bos" text="Bu sezon için henüz kayıt yok. İlk masrafınızı ekleyin." />
+            <BosDurum
+              baslik="Bu sezon için henüz kayıt yok"
+              metin="Masrafını ve satışını yazdıkça kâr-zararını, dekar ve kilo başına maliyetini hesaplarım."
+              adimlar={[
+                'Kayıt ekle düğmesiyle gübre, ilaç, işçilik gibi masrafını yaz.',
+                'Hasat sonrası satışını gelir olarak ekle.',
+                'Başa baş fiyatını Pazar fiyatıyla karşılaştır; ne zaman satacağına karar ver.',
+              ]}
+              ornek={{
+                baslik: 'Örnek sezon: 40 dekar Antep fıstığı',
+                satirlar: [
+                  'Gider 21.000 TL · Gelir 62.000 TL · Kâr 41.000 TL',
+                  'Dekar maliyeti 525 TL',
+                ],
+              }}
+              testID="maliyet-bos"
+            />
           ) : null}
           <View style={styles.liste}>
             {defter.kayitlar.map((k) => (

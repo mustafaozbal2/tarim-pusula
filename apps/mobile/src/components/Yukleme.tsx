@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, colors, fontFamily, fontSize, spacing } from '@tarim/ui';
 import { tr } from '../i18n/tr';
@@ -9,6 +10,12 @@ const t = tr.load;
  * 10 sn'de sonuçlanır; ekran bu iskelette asılı kalmaz (G22.7).
  */
 export function Iskelet({ rows = 3, testID = 'iskelet' }: { rows?: number; testID?: string }) {
+  // Sunucu uykudaysa ilk yükleme uzar: 4 sn sonra nedenini söyle (çiftçi donmuş sanmasın).
+  const [uzadi, setUzadi] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setUzadi(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <View
       testID={testID}
@@ -16,6 +23,11 @@ export function Iskelet({ rows = 3, testID = 'iskelet' }: { rows?: number; testI
       accessibilityLabel={t.loading}
       style={styles.wrap}
     >
+      {uzadi ? (
+        <Text style={styles.uyaniyor} testID="sunucu-uyaniyor">
+          Sunucu uyanıyor, birkaç saniye sürebilir. Bilgilerin hazırlanıyor.
+        </Text>
+      ) : null}
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.card}>
           <View style={[styles.line, { width: '55%' }]} />
@@ -47,6 +59,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
+  uyaniyor: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
   line: { height: 12, borderRadius: 6, backgroundColor: '#E3E7E8' },
   error: {
     backgroundColor: colors.brickSoft,

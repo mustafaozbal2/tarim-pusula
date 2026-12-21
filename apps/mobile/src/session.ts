@@ -132,3 +132,26 @@ export function apiWith(tempToken: string) {
     getToken: () => tempToken,
   });
 }
+
+/**
+ * Soğuk açılış hızlandırma: ücretsiz sunucu 15 dk boşta kalınca uyur ve ilk istek ~20-50 sn sürer. Uygulama
+ * açılır açılmaz (açılış animasyonu, giriş ya da ilk ekran yüklenirken) sunucuya hafif bir istek gönderilir;
+ * böylece kullanıcı ilk gerçek isteği yaptığında sunucu çoktan uyanmış olur. Hata sessizce yutulur.
+ */
+let isitildi = false;
+export function sunucuyuIsit(): void {
+  if (isitildi) return;
+  isitildi = true;
+  void (async () => {
+    try {
+      const url = await currentApiUrl();
+      if (!url || typeof fetch === 'undefined') return;
+      const ctrl = typeof AbortController === 'undefined' ? null : new AbortController();
+      const t = ctrl ? setTimeout(() => ctrl.abort(), 70_000) : null;
+      await fetch(`${url}/health`, { signal: ctrl?.signal }).catch(() => undefined);
+      if (t) clearTimeout(t);
+    } catch {
+      // ısınma isteği başarısızsa gerçek istekler yine denenir
+    }
+  })();
+}

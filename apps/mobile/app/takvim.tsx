@@ -10,6 +10,7 @@ import { MonthView } from '../src/calendar/MonthView';
 import { addEventsToPhoneCalendar, shareIcs } from '../src/calendar/phone';
 import { loadCalendar, onbellekTakvim, type CalendarResult } from '../src/calendar/load';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
+import { BosDurum } from '../src/components/BosDurum';
 import { SayfaGorseli } from '../src/components/Gorsel';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { withDeadline } from '../src/load/deadline';
@@ -129,12 +130,18 @@ export default function CalendarScreen() {
         </Text>
       ) : approved.length === 0 ? (
         <Card ref={hedefRef('takvim.bos')} testID="takvim-bos" style={styles.emptyCard}>
-          <Text style={styles.body}>{t.empty}</Text>
-          <Text style={styles.small}>{t.emptyHint}</Text>
-          <Button
-            label={t.askExpert}
-            variant="secondary"
-            onPress={() => router.push('/soru-sor')}
+          <BosDurum
+            baslik={t.empty}
+            metin={t.emptyHint}
+            adimlar={[
+              'Hava ve don uyarıların Hava Durumu sayfasında, saat saat görünür.',
+              'Destek ve hibe son günleri Haftalık özet sayfasında listelenir.',
+              'Takvimde bir güne dokunup kendi notunu ekleyebilirsin; zamanı gelince bildirim gelir.',
+            ]}
+            eylemler={[
+              { etiket: 'Hava durumunu aç', onPress: () => router.push('/hava') },
+              { etiket: 'Haftalık özeti aç', onPress: () => router.push('/haftalik-ozet') },
+            ]}
           />
         </Card>
       ) : null}

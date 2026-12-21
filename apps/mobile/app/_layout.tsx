@@ -17,12 +17,15 @@ import { i18n } from '../src/i18n';
 import { onPushTap } from '../src/push';
 import { onbellekleHepsi, onbellekZamaniGeldi } from '../src/offline/onbellek';
 import { kv } from '../src/offline/kvStore';
-import { api, queue, useSessionKind, useToken } from '../src/session';
+import { api, queue, sunucuyuIsit, useSessionKind, useToken } from '../src/session';
 import { expoUpdates, installedVersion } from '../src/updates';
 import { UpdateGate } from '../src/updates/UpdateGate';
 import { SayfaSesi } from '../src/tanitim/SayfaSesi';
 import { TanitimKatmani } from '../src/tanitim/TanitimKatmani';
 import { useSettings } from '../src/settings';
+
+// Açılışta sunucuyu uyandır (soğuk açılışı kısaltır); animasyon ve giriş sürerken arkada çalışır.
+sunucuyuIsit();
 
 /** Çevrimdışıyken sıraya alınan işleri bağlantı gelince gönderir. */
 const FLUSH_EVERY_MS = 20_000;

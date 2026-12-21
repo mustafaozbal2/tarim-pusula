@@ -9,6 +9,9 @@ import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
 import { PaylasDugmesi } from '../src/components/PaylasDugmesi';
 import { Screen } from '../src/components/Screen';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
+import { BosDurum } from '../src/components/BosDurum';
+import { SITE_ADRESI } from '../src/home/cizim';
+import { paylasMenusu } from '../src/paylas/paylas';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { telefonGoster } from '../src/hizmet/model';
 import {
@@ -301,11 +304,30 @@ function KiralikBul({ araziler }: { araziler: FieldDto[] }) {
       {veri === 'hata' ? <YuklemeHatasi onRetry={() => void yukle()} /> : null}
       {Array.isArray(veri) && veri.length === 0 ? (
         <Card style={styles.bos} testID="kira-bos">
-          <Text style={styles.govde}>Bu süzgeçte kiralık arazi yok.</Text>
-          <Text style={styles.kucuk}>
-            Uzaklığı artır ya da "Tüm Türkiye"yi seç. Boş arazisi olan komşuna "Arazimi Kiraya Ver"
-            bölümünü öner.
-          </Text>
+          <BosDurum
+            baslik="Bu süzgeçte kiralık arazi yok"
+            metin="Uzaklığı artır ya da Tüm Türkiye'yi seç. İlan çıktıkça liste dolar. Şöyle çalışır:"
+            adimlar={[
+              'Boş arazisi olan "Arazimi Kiraya Ver" sekmesinden ilan açar; dekar ve yer araziden gelir.',
+              'Arazi arayan yakınındaki ilanları uzaklığa göre görür, süzer ve ilan sahibini doğrudan arar.',
+              'Tarım Pusula yalnız tanıştırır; ödeme ve sözleşme taraflar arasındadır.',
+            ]}
+            ornek={{
+              baslik: '24 dekar · Kiralık · Sulu',
+              satirlar: ['Yıllık 48.000 TL · dekarı 2.000 TL', 'Şehitkamil, Gaziantep · 6 km'],
+            }}
+            eylemler={[
+              {
+                etiket: 'Komşunu davet et',
+                onPress: () =>
+                  void paylasMenusu(
+                    `Boş arazini kiraya ver ya da yakınındaki araziyi bul: Tarım Pusula. ${SITE_ADRESI}`,
+                    'Tarım Pusula',
+                  ),
+                testID: 'kira-davet',
+              },
+            ]}
+          />
         </Card>
       ) : null}
       {Array.isArray(veri) ? veri.map((k) => <KiralikKarti key={k.id} k={k} />) : null}

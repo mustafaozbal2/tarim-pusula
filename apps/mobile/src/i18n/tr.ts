@@ -706,9 +706,9 @@ export const tr = {
     intro: 'Önümüzdeki aylarda ürününe göre yapılacak işler.',
     nowTitle: 'Şimdi',
     soonTitle: 'Yaklaşan',
-    empty: 'Bu ürün için hazır iş takvimi henüz yüklenmedi.',
+    empty: 'Bu ürünün iş takvimi uzman onayıyla yayınlanır',
     emptyHint:
-      'Takvimde bir güne dokunup kendi notunu ekleyebilirsin; o gün ve 1-2 gün önce bildirim gelir. Başvuru son günleri ana sayfada Faaliyet Zamanı sekmesinde görünür.',
+      'Ekim, budama, gübreleme gibi tarihler her yıl iklime göre değiştiği için takvim yalnız uzman onaylıysa gösterilir; tahmin yazmıyoruz. Bu arada şunlar çalışıyor:',
     askExpert: 'Uzmana sor',
     noCrop: 'Takvim için tarlanın ürününü seç.',
     noField: 'Önce bir tarla ekle.',

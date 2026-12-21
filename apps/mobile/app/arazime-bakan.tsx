@@ -19,6 +19,9 @@ import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
 import { adresAc, whatsappAdresi } from '../src/paylas/paylas';
 import { Screen } from '../src/components/Screen';
+import { BosDurum } from '../src/components/BosDurum';
+import { SITE_ADRESI } from '../src/home/cizim';
+import { paylasMenusu } from '../src/paylas/paylas';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import {
   ALET_ADI,
@@ -331,15 +334,34 @@ function BakanBul({ araziler }: { araziler: FieldDto[] }) {
       {veri === 'hata' ? <YuklemeHatasi onRetry={() => void yukle()} /> : null}
       {Array.isArray(veri) && veri.length === 0 ? (
         <Card style={styles.bos} testID="bakan-bos">
-          <Text style={styles.govde}>
-            {is
-              ? `${arazi.name} çevresinde "${IS_ADI[is]}" yapan kayıtlı çiftçi henüz yok.`
-              : `${arazi.name} çevresinde kayıtlı hizmet veren henüz yok.`}
-          </Text>
-          <Text style={styles.kucuk}>
-            Köyündeki traktörlü komşuna Tarım Pusula'yı öner: "Ben Bakarım" bölümünden kaydolsun,
-            burada görünsün.
-          </Text>
+          <BosDurum
+            baslik={
+              is
+                ? `${arazi.name} çevresinde "${IS_ADI[is]}" yapan kayıtlı çiftçi henüz yok`
+                : `${arazi.name} çevresinde kayıtlı hizmet veren henüz yok`
+            }
+            metin="Kart açıldıkça burada görünür. Şöyle çalışır:"
+            adimlar={[
+              'Traktörü, ekipmanı ya da işçiliği olan "Ben Bakarım" sekmesinden kartını açar.',
+              'Arazisine bakacak biri arayan, "Bakan Bul" ile yakınındakileri uzaklığa göre görür ve arar.',
+              'İş bitince puan verilir; puanı yüksek olan öne çıkar.',
+            ]}
+            ornek={{
+              baslik: 'Ahmet U. · Çift sürme, Ekim',
+              satirlar: ['4 km · 4,8 puan (12 oy)', 'Traktör var · hafta içi müsait'],
+            }}
+            eylemler={[
+              {
+                etiket: 'Köyündeki traktör sahibini davet et',
+                onPress: () =>
+                  void paylasMenusu(
+                    `Traktörün ya da ekipmanın varsa Tarım Pusula'da kartını aç, çevrendeki çiftçiler seni bulsun. ${SITE_ADRESI}`,
+                    'Tarım Pusula',
+                  ),
+                testID: 'bakan-davet',
+              },
+            ]}
+          />
         </Card>
       ) : null}
       {Array.isArray(veri)

@@ -16,6 +16,20 @@ import { api } from '../src/session';
  * önümüzdeki 14 günün kritik tarihleri, geçen haftanın uyarıları ve hal fiyatı değişimi.
  * Her pazartesi sabah bildirim olarak da gelir.
  */
+/** Aynı tür ve tarladaki ardışık günlük uyarılar tek satırda toplanır (10 satır "Don" yerine bir satır). */
+function gruplaUyarilar<T extends { tur: keyof typeof UYARI_ADI; tarla: string; tarih: string }>(
+  liste: T[],
+) {
+  const m = new Map<string, { tur: T['tur']; tarla: string; tarihler: string[] }>();
+  for (const u of liste) {
+    const k = `${u.tur}|${u.tarla}`;
+    const g = m.get(k) ?? { tur: u.tur, tarla: u.tarla, tarihler: [] as string[] };
+    g.tarihler.push(u.tarih);
+    m.set(k, g);
+  }
+  return [...m.values()].map((g) => ({ ...g, tarihler: [...g.tarihler].sort() }));
+}
+
 export default function HaftalikOzet() {
   const router = useRouter();
   const [o, setO] = useState<HaftalikOzetDto | null>(null);
@@ -55,7 +69,10 @@ export default function HaftalikOzet() {
           <Text style={styles.baslik}>Açık destek ve hibe başvuruları</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.destek')}>
             {o.destekler.length === 0 ? (
-              <Durum kind="bos" text="Şu an size uyan açık başvuru yok." />
+              <Durum
+                kind="bos"
+                text="Şu an açık başvuru bulunamadı. Başvurular il müdürlüğü ve TKDK duyurularından her gün taranır; yenisi çıkınca Pazartesi bildirimi gelir. Sorman gerekirse İlçe Tarım Müdürlüğüm sayfasından ara."
+              />
             ) : null}
             {o.destekler.map((d) => (
               <Card key={d.id} style={styles.card}>
@@ -80,7 +97,10 @@ export default function HaftalikOzet() {
           <Text style={styles.baslik}>Yaklaşan kritik tarihler (14 gün)</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.tarih')}>
             {o.tarihler.length === 0 ? (
-              <Durum kind="bos" text="Önümüzdeki 14 günde kayıtlı kritik tarih yok." />
+              <Durum
+                kind="bos"
+                text="Önümüzdeki 14 günde kayıtlı kritik tarih yok. Takvimine eklediğin notların ve başvuru son günleri burada, tarihi yaklaşınca görünür."
+              />
             ) : null}
             {o.tarihler.map((t, i) => (
               <Card key={`${t.tarih}-${i}`} style={styles.satir}>
@@ -100,14 +120,24 @@ export default function HaftalikOzet() {
           <Text style={styles.baslik}>Geçen haftanın uyarıları</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.uyari')}>
             {o.uyarilar.length === 0 ? (
-              <Durum kind="bos" text="Geçen hafta uyarı gönderilmedi." />
+              <Durum
+                kind="bos"
+                text="Geçen hafta don, kar, rüzgâr ya da yağış uyarısı gönderilmedi; tarlaların için sakin bir hafta."
+              />
             ) : null}
-            {o.uyarilar.map((u) => (
-              <Card key={`${u.tur}-${u.tarla}-${u.tarih}`} style={styles.satir}>
-                <Text style={styles.tarih}>{gunTr(u.tarih)}</Text>
-                <Text style={[styles.body, { flex: 1 }]}>
-                  {UYARI_ADI[u.tur]} · {u.tarla}
-                </Text>
+            {gruplaUyarilar(o.uyarilar).map((g) => (
+              <Card key={`${g.tur}-${g.tarla}`} style={styles.satir}>
+                <Text style={styles.tarih}>{gunTr(g.tarihler[g.tarihler.length - 1]!)}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.body}>
+                    {UYARI_ADI[g.tur]} · {g.tarla}
+                  </Text>
+                  {g.tarihler.length > 1 ? (
+                    <Text style={styles.small}>
+                      {g.tarihler.length} gün: {g.tarihler.map((t) => gunTr(t)).join(', ')}
+                    </Text>
+                  ) : null}
+                </View>
               </Card>
             ))}
           </View>

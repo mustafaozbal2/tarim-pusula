@@ -4,7 +4,8 @@ import { UcanNuvia } from '../asistan/UcanNuvia';
 import { konus, sesiOnHazirla, sustur } from '../asistan/konus';
 import { useSettings } from '../settings';
 import { api } from '../session';
-import { sayfaAnahtari } from './adimlar';
+import { sayfaAdimlari, sayfaAnahtari } from './adimlar';
+import { useTanitim } from './durum';
 import { sesKonusuyor, useSesIstegi } from './sesDurum';
 import { SAYFA_OZETI } from './ozet';
 
@@ -43,14 +44,22 @@ export function SayfaSesi() {
     if (ozet) sesiOnHazirla(ozet, api);
   }, [ozet]);
 
-  // Sayfa değişince eski anlatım kesilir; ses rehberi açıksa yeni sayfa bir kez anlatılır.
+  // Sıra (karışmasın): karşılama kartı > sayfa turu > sesli özet. Tur açıkken ya da açılmak üzereyken Nuvia
+  // susar; tur kapanınca (ya da bu sayfanın turu yoksa) ses rehberi açıksa sayfa bir kez anlatılır.
+  const t = useTanitim();
+  const turMesgul =
+    !t.hazir ||
+    t.karsilamaAcik ||
+    !!t.acik ||
+    !t.karsilamaGoruldu ||
+    (sayfaAdimlari(yol).length > 0 && !t.gorulenSayfalar.includes(yol));
   useEffect(() => {
     durdur();
-    if (!ozet || !voiceGuide || anlatilan.has(yol)) return;
+    if (turMesgul || !ozet || !voiceGuide || anlatilan.has(yol)) return;
     anlatilan.add(yol);
-    const t = setTimeout(() => anlat(ozet), 1200);
-    return () => clearTimeout(t);
-  }, [yol, ozet, voiceGuide, anlat, durdur]);
+    const gecikme = setTimeout(() => anlat(ozet), 1200);
+    return () => clearTimeout(gecikme);
+  }, [yol, ozet, voiceGuide, turMesgul, anlat, durdur]);
 
   const kapat = useCallback(() => setMetin(null), []);
   const konusuyor = metin !== null && !bitti;
