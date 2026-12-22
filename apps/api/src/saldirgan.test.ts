@@ -230,7 +230,8 @@ describe('talep, komşu ilçe ve IDOR', () => {
     });
     expect(r.status).toBe(201);
     talepId = r.body.id;
-    expect(r.body.bildirilen).toBeNull();
+    // Bu test 0.2.0 gibi sürüm yollamaz: sayı yerine sabit yazı döner (kaç çiftçi olduğu anlaşılmaz).
+    expect(r.body.bildirilen).toBe('bildirimi açık');
     expect(new Set(jobs.map((j) => j.userId))).toEqual(new Set([ciftci.userId, komsu.userId]));
   });
 
