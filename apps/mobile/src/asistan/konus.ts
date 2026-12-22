@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { useSyncExternalStore } from 'react';
 
 /**
  * Robotun sesi. Sıra: (1) Nuvia'nın kadın sesi (sunucudan WAV; expo-audio kuruluysa), (2) cihazın en iyi Türkçe sesi.
@@ -34,12 +35,34 @@ let oynatici: { pause(): void; remove(): void } | null = null;
 let seri = 0;
 let sesleniyor = false;
 
+/** Okunan metnin kaçıncı harfinde olunduğu (alt yazı kelimeyi buna göre parlatır). */
+let harf = 0;
+const harfDinle = new Set<() => void>();
+let tahmin: ReturnType<typeof setInterval> | undefined;
+function harfKoy(n: number): void {
+  harf = n;
+  harfDinle.forEach((f) => f());
+}
+export const useKonusmaHarfi = (): number =>
+  useSyncExternalStore(
+    (f) => {
+      harfDinle.add(f);
+      return () => harfDinle.delete(f);
+    },
+    () => harf,
+    () => 0,
+  );
+/** Türkçe cihaz sesinin yaklaşık hızı; motor kelime olayı göndermezse alt yazı bununla ilerler. */
+const HARF_SN = 14;
+
 /** Robot şu an konuşuyor mu (mikrofon açılmadan önce susturulmalı: robot kendi sesini duymasın; MP-5d). */
 export const konusuyor = (): boolean => sesleniyor;
 
 export function sustur(): void {
   seri++;
   sesleniyor = false;
+  clearInterval(tahmin);
+  harfKoy(0);
   try {
     oynatici?.pause();
     oynatici?.remove();
@@ -61,15 +84,27 @@ function cihazSesiyle(metin: string, bitince?: () => void): void {
     }
     if (benim !== seri) return;
     const bitti = () => {
-      if (benim === seri) sesleniyor = false;
+      if (benim === seri) {
+        sesleniyor = false;
+        clearInterval(tahmin);
+      }
       bitince?.();
     };
     sesleniyor = true;
+    const bas = Date.now();
+    clearInterval(tahmin);
+    tahmin = setInterval(() => harfKoy(((Date.now() - bas) / 1000) * HARF_SN), 120);
     Speech.speak(metin, {
       language: 'tr-TR',
       ...(ses ? { voice: ses } : {}),
-      rate: 1.04,
-      pitch: 1.04,
+      // Doğal tını: perde ve hız motorun kendi ayarında (yükseltmek sesi metalleştiriyordu).
+      rate: 1,
+      pitch: 1,
+      onBoundary: (e: { charIndex?: number }) => {
+        if (benim !== seri || typeof e?.charIndex !== 'number') return;
+        clearInterval(tahmin);
+        harfKoy(e.charIndex);
+      },
       onDone: bitti,
       onStopped: bitti,
       onError: bitti,
@@ -114,22 +149,29 @@ async function nuviaSesiHazirla(metin: string, api: SesApi): Promise<string | nu
   }
 }
 
-function nuviaSesiOynat(uri: string, bitince?: () => void): boolean {
+function nuviaSesiOynat(uri: string, boy: number, bitince?: () => void): boolean {
   const benim = seri;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createAudioPlayer } = require('expo-audio') as {
-      createAudioPlayer(src: { uri: string }): {
+      createAudioPlayer(
+        src: { uri: string },
+        o?: { updateInterval?: number },
+      ): {
         play(): void;
         pause(): void;
         remove(): void;
-        addListener(e: string, f: (s: { didJustFinish?: boolean }) => void): { remove(): void };
+        addListener(
+          e: string,
+          f: (s: { didJustFinish?: boolean; currentTime?: number; duration?: number }) => void,
+        ): { remove(): void };
       };
     };
-    const p = createAudioPlayer({ uri });
+    const p = createAudioPlayer({ uri }, { updateInterval: 120 });
     oynatici = p;
     sesleniyor = true;
     p.addListener('playbackStatusUpdate', (s) => {
+      if (benim === seri && s.duration) harfKoy(((s.currentTime ?? 0) / s.duration) * boy);
       if (!s.didJustFinish) return;
       try {
         p.remove();
@@ -166,44 +208,24 @@ export function sesiOnHazirla(m: string, api: SesApi): void {
   );
 }
 
-/** İlk cümle (en çok ~140 karakter) ve kalanı. */
-export function ilkCumleyiAyir(metin: string): [string, string] {
-  const m = /^(.{12,140}?[.!?])\s+(.+)$/s.exec(metin);
-  return m ? [m[1]!, m[2]!] : [metin, ''];
-}
+/** Nuvia sesi bu süre içinde gelmezse metin baştan sona cihaz sesiyle okunur. */
+const SES_BEKLE_MS = 2200;
 
 /**
- * Robot konuşması (MP-5c: bekletmez). İlk cümle cihaz sesiyle HEMEN başlar; kalan metnin Nuvia kadın sesi
- * bu sırada arka planda hazırlanır ve ilk cümle bitince devreye girer (gelmezse cihaz sesi sürer). Tek
- * cümlelik cevaplar doğrudan cihaz sesiyle okunur.
+ * Robot konuşması: metin baştan sona TEK sesle okunur (yarıda ses değişmesi kulağı tırmalıyordu). Nuvia sesi
+ * önceden hazırsa ya da kısa sürede gelirse o, yoksa cihazın en iyi Türkçe sesi.
  */
 export async function konus(m: string, api: SesApi, bitince?: () => void): Promise<void> {
   const metin = okunacakMetin(m);
   if (!metin) return bitince?.();
   sustur();
   const benim = seri;
-  const onceden = sesOnbellek.get(metin);
-  if (onceden) {
-    const uri = await Promise.race([
-      onceden,
-      new Promise<null>((r) => setTimeout(() => r(null), 400)),
-    ]);
-    if (benim !== seri) return;
-    if (uri && nuviaSesiOynat(uri, bitince)) return;
-  }
-  const [ilk, kalan] = ilkCumleyiAyir(metin);
-  if (!kalan) return cihazSesiyle(metin, bitince);
-  const hazir = nuviaSesiHazirla(kalan, api);
-  cihazSesiyle(ilk, () => {
-    void (async () => {
-      if (benim !== seri) return;
-      const uri = await Promise.race([
-        hazir,
-        new Promise<null>((r) => setTimeout(() => r(null), 5000)),
-      ]);
-      if (benim !== seri) return;
-      if (uri && nuviaSesiOynat(uri, bitince)) return;
-      cihazSesiyle(kalan, bitince);
-    })();
-  });
+  sesiOnHazirla(metin, api);
+  const uri = await Promise.race([
+    sesOnbellek.get(metin)!,
+    new Promise<null>((r) => setTimeout(() => r(null), SES_BEKLE_MS)),
+  ]);
+  if (benim !== seri) return;
+  if (uri && nuviaSesiOynat(uri, metin.length, bitince)) return;
+  cihazSesiyle(metin, bitince);
 }

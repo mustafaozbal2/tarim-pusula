@@ -1,25 +1,26 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Path, Text as SvgText } from 'react-native-svg';
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   Badge,
   Button,
   Card,
+  Chip,
   colors,
   elevation,
   fontFamily,
   fontSize,
   radius,
-  spacing,
+  Yayli,
 } from '@tarim/ui';
 import type { FieldDto, NeEksemDto, NeEksemRankedDto } from '../src/api/client';
 import { NetworkError } from '../src/api/client';
-import { BilgiKarti } from '../src/components/BilgiKarti';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
-import { Bolum, SayfaGorseli } from '../src/components/Gorsel';
+import { Bolum, Liste, ListeSatiri } from '../src/components/Gorsel';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
+import { Acilir, AcilirGovde, Ok } from '../src/design/Hareket';
 import { withDeadline } from '../src/load/deadline';
 import {
   agacSatiri,
@@ -28,7 +29,6 @@ import {
   dengeCumlesi,
   fiyatSatiri,
   guvenMetni,
-  ilkUcPaylari,
   niyetDogrula,
   niyetSatiri,
 } from '../src/neeksem/model';
@@ -57,7 +57,6 @@ const COK_YILLIK = new Set([
   'hurma',
 ]);
 
-const KOYU = '#0E3B37';
 const ALTIN = '#F2B84B';
 const YESIL = '#5FD394';
 const CACHE = (id: string) => `cache.neeksem.v1.${id}`;
@@ -71,64 +70,25 @@ const RENK: Record<ReturnType<typeof bantRengi>, string> = {
 /** Açık / denge / fazla çubuğu: ortada denge çizgisi; sağa doğru açık (fırsat), sola fazla. */
 function DengeCubugu({ r }: { r: Pick<NeEksemRankedDto, 'bar' | 'band'> }) {
   const renk = RENK[bantRengi(r.band)];
-  const dolu = Math.round(r.bar * 100);
+  const yer = Math.round(r.bar * 100);
   return (
-    <View style={styles.cubukKap} accessibilityLabel={`Denge çubuğu ${dolu} / 100`}>
-      <View style={[styles.cubukDolu, { width: `${dolu}%`, backgroundColor: renk }]} />
-      <View style={styles.cubukOrta} />
-      <Text style={[styles.cubukYazi, { left: 4 }]}>fazla</Text>
-      <Text style={[styles.cubukYazi, { right: 4 }]}>açık</Text>
-    </View>
-  );
-}
-
-/** İlk üçün payı: üç dilimli halka (yüzde). */
-function PayHalkasi({ paylar, adlar }: { paylar: number[]; adlar: string[] }) {
-  const R = 44;
-  const C = 60;
-  const renkler = [colors.forest, '#3E9C99', '#9FD3CF'];
-  let aci = -90;
-  const dilim = (p: number, i: number) => {
-    const a0 = (aci * Math.PI) / 180;
-    aci += (p / 100) * 360;
-    const a1 = (aci * Math.PI) / 180;
-    const big = p > 50 ? 1 : 0;
-    const d = `M${C + R * Math.cos(a0)},${C + R * Math.sin(a0)} A${R},${R} 0 ${big} 1 ${C + R * Math.cos(a1)},${C + R * Math.sin(a1)}`;
-    return (
-      <Path
-        key={i}
-        d={d}
-        fill="none"
-        stroke={renkler[i] ?? '#ccc'}
-        strokeWidth={14}
-        strokeLinecap="butt"
-      />
-    );
-  };
-  return (
-    <View style={styles.halkaSatir}>
-      <Svg width={120} height={120} accessibilityLabel="İlk üç ürünün payı">
-        {paylar.map(dilim)}
-        <SvgText
-          x={C}
-          y={C + 5}
-          textAnchor="middle"
-          fontSize={14}
-          fontWeight="bold"
-          fill={colors.forest}
-        >
-          ilk 3
-        </SvgText>
-      </Svg>
-      <View style={{ flex: 1, gap: 6 }}>
-        {paylar.map((p, i) => (
-          <View key={i} style={styles.halkaEtiket}>
-            <View style={[styles.nokta, { backgroundColor: renkler[i] }]} />
-            <Text style={styles.small}>
-              {i + 1}. {adlar[i]} · %{p}
-            </Text>
-          </View>
-        ))}
+    <View accessibilityLabel={`Denge çubuğu ${yer} / 100`}>
+      <View style={styles.cubuk}>
+        <View
+          style={[
+            styles.cubukDolu,
+            {
+              backgroundColor: renk,
+              left: `${Math.min(50, yer)}%`,
+              width: `${Math.abs(yer - 50)}%`,
+            },
+          ]}
+        />
+        <View style={styles.cubukOrta} />
+      </View>
+      <View style={styles.cubukUc}>
+        <Text style={styles.cubukYazi}>fazla</Text>
+        <Text style={styles.cubukYazi}>açık</Text>
       </View>
     </View>
   );
@@ -191,8 +151,6 @@ export default function NeEksemScreen() {
     }, [load]),
   );
 
-  const paylar = useMemo(() => (dto ? ilkUcPaylari(dto.ranked) : []), [dto]);
-
   const beyanEt = async () => {
     if (!field || !niyetUrun) return;
     const v = niyetDogrula(niyetDekar, field.areaDecare);
@@ -231,14 +189,8 @@ export default function NeEksemScreen() {
     return (
       <FlowScreen>
         {header}
-        <SayfaGorseli
-          image="genis_ciftciler.jpg"
-          text="Türkiye neye ihtiyaç duyuyor, bölgen neye uygun: birlikte bakalım."
-        />
         <Card style={styles.card} testID="neeksem-tarla-yok">
-          <Text style={styles.body}>
-            Sıralama tarlanın ilçesine göre yapılır; önce bir arazi ekle.
-          </Text>
+          <Text style={styles.urunAd}>Tarlanı ekle, ilçene göre sıralayalım.</Text>
           <Button label="Arazi ekle" onPress={() => router.push('/tarla-ekle')} />
         </Card>
       </FlowScreen>
@@ -261,160 +213,193 @@ export default function NeEksemScreen() {
     const agac = agacSatiri(r);
     const fiyat = fiyatSatiri(r.priceTrend);
     return (
-      <Pressable
-        key={r.cropId}
-        testID={`neeksem-urun-${r.cropId}`}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: acikMi }}
-        ref={i === 0 ? hedefRef('neeksem.urun') : undefined}
-        onPress={() => setAcik(acikMi ? null : r.cropId)}
-        style={({ pressed }) => [
-          styles.urun,
-          i === 0 && styles.urunBirinci,
-          pressed && styles.basili,
-        ]}
-      >
-        <View style={styles.rowBetween}>
-          <View style={styles.sira}>
-            <Text style={styles.siraYazi}>{i + 1}</Text>
+      <View key={r.cropId} style={styles.urun}>
+        <Yayli
+          olcek={0.985}
+          testID={`neeksem-urun-${r.cropId}`}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: acikMi }}
+          ref={i === 0 ? hedefRef('neeksem.urun') : undefined}
+          onPress={() => setAcik(acikMi ? null : r.cropId)}
+          style={styles.urunBas}
+        >
+          <View style={styles.rowBetween}>
+            <View style={[styles.sira, i === 0 && styles.siraIlk]}>
+              <Text style={[styles.siraYazi, i === 0 && { color: colors.ink }]}>{i + 1}</Text>
+            </View>
+            <Text style={styles.urunAd} numberOfLines={1}>
+              {r.name}
+            </Text>
+            <Ok acik={acikMi} />
           </View>
-          <Text style={styles.urunAd} numberOfLines={1}>
-            {r.name}
-          </Text>
+          <Text style={styles.urunDenge}>{dengeCumlesi(r)}</Text>
+          <DengeCubugu r={r} />
           {r.inDistrictPlan ? (
-            <Badge label="Resmî planda" />
+            <Text style={styles.plan}>Resmî planda</Text>
           ) : r.inProvincePlan ? (
-            <Badge label="İl planında" />
+            <Text style={styles.plan}>İl planında</Text>
           ) : null}
-        </View>
-        <Text style={styles.urunDenge}>{dengeCumlesi(r)}</Text>
-        <DengeCubugu r={r} />
-        <Text style={styles.small}>{niyetSatiri(r)}</Text>
-        {fiyat ? <Text style={styles.small}>{fiyat}</Text> : null}
-        {agac ? <Text style={[styles.small, styles.agac]}>{agac}</Text> : null}
-        {acikMi ? (
+          {r.mine !== null ? <Text style={styles.plan}>senin beyanın {r.mine} dönüm</Text> : null}
+        </Yayli>
+        <AcilirGovde acik={acikMi}>
           <View style={styles.neden}>
             <Text style={styles.etiket}>Neden bu sırada?</Text>
-            {r.reasons.map((s) => (
-              <Text key={s} style={styles.small}>
-                · {s}
+            {[
+              ...r.reasons,
+              ...(fiyat ? [fiyat] : []),
+              ...(agac ? [agac] : []),
+              niyetSatiri(r),
+              ...(r.balanceSource
+                ? [`Kaynak: ${r.balanceSource.source} (${r.balanceSource.period})`]
+                : []),
+            ].map((x) => (
+              <Text key={x} style={styles.small}>
+                {x}
               </Text>
             ))}
-            {r.balanceSource ? (
-              <Text style={styles.small}>
-                Kaynak: {r.balanceSource.source} ({r.balanceSource.period})
-              </Text>
-            ) : null}
-            <Button
-              testID={`neeksem-niyet-${r.cropId}`}
-              label={r.mine !== null ? 'Niyetimi güncelle' : 'Bu ürün için niyet bildir'}
-              variant="secondary"
-              onPress={() => {
-                setNiyetUrun(r.cropId);
-                setNiyetDekar(r.mine !== null ? String(r.mine) : '');
-                setNiyetMesaj(null);
-              }}
-            />
+            {niyetUrun === r.cropId ? (
+              <View
+                style={styles.niyet}
+                ref={hedefRef('neeksem.niyet')}
+                testID="neeksem-niyet-kart"
+              >
+                <Text style={styles.etiket}>Kaç dönüm ekeceksin?</Text>
+                <View style={styles.niyetSatir}>
+                  <TextInput
+                    testID="neeksem-niyet-dekar"
+                    value={niyetDekar}
+                    onChangeText={setNiyetDekar}
+                    keyboardType="numeric"
+                    placeholder={field.areaDecare ? String(Math.round(field.areaDecare)) : '10'}
+                    placeholderTextColor="#9DB3B1"
+                    style={styles.giris}
+                    accessibilityLabel="Dekar"
+                  />
+                  <Button
+                    testID="neeksem-niyet-gonder"
+                    label="Bildir"
+                    style={{ flex: 1, minHeight: 56 }}
+                    onPress={() => void beyanEt()}
+                  />
+                </View>
+                {niyetHata ? <Notice tone="warn">{niyetHata}</Notice> : null}
+                <Text style={styles.small}>Adın görünmez; yalnız bölge toplamı gösterilir.</Text>
+              </View>
+            ) : (
+              <Button
+                testID={`neeksem-niyet-${r.cropId}`}
+                label={r.mine !== null ? 'Dönümümü değiştir' : 'Bunu ekeceğim'}
+                onPress={() => {
+                  setNiyetUrun(r.cropId);
+                  setNiyetDekar(r.mine !== null ? String(r.mine) : '');
+                  setNiyetHata(null);
+                  setNiyetMesaj(null);
+                }}
+              />
+            )}
           </View>
-        ) : (
-          <Text style={styles.ipucu}>Neden? için dokun</Text>
-        )}
-      </Pressable>
+        </AcilirGovde>
+      </View>
     );
   };
-  const seciliAd = dto.ranked.find((r) => r.cropId === niyetUrun)?.name ?? niyetUrun;
 
   return (
     <FlowScreen>
       {header}
-      <SayfaGorseli
-        image="genis_ciftciler.jpg"
-        focusY={0.4}
-        text="Türkiye neye ihtiyaç duyuyor, bölgen neye uygun: birlikte bakalım."
-      />
 
       {/* Tarla seçici */}
-      <Text style={styles.etiket}>Hangi tarla için?</Text>
       <ScrollView
         ref={hedefRef('neeksem.tarla')}
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.secTas}
         contentContainerStyle={styles.secRow}
       >
-        {fields.map((f) => {
-          const aktif = f.id === field.id;
-          return (
-            <Pressable
-              key={f.id}
-              testID={`neeksem-tarla-${f.id}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: aktif }}
-              onPress={() => (aktif ? undefined : void load(f.id))}
-              style={[styles.sec, aktif && styles.secAktif]}
-            >
-              <Text style={[styles.secYazi, aktif && styles.secYaziAktif]} numberOfLines={1}>
-                {f.name}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {fields.map((f) => (
+          <Chip
+            key={f.id}
+            testID={`neeksem-tarla-${f.id}`}
+            label={f.name}
+            selected={f.id === field.id}
+            onPress={() => (f.id === field.id ? undefined : void load(f.id))}
+          />
+        ))}
       </ScrollView>
-      <View style={styles.rowBetween}>
-        <Text style={styles.tarlaAdi} testID="neeksem-tarla">
-          {field.name}
-        </Text>
-        {dto.badge ? <Badge label="Bilgi notu" /> : null}
-      </View>
-      <Text style={styles.small} testID="neeksem-bolge">
-        {bolgeBasligi(dto)}
-        {field.areaDecare ? ` · ${Math.round(field.areaDecare)} dönüm` : ''}
-      </Text>
       {offline ? <Notice tone="warn">Sunucuya ulaşılamadı; son hesap gösteriliyor.</Notice> : null}
+
+      <LinearGradient
+        colors={['#1F6E6D', '#0E3B37']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.koyu}
+      >
+        <View ref={hedefRef('neeksem.ozet')} testID="neeksem-ozet" style={{ gap: 4 }}>
+          <Text style={styles.koyuUst}>{dto.season} sezonunda açığı en yüksek ürün</Text>
+          <Text style={styles.koyuBaslik}>{birinci ? birinci.name : 'Ürün verisi yok'}</Text>
+          <Text style={styles.koyuAlt}>Bilgi notudur; karar senin.</Text>
+        </View>
+        <View style={styles.rowBetween}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.koyuYer} testID="neeksem-tarla">
+              {field.name}
+            </Text>
+            <Text style={styles.koyuAlt} testID="neeksem-bolge">
+              {[dto.province, dto.district].filter(Boolean).join(' · ') || 'Konum bilinmiyor'}
+              {field.areaDecare ? ` · ${Math.round(field.areaDecare)} dönüm` : ''}
+            </Text>
+          </View>
+          {dto.badge ? <Badge label="Bilgi notu" /> : null}
+        </View>
+      </LinearGradient>
+
       {field.cropId && COK_YILLIK.has(field.cropId) ? (
         <Notice tone="info">
-          Bu sıralama tek yıllık ürünler (buğday, mısır, domates gibi) için geçerlidir. Ağaç
-          ürünlerinde her yıl yeniden ekim kararı verilmez; budama ve gübreleme için Takvim
-          sayfasına bak.
+          Bu tarlada ağaç var. Sıralama, boş tarlaya ekilecek ürünler içindir.
         </Notice>
       ) : null}
 
-      {/* Özet kartı */}
-      <Card ref={hedefRef('neeksem.ozet')} style={[styles.card, styles.koyu]} testID="neeksem-ozet">
-        <Text style={styles.koyuUst}>
-          {dto.season} SEZONU · GÜVEN: {guvenMetni(dto.confidence).toUpperCase()}
-        </Text>
-        <Text style={styles.koyuBaslik}>
-          {birinci
-            ? `Bölgende açığı en yüksek görünen ürün: ${birinci.name}`
-            : 'Bu bölge için sıralanacak ürün verisi yok'}
-        </Text>
-        <Text style={styles.koyuAlt}>Bilgi notudur; karar senin.</Text>
-      </Card>
-
       {/* İlk üç */}
-      <Bolum title="Açığı en yüksek görünen 3 ürün">
-        {ilkUc.length > 0 ? (
-          <Card ref={hedefRef('neeksem.halka')} style={styles.card}>
-            <PayHalkasi paylar={paylar} adlar={ilkUc.map((r) => r.name)} />
-            <Text style={styles.small}>Halka: ilk üçün sıralama puanı.</Text>
-          </Card>
-        ) : null}
-        {ilkUc.map(kart)}
-      </Bolum>
+      <Bolum title="İlk 3 ürün">{ilkUc.map(kart)}</Bolum>
+      {niyetMesaj ? <Notice tone="info">{niyetMesaj}</Notice> : null}
 
-      {/* Sıralama tablosu */}
+      {/* Benim niyetlerim */}
+      {dto.myIntents.length > 0 ? (
+        <Bolum title="Ekeceklerim">
+          <Liste>
+            {dto.myIntents.map((n) => (
+              <ListeSatiri
+                key={n.id}
+                testID={`neeksem-niyetim-${n.cropId}`}
+                icon="leaf"
+                title={`${n.name}: ${n.dekar} dönüm`}
+                sag={
+                  <Yayli
+                    accessibilityRole="button"
+                    accessibilityLabel={`${n.name} niyetini sil`}
+                    onPress={() => void niyetSil(n.id)}
+                    style={styles.sil}
+                  >
+                    <Text style={styles.silYazi}>Sil</Text>
+                  </Yayli>
+                }
+              />
+            ))}
+          </Liste>
+        </Bolum>
+      ) : null}
+
+      {/* Sıralamanın devamı */}
       {kalan.length > 0 ? (
-        <Bolum title="Sıralamanın devamı">
-          <Card ref={hedefRef('neeksem.tablo')} style={styles.card} testID="neeksem-tablo">
+        <Bolum title="Diğer ürünler">
+          <Card ref={hedefRef('neeksem.tablo')} testID="neeksem-tablo">
             {(tumu ? kalan : kalan.slice(0, 3)).map((r, i) => (
               <View key={r.cropId} style={styles.satir}>
-                <Text style={styles.satirSira}>{i + 4}.</Text>
+                <Text style={styles.satirSira}>{i + 4}</Text>
                 <Text style={styles.satirAd} numberOfLines={1}>
                   {r.name}
                 </Text>
-                <Text style={[styles.satirBant, { color: RENK[bantRengi(r.band)] }]}>
-                  {r.bandLabel ?? ''}
-                </Text>
+                <View style={[styles.nokta, { backgroundColor: RENK[bantRengi(r.band)] }]} />
+                <Text style={styles.satirBant}>{r.bandLabel ?? ''}</Text>
               </View>
             ))}
             {kalan.length > 3 ? (
@@ -428,256 +413,165 @@ export default function NeEksemScreen() {
         </Bolum>
       ) : null}
 
-      {/* Kısıtlı ve verisiz */}
+      {/* Kısıtlı ürünler: adları açıkta, kural metni dokununca. */}
       {dto.restricted.length > 0 ? (
-        <Bolum title="Yeni bahçe kısıtlı ürünler">
-          <Card ref={hedefRef('neeksem.kisitli')} style={styles.card} testID="neeksem-kisitli">
+        <Card ref={hedefRef('neeksem.kisitli')} style={styles.kisitli} testID="neeksem-kisitli">
+          <Text style={styles.kisitliBas}>Dikmeden önce izin gerekenler</Text>
+          <Text style={styles.kisitliAd}>
+            {[...new Set(dto.restricted.map((r) => r.name.replace(/\s*\(.*/, '')))].join(', ')}
+          </Text>
+          <Acilir baslik="Kuralı gör" style={{ backgroundColor: 'rgba(90,61,0,0.07)' }}>
             {dto.restricted.map((r) => (
               <Text key={r.cropId} style={styles.small}>
-                · {r.name}: {r.bandLabel ?? 'denge verisi yok'}; {r.restricted?.rule}
+                {r.name}: {r.bandLabel ?? 'denge verisi yok'}; {r.restricted?.rule}
               </Text>
             ))}
-            <Text style={styles.small}>
-              Bu meyvelerde yeni bahçe izne bağlı; dikmeden önce tarım müdürlüğüne sor.
-            </Text>
-          </Card>
-        </Bolum>
-      ) : null}
-
-      {/* Niyet */}
-      <Bolum title="Ekim niyeti">
-        <Card ref={hedefRef('neeksem.niyet')} style={styles.card} testID="neeksem-niyet-kart">
-          <Text style={styles.small}>
-            Neyi kaç dönüm ekmeyi düşünüyorsun? Bölge toplamı adsız görünür; herkes aynı ürüne
-            yığılmaz.
-          </Text>
-          {niyetUrun ? (
-            <>
-              <Text style={styles.etiket}>{seciliAd} için kaç dönüm?</Text>
-              <TextInput
-                testID="neeksem-niyet-dekar"
-                value={niyetDekar}
-                onChangeText={setNiyetDekar}
-                keyboardType="numeric"
-                placeholder={field.areaDecare ? `en çok ${Math.round(field.areaDecare)}` : 'ör. 10'}
-                style={styles.giris}
-                accessibilityLabel="Dekar"
-              />
-              {niyetHata ? <Notice tone="warn">{niyetHata}</Notice> : null}
-              <Button
-                testID="neeksem-niyet-gonder"
-                label="Niyetimi bildir"
-                onPress={() => void beyanEt()}
-              />
-              <Button label="Vazgeç" variant="secondary" onPress={() => setNiyetUrun(null)} />
-            </>
-          ) : (
-            <Text style={styles.small}>
-              Bir ürünün kartına dokunup "niyet bildir" seçebilirsin.
-            </Text>
-          )}
-          {niyetMesaj ? <Notice tone="info">{niyetMesaj}</Notice> : null}
-          {dto.myIntents.length > 0 ? (
-            <View style={{ gap: spacing.xs }}>
-              {dto.myIntents.map((n) => (
-                <View key={n.id} style={styles.rowBetween} testID={`neeksem-niyetim-${n.cropId}`}>
-                  <Text style={styles.small}>
-                    {n.name}: {n.dekar} dönüm
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${n.name} niyetini sil`}
-                    onPress={() => void niyetSil(n.id)}
-                    style={styles.sil}
-                  >
-                    <Text style={styles.silYazi}>Sil</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          ) : null}
+          </Acilir>
         </Card>
-      </Bolum>
+      ) : null}
 
       {/* Kaynaklar */}
-      <Pressable
-        ref={hedefRef('neeksem.neden')}
-        accessibilityRole="button"
-        onPress={() => setNeden((v) => !v)}
-        style={styles.nedenDugme}
-        testID="neeksem-neden"
-      >
-        <Text style={styles.nedenYazi}>
-          {neden ? 'Nedenini gizle' : 'Neden? Nasıl hesaplandı?'}
-        </Text>
-      </Pressable>
-      {neden ? (
-        <BilgiKarti
-          title="Hesap ve kaynaklar"
-          lines={[
-            'Açık oranı = 1 − yeterlilik/100 (TÜİK bitkisel ürün denge tabloları). Sıralama puanı = açık + resmî plan + fiyat eğilimi; ağırlıklar uygulamanın seçimidir.',
-            ...dto.sources.balance.map((s) => `Denge: ${s}`),
-            dto.sources.plan ? `Resmî ürün deseni: ${dto.sources.plan}` : 'Resmî ürün deseni: yok',
-            dto.sources.restriction
-              ? `Bahçe kısıtı: ${dto.sources.restriction}`
-              : 'Bahçe kısıtı: yok',
-            `Fiyat: ${dto.sources.prices}`,
-            `Güven düzeyi: ${dto.confidenceLabel}`,
-            ...dto.assumptions,
-            ...(dto.noData.length > 0
-              ? [`Denge verisi olmayan ürünler: ${dto.noData.map((n) => n.name).join(', ')}`]
-              : []),
-            'Yöntem: Olofsson vd. 2014 alan tahmini ve ters varyans birleştirme çekirdekte hazır; uydu sınıflandırma etiketi (ÇKS) bağlanınca "uydu destekli" güvene geçer. packages/agro-core neEksem.ts',
-          ]}
-        />
-      ) : null}
+      <View style={styles.kaynak}>
+        <Yayli
+          ref={hedefRef('neeksem.neden')}
+          olcek={0.985}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: neden }}
+          onPress={() => setNeden((v) => !v)}
+          style={styles.kaynakBas}
+          testID="neeksem-neden"
+        >
+          <Text style={styles.kaynakYazi}>Hesap ve kaynaklar</Text>
+          <Ok acik={neden} />
+        </Yayli>
+        <AcilirGovde acik={neden}>
+          <View style={styles.kaynakGovde}>
+            {[
+              'Açık oranı = 1 − yeterlilik/100 (TÜİK bitkisel ürün denge tabloları). Sıralama puanı = açık + resmî plan + fiyat eğilimi; ağırlıklar uygulamanın seçimidir.',
+              bolgeBasligi(dto),
+              ...dto.sources.balance.map((x) => `Denge: ${x}`),
+              dto.sources.plan
+                ? `Resmî ürün deseni: ${dto.sources.plan}`
+                : 'Resmî ürün deseni: yok',
+              dto.sources.restriction
+                ? `Bahçe kısıtı: ${dto.sources.restriction}`
+                : 'Bahçe kısıtı: yok',
+              `Fiyat: ${dto.sources.prices}`,
+              `Güven düzeyi: ${guvenMetni(dto.confidence)}. ${dto.confidenceLabel}`,
+              ...dto.assumptions,
+              ...(dto.noData.length > 0
+                ? [`Denge verisi olmayan ürünler: ${dto.noData.map((n) => n.name).join(', ')}`]
+                : []),
+              'Uydu sınıflandırması (Olofsson vd. 2014) ÇKS etiketleri bağlanınca hesaba katılır.',
+            ].map((l) => (
+              <Text key={l} style={styles.small}>
+                {l}
+              </Text>
+            ))}
+          </View>
+        </AcilirGovde>
+      </View>
     </FlowScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm },
-  body: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
-  tarlaAdi: { fontFamily: fontFamily.extrabold, fontSize: 19, color: colors.forest, flex: 1 },
-  basili: { transform: [{ scale: 1.03 }], elevation: 6, shadowOpacity: 0.3 },
+  card: { gap: 12 },
   small: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.small,
+    fontSize: 14,
     color: colors.textMuted,
-    lineHeight: 18,
+    lineHeight: 20,
   },
-  etiket: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
-  ipucu: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.forest },
-  agac: { color: colors.amberText },
+  etiket: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.ink },
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  // Özet kartı: koyu zemin, ışıklı kenar ve derin gölge (sayfanın en önemli kutusu).
-  koyu: {
-    backgroundColor: KOYU,
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    borderColor: '#2E8C89',
-    borderTopColor: '#49A9A5',
-    borderBottomColor: '#0C3433',
-    borderBottomWidth: 4,
-    shadowColor: '#0B3B3C',
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+  koyu: { borderRadius: 26, padding: 20, gap: 18, ...elevation.raised },
+  koyuUst: { fontFamily: fontFamily.semibold, fontSize: 14, color: '#CFE7E2' },
+  koyuBaslik: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 38,
+    lineHeight: 46,
+    letterSpacing: -1.2,
+    color: '#FFFFFF',
   },
-  koyuUst: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.caption,
-    color: '#9FC9C3',
-    letterSpacing: 1,
-  },
-  koyuBaslik: { fontFamily: fontFamily.extrabold, fontSize: 21, lineHeight: 27, color: '#FFFFFF' },
-  koyuAlt: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: '#CFE7E2' },
-  urun: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: 6,
-    borderBottomWidth: 3.5,
-    borderBottomColor: '#BFDCD7',
-    ...elevation.card,
-  },
-  // Birinci ürün: kalın çerçeve ve daha derin gölge.
-  urunBirinci: {
-    borderColor: colors.forest,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderBottomColor: '#14504F',
-    ...elevation.raised,
-  },
+  koyuYer: { fontFamily: fontFamily.bold, fontSize: 16, color: '#FFFFFF' },
+  koyuAlt: { fontFamily: fontFamily.semibold, fontSize: 13, color: '#CFE7E2' },
+  urun: { backgroundColor: colors.surface, borderRadius: radius.card, ...elevation.card },
+  urunBas: { padding: 16, gap: 8 },
   sira: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.forest,
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: colors.pistachio,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  siraYazi: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: '#FFFFFF' },
-  urunAd: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.forest },
-  urunDenge: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.forest },
-  cubukKap: {
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#E6EFEE',
-    overflow: 'hidden',
-    justifyContent: 'center',
+  siraIlk: { backgroundColor: ALTIN },
+  siraYazi: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest },
+  urunAd: {
+    flex: 1,
+    fontFamily: fontFamily.extrabold,
+    fontSize: 20,
+    letterSpacing: -0.3,
+    color: colors.ink,
   },
-  cubukDolu: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 11 },
+  urunDenge: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textMuted,
+  },
+  plan: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.forest },
+  cubuk: { height: 10, borderRadius: 5, backgroundColor: '#E3ECEB', overflow: 'hidden' },
+  cubukDolu: { position: 'absolute', top: 0, bottom: 0 },
   cubukOrta: {
     position: 'absolute',
     left: '50%',
+    marginLeft: -1,
     top: 0,
     bottom: 0,
     width: 2,
-    backgroundColor: KOYU,
+    backgroundColor: colors.ink,
   },
-  cubukYazi: {
-    position: 'absolute',
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.caption,
-    color: KOYU,
-  },
-  halkaSatir: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  halkaEtiket: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nokta: { width: 12, height: 12, borderRadius: 6 },
-  neden: { gap: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border },
-  satir: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  satirSira: {
-    width: 28,
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.small,
-    color: colors.forest,
-  },
-  satirAd: { flex: 1, fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
-  satirBant: { fontFamily: fontFamily.bold, fontSize: fontSize.caption },
-  secRow: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
-  sec: {
-    minHeight: 44,
-    maxWidth: 200,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: colors.forest,
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderBottomWidth: 3,
-  },
-  secAktif: { backgroundColor: colors.forest, borderBottomColor: '#14504F' },
-  secYazi: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
-  secYaziAktif: { color: '#FFFFFF' },
+  cubukUc: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 },
+  cubukYazi: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.textMuted },
+  neden: { gap: 8, paddingHorizontal: 16, paddingBottom: 16 },
+  niyet: { gap: 10, marginTop: 4 },
+  niyetSatir: { flexDirection: 'row', gap: 10 },
   giris: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    minHeight: 44,
-    paddingHorizontal: 12,
+    width: 112,
+    minHeight: 56,
+    borderRadius: radius.pill,
+    textAlign: 'center',
+    fontFamily: fontFamily.extrabold,
+    fontSize: 26,
+    color: colors.ink,
+    backgroundColor: colors.card,
+  },
+  satir: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46 },
+  satirSira: { width: 24, fontFamily: fontFamily.bold, fontSize: 14, color: colors.textMuted },
+  satirAd: { flex: 1, fontFamily: fontFamily.bold, fontSize: fontSize.row, color: colors.ink },
+  satirBant: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
+  nokta: { width: 9, height: 9, borderRadius: 5 },
+  secTas: { marginHorizontal: -16, flexGrow: 0 },
+  secRow: { gap: 8, paddingVertical: 4, paddingHorizontal: 16 },
+  sil: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
+  silYazi: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.brick },
+  kisitli: { gap: 8, backgroundColor: colors.amberSoft },
+  kisitliBas: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.amberText },
+  kisitliAd: { fontFamily: fontFamily.semibold, fontSize: 14, color: colors.amberText },
+  kaynak: { backgroundColor: 'rgba(31,110,109,0.07)', borderRadius: radius.card },
+  kaynakBas: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+  kaynakYazi: {
+    flex: 1,
     fontFamily: fontFamily.bold,
     fontSize: fontSize.body,
     color: colors.forest,
-    backgroundColor: colors.surface,
   },
-  sil: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
-  silYazi: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.brick },
-  nedenDugme: {
-    minHeight: 44,
-    justifyContent: 'center',
-    alignSelf: 'flex-end',
-    paddingHorizontal: 12,
-    borderRadius: 22,
-    backgroundColor: colors.pistachio,
-  },
-  nedenYazi: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.pistachioText },
+  kaynakGovde: { gap: 10, paddingHorizontal: 16, paddingBottom: 16 },
 });

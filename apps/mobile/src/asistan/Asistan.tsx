@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headText: { flex: 1 },
-  name: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.forest },
+  name: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
   role: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.textMuted },
   close: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontFamily: fontFamily.bold, fontSize: 14, color: homeColors.tabSelected },

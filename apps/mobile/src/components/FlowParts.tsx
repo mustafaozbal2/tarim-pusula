@@ -1,54 +1,36 @@
-import type { ComponentRef, ReactNode, Ref } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, elevation, fontFamily, fontSize, radius, spacing } from '@tarim/ui';
-import { useTanitimKaydirici } from '../tanitim/useKaydirici';
-import { DemoBadge } from './DemoBadge';
+import { Children, isValidElement, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors, elevation, fontFamily, fontSize, radius, Yayli } from '@tarim/ui';
 import { Icon, type IconName } from './Icon';
+import { Kabuk, type BantBilgisi, type Kahraman } from './Kabuk';
 import { UstBant } from './UstBant';
 
-/** Akış ekranı gövdesi: zemin rengi, kenar boşluğu, kaydırma. */
-export function FlowScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
-  // Tanıtım turu ekranın altında kalan bölümü göstermek için sayfayı kaydırabilir.
-  const kaydirici = useTanitimKaydirici();
+/** Akış sayfası: içindeki `FlowHeader` sayfanın sabit üst bandı olur, kalanı içeriktir. */
+export function FlowScreen({
+  children,
+  footer,
+  kahraman,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+  kahraman?: Kahraman;
+}) {
+  const parcalar = Children.toArray(children);
+  const baslik = parcalar.find((c) => isValidElement(c) && c.type === FlowHeader);
   return (
-    // Klavye açılınca yazı kutusu altta kalmasın (Android kenardan kenara: pencere küçülmez).
-    <KeyboardAvoidingView
-      behavior="padding"
-      style={{ flex: 1, backgroundColor: colors.background }}
+    <Kabuk
+      bant={isValidElement<BantBilgisi>(baslik) ? baslik.props : undefined}
+      footer={footer}
+      kahraman={kahraman}
     >
-      <ScrollView
-        ref={kaydirici.ref}
-        onScroll={kaydirici.onScroll}
-        scrollEventThrottle={32}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
-      >
-        <DemoBadge />
-        {children}
-      </ScrollView>
-      {footer ? (
-        <View style={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}>{footer}</View>
-      ) : null}
-    </KeyboardAvoidingView>
+      {parcalar.filter((c) => c !== baslik)}
+    </Kabuk>
   );
 }
 
-/** Üst şerit: ana sayfayla aynı turkuaz bant, geri düğmesi ve adım yazısı (kenar boşluğunu taşar). */
-export function FlowHeader({
-  step,
-  onBack,
-  title,
-}: {
-  step?: string;
-  onBack?: () => void;
-  /** Sayfa başlığı bantta (G23: bütün sayfalarda aynı yerde). */
-  title?: string;
-}) {
-  return (
-    <View style={styles.header}>
-      <UstBant step={step} onBack={onBack} title={title} />
-    </View>
-  );
+/** Sayfanın üst bandı. `FlowScreen` içinde doğrudan çocuk olmalı; harita gibi tam ekran sayfada kendi çizilir. */
+export function FlowHeader(props: BantBilgisi) {
+  return <UstBant {...props} />;
 }
 
 type Tone = 'primary' | 'outline' | 'soft';
@@ -67,25 +49,21 @@ export function ChoiceRow(props: {
   const soft = props.tone === 'soft';
   const fg = dark ? '#FFFFFF' : soft ? colors.pistachioText : colors.forest;
   return (
-    <Pressable
+    <Yayli
       ref={props.ref}
       testID={props.testID}
       accessibilityRole="button"
       accessibilityLabel={props.title}
       onPress={props.onPress}
-      style={({ pressed }) => [
+      style={[
         styles.choice,
-        pressed && styles.choicePressed,
-        dark && { backgroundColor: colors.forest, borderBottomColor: '#14504F' },
-        props.tone === 'outline' && { backgroundColor: colors.surface, borderColor: colors.forest },
-        soft && {
-          backgroundColor: colors.pistachio,
-          borderColor: '#7C9A66',
-          borderStyle: 'dashed',
-        },
+        dark && { backgroundColor: colors.forest },
+        soft && { backgroundColor: colors.pistachio },
       ]}
     >
-      <Icon name={props.icon} size={40} color={dark ? colors.amber : fg} />
+      <View style={[styles.choiceIcon, dark && styles.choiceIconDark]}>
+        <Icon name={props.icon} size={30} color={dark ? '#FFFFFF' : fg} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.choiceTitle, { color: fg }]}>{props.title}</Text>
         <Text
@@ -97,7 +75,7 @@ export function ChoiceRow(props: {
           {props.hint}
         </Text>
       </View>
-    </Pressable>
+    </Yayli>
   );
 }
 
@@ -110,12 +88,7 @@ export function Notice({
   tone?: 'info' | 'warn';
 }) {
   return (
-    <View
-      style={[
-        styles.notice,
-        tone === 'warn' && { backgroundColor: colors.amberSoft, borderColor: colors.amber },
-      ]}
-    >
+    <View style={[styles.notice, tone === 'warn' && { backgroundColor: colors.amberSoft }]}>
       <Text style={[styles.noticeText, tone === 'warn' && { color: colors.amberText }]}>
         {children}
       </Text>
@@ -125,9 +98,10 @@ export function Notice({
 
 export const titleStyle = {
   fontFamily: fontFamily.extrabold,
-  fontSize: 22,
-  color: colors.forest,
-  lineHeight: 36,
+  fontSize: 26,
+  letterSpacing: -0.5,
+  color: colors.ink,
+  lineHeight: 34,
 } as const;
 export const subtitleStyle = {
   fontFamily: fontFamily.semibold,
@@ -136,30 +110,32 @@ export const subtitleStyle = {
 } as const;
 
 const styles = StyleSheet.create({
-  // FlowScreen'in yatay kenar boşluğunu taşar: bant tam genişlikte durur.
-  header: { marginHorizontal: -spacing.xl },
   choice: {
-    minHeight: 56,
+    minHeight: 84,
     borderRadius: radius.card,
-    borderWidth: 2,
-    borderColor: colors.forest,
+    backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 4,
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     ...elevation.card,
   },
-  choicePressed: { transform: [{ scale: 1.03 }], elevation: 6, shadowOpacity: 0.3 },
+  choiceIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 17,
+    backgroundColor: colors.pistachio,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceIconDark: { backgroundColor: 'rgba(255,255,255,0.16)' },
   choiceTitle: { fontFamily: fontFamily.extrabold, fontSize: 17 },
   choiceHint: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, marginTop: 2 },
   notice: {
     backgroundColor: colors.pistachio,
-    borderColor: '#7C9A66',
-    borderWidth: 1,
     borderRadius: radius.row,
-    padding: spacing.lg,
+    padding: 14,
   },
   noticeText: {
     fontFamily: fontFamily.bold,

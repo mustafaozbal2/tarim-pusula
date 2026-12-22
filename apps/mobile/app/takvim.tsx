@@ -2,7 +2,7 @@ import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, fontFamily, fontSize, spacing } from '@tarim/ui';
+import { Button, Card, colors, fontFamily, Yayli } from '@tarim/ui';
 import type { CalendarEventDto } from '../src/api/client';
 import { eventSource, groupEvents, rangeText } from '../src/calendar/model';
 import { exportableEvents, type PhoneCalendarResult } from '../src/calendar/export';
@@ -11,30 +11,43 @@ import { addEventsToPhoneCalendar, shareIcs } from '../src/calendar/phone';
 import { loadCalendar, onbellekTakvim, type CalendarResult } from '../src/calendar/load';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
 import { BosDurum } from '../src/components/BosDurum';
-import { SayfaGorseli } from '../src/components/Gorsel';
+import { TarlaSecici } from '../src/components/TarlaSecici';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
+import { AcilirGovde, Ok } from '../src/design/Hareket';
 import { withDeadline } from '../src/load/deadline';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
-import { nextFieldId } from '../src/today/load';
 import { notEkle, notlariOku, notSil, type Not } from '../src/notlar/notlar';
 
 const t = tr.calendar;
 
-/** Tek iş kartı: ne, ne zaman, kaynak; onaysızsa rozet ve "Neden?" altında gerekçe. */
+/** Tek iş kartı: ne ve ne zaman; "Neden?" altında gerekçe. */
 function EventCard({ e }: { e: CalendarEventDto }) {
   const [open, setOpen] = useState(false);
   return (
     <Card testID="takvim-is" style={styles.card}>
       <Text style={styles.when}>{rangeText(e)}</Text>
-      <Text style={styles.body}>{e.title}</Text>
+      <Text style={styles.is}>{e.title}</Text>
       <Text style={styles.small}>{e.detail}</Text>
-      <Text style={styles.small} testID="takvim-kaynak">
-        {t.source}: {eventSource(e)}
-      </Text>
-      <Button label={t.why} variant="secondary" onPress={() => setOpen((v) => !v)} />
-      {open ? <Text style={styles.small}>{e.why}</Text> : null}
+      <View style={styles.altSatir}>
+        <Text style={styles.kunye} testID="takvim-kaynak">
+          {t.source}: {eventSource(e)}
+        </Text>
+        <Yayli
+          accessibilityRole="button"
+          accessibilityLabel={t.why}
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((v) => !v)}
+          style={styles.neden}
+        >
+          <Text style={styles.nedenYazi}>{t.why}</Text>
+          <Ok acik={open} renk={colors.forest} />
+        </Yayli>
+      </View>
+      <AcilirGovde acik={open}>
+        <Text style={styles.small}>{e.why}</Text>
+      </AcilirGovde>
     </Card>
   );
 }
@@ -89,7 +102,7 @@ export default function CalendarScreen() {
     return (
       <FlowScreen>
         {header}
-        <Text style={styles.body}>{t.noField}</Text>
+        <Button label="Arazi ekle" onPress={() => router.push('/tarla-ekle')} />
       </FlowScreen>
     );
   }
@@ -106,26 +119,39 @@ export default function CalendarScreen() {
           ? t.exportDownloaded
           : r.message;
   return (
-    <FlowScreen
-      footer={
-        res.fields.length > 1 ? (
-          <Button
-            ref={hedefRef('takvim.sonraki')}
-            label={t.nextField}
-            variant="secondary"
-            onPress={() => void load(nextFieldId(res.fields, field.id))}
-          />
-        ) : undefined
-      }
-    >
+    <FlowScreen>
       {header}
-      <SayfaGorseli image="kart_7.jpg" focusY={0.22} text={t.intro} />
-      <Text style={styles.body} ref={hedefRef('takvim.tarla')} testID="takvim-tarla">
+      <TarlaSecici
+        ref={hedefRef('takvim.sonraki')}
+        tarlalar={res.fields}
+        secili={field.id}
+        sec={(id) => void load(id)}
+      />
+      <Text style={styles.tarla} ref={hedefRef('takvim.tarla')} testID="takvim-tarla">
         {field.name}
       </Text>
       {res.offline ? <Notice tone="warn">{t.offline}</Notice> : null}
+      {groups.now.length > 0 ? (
+        <View style={styles.group} ref={hedefRef('takvim.simdi')} testID="takvim-simdi">
+          <Text accessibilityRole="header" style={styles.groupTitle}>
+            {t.nowTitle}
+          </Text>
+          {groups.now.map((e) => (
+            <EventCard key={`${e.templateId}-${e.start}`} e={e} />
+          ))}
+        </View>
+      ) : null}
+      <View ref={hedefRef('takvim.ay')} collapsable={false}>
+        <MonthView
+          events={approved}
+          today={data.today}
+          notlar={notlar}
+          notEkle={(tarih, metin) => void notEkle(kv, tarih, metin).then(setNotlar)}
+          notSil={(id) => void notSil(kv, id).then(setNotlar)}
+        />
+      </View>
       {data.cropId === null ? (
-        <Text style={styles.body} testID="takvim-urun-yok">
+        <Text style={styles.small} testID="takvim-urun-yok">
           {t.noCrop}
         </Text>
       ) : approved.length === 0 ? (
@@ -145,15 +171,16 @@ export default function CalendarScreen() {
           />
         </Card>
       ) : null}
-      <View ref={hedefRef('takvim.ay')} collapsable={false}>
-        <MonthView
-          events={approved}
-          today={data.today}
-          notlar={notlar}
-          notEkle={(tarih, metin) => void notEkle(kv, tarih, metin).then(setNotlar)}
-          notSil={(id) => void notSil(kv, id).then(setNotlar)}
-        />
-      </View>
+      {groups.soon.length > 0 ? (
+        <View style={styles.group} ref={hedefRef('takvim.yaklasan')} testID="takvim-yaklasan">
+          <Text accessibilityRole="header" style={styles.groupTitle}>
+            {t.soonTitle}
+          </Text>
+          {groups.soon.map((e) => (
+            <EventCard key={`${e.templateId}-${e.start}`} e={e} />
+          ))}
+        </View>
+      ) : null}
       {/* Aktarılacak iş yokken telefona ekle/paylaş düğmeleri gösterilmez. */}
       {approved.length > 0 ? (
         <View style={styles.exportRow}>
@@ -183,37 +210,37 @@ export default function CalendarScreen() {
           ) : null}
         </View>
       ) : null}
-      {groups.now.length > 0 ? (
-        <View style={styles.group} ref={hedefRef('takvim.simdi')} testID="takvim-simdi">
-          <Text accessibilityRole="header" style={styles.groupTitle}>
-            {t.nowTitle}
-          </Text>
-          {groups.now.map((e) => (
-            <EventCard key={`${e.templateId}-${e.start}`} e={e} />
-          ))}
-        </View>
-      ) : null}
-      {groups.soon.length > 0 ? (
-        <View style={styles.group} ref={hedefRef('takvim.yaklasan')} testID="takvim-yaklasan">
-          <Text accessibilityRole="header" style={styles.groupTitle}>
-            {t.soonTitle}
-          </Text>
-          {groups.soon.map((e) => (
-            <EventCard key={`${e.templateId}-${e.start}`} e={e} />
-          ))}
-        </View>
-      ) : null}
     </FlowScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  emptyCard: { gap: spacing.sm },
-  body: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
-  small: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
-  when: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest },
-  groupTitle: { fontFamily: fontFamily.extrabold, fontSize: 17, color: colors.forest },
-  group: { gap: spacing.md },
-  exportRow: { gap: spacing.sm },
-  card: { gap: spacing.sm },
+  emptyCard: { gap: 10 },
+  tarla: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 22,
+    letterSpacing: -0.4,
+    color: colors.ink,
+  },
+  small: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  kunye: { flex: 1, fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
+  when: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
+  is: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 19,
+    letterSpacing: -0.3,
+    color: colors.ink,
+  },
+  groupTitle: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 20,
+    letterSpacing: -0.4,
+    color: colors.ink,
+  },
+  group: { gap: 10 },
+  exportRow: { gap: 10 },
+  card: { gap: 4 },
+  altSatir: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  neden: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8 },
+  nedenYazi: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
 });

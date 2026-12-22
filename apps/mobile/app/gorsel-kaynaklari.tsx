@@ -1,7 +1,8 @@
-import { Linking, Pressable, StyleSheet, Text } from 'react-native';
-import { Card, colors, fontFamily, fontSize, spacing } from '@tarim/ui';
+import { Linking, StyleSheet, Text } from 'react-native';
+import { colors, fontFamily } from '@tarim/ui';
 import KAYNAKLAR from '../assets/haber/KAYNAKLAR.json';
 import { FlowHeader, FlowScreen } from '../src/components/FlowParts';
+import { Liste, ListeSatiri } from '../src/components/Gorsel';
 
 interface Kayit {
   dosya: string;
@@ -26,35 +27,24 @@ export default function GorselKaynaklari() {
   return (
     <FlowScreen>
       <FlowHeader title="Görsel kaynakları" />
-      <Text style={styles.muted}>
-        Haber kartlarındaki fotoğraflar Wikimedia Commons'tan, aşağıdaki lisanslarla alınmıştır.
-        Hava verisi Open-Meteo ve MET Norway (CC BY 4.0) kaynaklıdır. Yazı tipi: Manrope (SIL Open
-        Font License). Resmî kurum sitelerinden alınan duyurularda kaynak, haberin altında yazar.
-      </Text>
-      {liste.map((k) => (
-        <Card key={k.dosya} style={styles.card}>
-          <Text style={styles.name}>{okunur(k.baslik)}</Text>
-          <Text style={styles.muted}>
-            {okunur(k.yazar)} · {k.lisans}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`Kaynağı aç: ${okunur(k.baslik)}`}
+      <Liste ikonsuz>
+        {liste.map((k) => (
+          <ListeSatiri
+            key={k.dosya}
+            title={okunur(k.baslik)}
+            alt={`${okunur(k.yazar).split('\n')[0]!.slice(0, 80)} · ${k.lisans}`}
             onPress={() => void Linking.openURL(k.sayfa)}
-            style={styles.link}
-          >
-            <Text style={styles.linkText}>Kaynağı aç</Text>
-          </Pressable>
-        </Card>
-      ))}
+          />
+        ))}
+      </Liste>
+      <Text style={styles.muted}>
+        Fotoğraflar: Wikimedia Commons. Hava: Open-Meteo ve MET Norway (CC BY 4.0). Yazı tipi:
+        Manrope (SIL OFL).
+      </Text>
     </FlowScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.xs },
-  name: { fontFamily: fontFamily.extrabold, fontSize: fontSize.small, color: colors.forest },
-  muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
+  muted: { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 19, color: colors.textMuted },
 });

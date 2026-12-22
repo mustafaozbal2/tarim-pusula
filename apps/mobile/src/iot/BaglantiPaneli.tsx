@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   baslik: {
     fontFamily: fontFamily.extrabold,
     fontSize: fontSize.row,
-    color: colors.forest,
+    color: colors.ink,
     marginTop: 4,
   },
   adim: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.forest },

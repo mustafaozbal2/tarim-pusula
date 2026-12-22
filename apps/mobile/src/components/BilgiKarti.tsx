@@ -1,10 +1,11 @@
 import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Card, colors, elevation, fontFamily, fontSize, homeColors, spacing } from '@tarim/ui';
+import { Card, colors, fontFamily, fontSize } from '@tarim/ui';
+import { Acilir, Sayi } from '../design/Hareket';
 
 type GorunumRef = Ref<ComponentRef<typeof View>>;
 
-/** Başlıklı, madde işaretli kısa bilgi kartı ("Nasıl okunur?", "Nasıl çalışır?"). */
+/** "Nasıl okunur?" bilgisi: kapalı tek satır; merak eden dokununca açılır. */
 export function BilgiKarti({
   title,
   lines,
@@ -17,22 +18,16 @@ export function BilgiKarti({
   ref?: GorunumRef;
 }) {
   return (
-    <Card ref={ref} testID={testID} style={styles.card}>
-      <View style={styles.head}>
-        <View style={styles.mark}>
-          <Text style={styles.markText}>i</Text>
-        </View>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-      </View>
-      {lines.map((l) => (
-        <View key={l} style={styles.row}>
-          <View style={styles.dot} />
-          <Text style={styles.text}>{l}</Text>
-        </View>
-      ))}
-    </Card>
+    <View ref={ref}>
+      <Acilir baslik={title} testID={testID}>
+        {lines.map((l) => (
+          <View key={l} style={styles.row}>
+            <View style={styles.dot} />
+            <Text style={styles.text}>{l}</Text>
+          </View>
+        ))}
+      </Acilir>
+    </View>
   );
 }
 
@@ -45,74 +40,47 @@ export function OzetKarolari({
   ref?: GorunumRef;
 }) {
   return (
-    <View ref={ref} style={styles.tiles}>
-      {items.map((i) => (
-        <View key={i.label} style={styles.tile}>
-          <Text style={styles.tileValue}>{i.value}</Text>
+    <Card ref={ref} style={styles.tiles}>
+      {items.map((i, k) => (
+        <View key={i.label} style={[styles.tile, k > 0 && styles.ayrac]}>
+          <Deger v={i.value} />
           <Text style={styles.tileLabel}>{i.label}</Text>
         </View>
       ))}
-    </View>
+    </Card>
+  );
+}
+
+/** Düz tam sayı sayarak gelir; birimli ya da "-" değer olduğu gibi yazılır. */
+function Deger({ v }: { v: string }) {
+  const m = /^(\d+)(\D*)$/.exec(v);
+  return m ? (
+    <Sayi deger={Number(m[1])} bicim={(n) => `${Math.round(n)}${m[2]}`} style={styles.tileValue} />
+  ) : (
+    <Text style={styles.tileValue}>{v}</Text>
   );
 }
 
 const styles = StyleSheet.create({
-  // Bilgi kartı: açık turkuaz zemin, solda kalın turkuaz şerit (not kâğıdı hissi).
-  card: {
-    gap: spacing.md,
-    backgroundColor: colors.card,
-    borderLeftWidth: 5,
-    borderLeftColor: homeColors.band,
-  },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  mark: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markText: { fontFamily: fontFamily.extrabold, fontSize: 13, lineHeight: 17, color: '#FFFFFF' },
-  title: {
-    flex: 1,
-    fontFamily: fontFamily.extrabold,
-    fontSize: fontSize.row,
-    color: colors.forest,
-  },
-  row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.listGreen,
-    marginTop: 7,
-  },
+  row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.listGreen, marginTop: 8 },
   text: {
     flex: 1,
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.small,
-    color: colors.forest,
-    lineHeight: 19,
+    fontSize: 14,
+    color: colors.textMuted,
+    lineHeight: 21,
   },
-  tiles: { flexDirection: 'row', gap: spacing.md },
-  // Özet karosu: kabartmalı küçük kutu; sayı kalın ve büyük, etiket ince.
-  tile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderTopColor: '#EAF6F4',
-    borderBottomWidth: 3,
-    borderBottomColor: '#BFDCD7',
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-    gap: 2,
-    ...elevation.card,
+  tiles: { flexDirection: 'row', paddingHorizontal: 0 },
+  tile: { flex: 1, paddingHorizontal: 10, alignItems: 'center', gap: 2 },
+  ayrac: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: '#C9DAD8' },
+  tileValue: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 24,
+    letterSpacing: -0.6,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
   },
-  tileValue: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.forest },
   tileLabel: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.caption,

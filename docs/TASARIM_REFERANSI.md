@@ -31,3 +31,11 @@ Referans görseller (önce bunlara bak): docs/referans/eski_uygulama_slayt10.jpg
 - Seçim formlarında "Hepsi" gibi seçenekler açık seçenek olarak sunulur (boş bırakma belirsizliği olmasın): hedefleme alanları "Hepsi" varsayılanı ile gelir.
 - Tablolar ve listelerde arama, filtre, sıralama; panelde sayfalama.
 - Simgeler çizgi (stroke) simge seti, emoji yok. Yazı tipi Manrope ya da Inter; sayılar tabular.
+
+## G50: güncel tasarım dili (22 Aralık 2026)
+
+Ana sayfa G19/G23 düzenini korur. İç sayfalar için:
+- Sayfa iskeleti `src/components/Kabuk.tsx`; blok sırası: durum (büyük sayı ya da sahne) → tek ana eylem → liste → kapalı açıklama.
+- Bileşenler: `Liste/ListeSatiri`, `IkonKart`, `TarlaSecici`, `Sayac`, `Acilir`, `Sayi`, `Yayli` (`@tarim/ui`). Yeni sayfa bunlarla kurulur.
+- Yüzey: beyaz kart, çerçeve yok, yumuşak gölge, köşe 22. Metin `colors.ink`, ikincil `colors.textMuted`. Kalın alt kenar ve büyüyen basma efekti kullanılmaz.
+- Yazı: bir kartta en çok bir cümle açıklama. Kaynak ve yöntem "Neden?" ya da "Hesap ve kaynaklar" altında.

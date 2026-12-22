@@ -13,7 +13,7 @@ import {
   radius,
 } from '@tarim/ui';
 import type { SavingsDto, SoilRowDto } from '../src/api/client';
-import { Bolum, SayfaGorseli } from '../src/components/Gorsel';
+import { Bolum } from '../src/components/Gorsel';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { tr } from '../src/i18n/tr';
@@ -65,8 +65,6 @@ export default function SavingsScreen() {
   const view = dto && dto !== 'error' ? savingsView(dto) : null;
   return (
     <Screen title={t.title}>
-      <SayfaGorseli image="genis_hizmet.jpg" text={t.hero} />
-
       <Bolum title={t.period}>
         <View style={styles.chips}>
           {PERIODS.map((d) => (
@@ -184,7 +182,7 @@ const styles = StyleSheet.create({
   rows: { gap: 10 },
   row: { gap: 2 },
   rowLabel: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
-  rowValue: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
+  rowValue: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.ink },
   body: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
   note: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
   warn: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.amberText },

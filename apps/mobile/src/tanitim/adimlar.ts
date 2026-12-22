@@ -167,13 +167,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       hedef: 'ikiz.durum',
       baslik: 'Bugünkü durum',
       metin:
-        'Toprağındaki suyun bugünkü hali. Yeşil çubuk doluluğu gösterir; altındaki sarı yazı bugün için söylenecek en önemli cümledir.',
-    },
-    {
-      hedef: 'ikiz.ozet',
-      baslik: 'Üç sayı',
-      metin:
-        'Kökün tutabildiği su, bitkinin sıkılmadan dayandığı sınır ve mevsimin sıcaklık birikimi.',
+        'Toprağın kesiti. Mavi su ne kadar yüksekse kökte o kadar su var; büyük sayı yüzdesidir.',
     },
     {
       hedef: 'ikiz.zaman',
@@ -205,13 +199,13 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     },
     {
       hedef: 'ikiz.neden',
-      baslik: 'Neden? Nasıl hesaplandı?',
+      baslik: 'Hesap ve kaynaklar',
       metin: 'Hesabın yöntemini ve hangi kaynaklara dayandığını açar.',
     },
     {
       hedef: 'ikiz.arazi-sec',
-      baslik: 'Başka arazi seç',
-      metin: 'Birden çok tarlan varsa bu düğmeyle sıradaki tarlanın ikizine geçersin.',
+      baslik: 'Tarlanı seç',
+      metin: 'Birden çok tarlan varsa adına dokunup onun ikizine geçersin.',
     },
     AMPUL,
   ],
@@ -233,15 +227,10 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       metin: 'Bölgende açığı en yüksek görünen ürün ve hesabın güven düzeyi burada yazar.',
     },
     {
-      hedef: 'neeksem.halka',
-      baslik: 'İlk üç ürün',
-      metin: 'Halka, ilk üç ürünün sıralama puanındaki payını gösterir.',
-    },
-    {
       hedef: 'neeksem.urun',
       baslik: 'Ürün kartı',
       metin:
-        'Çubuk sola kayıksa ülkede o üründen açık, sağa kayıksa fazla var. Karta dokununca neden bu sırada olduğunu ve kaynağını okursun.',
+        'Yeşil çubuk sağa ne kadar uzarsa o üründe ülkenin açığı o kadar büyük. Dokununca nedenini okur, ekeceksen dönümünü bildirirsin.',
     },
     {
       hedef: 'neeksem.tablo',
@@ -255,14 +244,13 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
         'Ülkede fazlası olan bazı meyvelerde yeni bahçe kurmak izne bağlıdır. Dikmeden önce tarım müdürlüğüne sor.',
     },
     {
-      hedef: 'neeksem.niyet',
       baslik: 'Ekim niyeti',
       metin:
         'Hangi ürüne kaç dekar ayırmayı düşündüğünü yazarsın. Adın görünmez; yalnız bölge toplamı gösterilir, böylece herkes aynı ürüne yığılmaz.',
     },
     {
       hedef: 'neeksem.neden',
-      baslik: 'Neden? Nasıl hesaplandı?',
+      baslik: 'Hesap ve kaynaklar',
       metin: 'Sıralamanın hesabını ve dayandığı resmî kaynakları açar.',
     },
     AMPUL,
@@ -473,8 +461,8 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     },
     {
       hedef: 'takvim.sonraki',
-      baslik: 'Başka tarla',
-      metin: 'Sıradaki tarlanın takvimine geçersin.',
+      baslik: 'Tarlanı seç',
+      metin: 'Birden çok tarlan varsa adına dokunup onun takvimine geçersin.',
     },
     AMPUL,
   ],
@@ -500,7 +488,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       hedef: 'pazar.yerler',
       baslik: 'Nerede satsam?',
       metin:
-        'Yakındaki satış yerleri. Yol masrafı düşülünce eline geçecek tahmini parayı ve yol tarifini verir.',
+        'Satış yerleri, uzaklığı ve fiyatı. Dokununca ayrıntısı açılır, yol tarifiyle gidersin.',
     },
     {
       hedef: 'pazar.guncelleme',
@@ -556,7 +544,6 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       baslik: 'Su ihtiyacı',
       metin: 'Tarlanın bugünkü su ihtiyacı. Sulamaya karar verirken buna bak.',
     },
-    { hedef: 'sulama.kip', baslik: 'Elle ya da otomatik', metin: 'Şu an sulama elle başlatılır.' },
     {
       hedef: 'sulama.kayit',
       baslik: 'Kayıt',
@@ -575,11 +562,6 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       baslik: 'Uzman Desteği',
       metin:
         'Tarlanda bir sorun görürsen buradan sorarsın. Soru, tarlanın bulunduğu bölgenin yetkilisine gider.',
-    },
-    {
-      hedef: 'soru.ust',
-      baslik: 'Nasıl çalışır',
-      metin: 'Soruyu sen sorarsın; cevap gelince bildirim alırsın.',
     },
     {
       hedef: 'soru.arazi',
@@ -675,7 +657,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     {
       hedef: 'ndvi.tarla',
       baslik: 'Hangi tarla',
-      metin: 'Ölçüm bu tarlanın bulunduğu yer için yapılır.',
+      metin: 'Tarlanın uydudan görüntüsü.',
     },
     {
       hedef: 'ndvi.duzey',
@@ -802,11 +784,11 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     },
     {
       hedef: 'hat.esik',
-      baslik: 'Sıcaklık sınırı',
-      metin: 'Sıcaklık bu derecenin altına inecekse haber verilir.',
+      baslik: 'Nem sınırı',
+      metin:
+        'Toprak nemi bu yüzdenin altına inince haber verilir. Otomatik bırakırsan uygulama karar verir.',
     },
     { hedef: 'hat.saat', baslik: 'Bildirim saati', metin: 'Günlük hatırlatmanın geleceği saat.' },
-    { hedef: 'hat.kaydet', baslik: 'Kaydet', metin: 'Seçtiklerini saklar.' },
     {
       hedef: 'hat.kontrol',
       baslik: 'Şimdi kontrol et',

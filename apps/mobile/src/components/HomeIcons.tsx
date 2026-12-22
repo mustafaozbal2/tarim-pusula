@@ -1,14 +1,6 @@
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { fontFamily } from '@tarim/ui';
+import { fontFamily, Yayli } from '@tarim/ui';
 import { IMAGE_FILES, type ImageName } from '../assets';
 import { hedefRef } from '../tanitim/hedef';
 import { IMAGE_IS_PLACEHOLDER } from '../imageStatus.generated';
@@ -251,18 +243,14 @@ export function HomeIconButton({
 }) {
   const usePng = IMAGE_IS_PLACEHOLDER[item.file] === false && !item.glyphOnly;
   return (
-    <Pressable
+    <Yayli
+      olcek={0.86}
       ref={hedefRef(`ana.ikon.${item.key}`)}
       accessibilityRole="button"
       accessibilityLabel={badge && badge > 0 ? `${item.label}, ${badge} okunmamış` : item.label}
       testID={`ikon-${item.key}`}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.touch,
-        { marginHorizontal: (pitch - TOUCH) / 2 },
-        style,
-        pressed && { transform: [{ scale: 1.1 }] },
-      ]}
+      style={[styles.touch, { marginHorizontal: (pitch - TOUCH) / 2 }, style]}
     >
       {/* Gerçek ikon görseli beyaz daireyi kendi içerir: tam çapta çizilir. */}
       <View
@@ -296,7 +284,7 @@ export function HomeIconButton({
           <Text style={styles.badgeText}>{badge > 9 ? '9+' : String(badge)}</Text>
         </View>
       ) : null}
-    </Pressable>
+    </Yayli>
   );
 }
 

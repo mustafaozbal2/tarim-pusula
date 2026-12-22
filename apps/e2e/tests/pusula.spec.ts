@@ -35,7 +35,7 @@ test('Soru sor: ilaç dozu istenirse reddedilir ve BKÜ’ye yönlendirir', asyn
   await expect(page.getByTestId('pusula-karti')).not.toContainText(/\d+\s*ml/);
   await expect(page.getByRole('button', { name: 'Sesli oku' })).toBeVisible();
   await page.getByRole('button', { name: 'Yeni soru sor' }).click();
-  await expect(page.getByText('Ne öğrenmek istiyorsun?')).toBeVisible();
+  await expect(page.getByText('Dokun ve konuş')).toBeVisible();
 });
 
 test('Soru sor: kaynağı olmayan soruda uydurma yok, uzmana sorulur', async ({ page }) => {

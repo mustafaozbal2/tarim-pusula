@@ -104,7 +104,7 @@ const SHOTS: Shot[] = [
     route: '/soru-sor',
     tabs: false,
     setup: 'alan',
-    ready: 'Ne öğrenmek istiyorsun?',
+    ready: 'Dokun ve konuş',
   },
   { name: 'pazar', title: 'Pazar', route: '/pazar', tabs: true, setup: 'alan', ready: 'Pazar' },
   {
@@ -328,6 +328,7 @@ test('Bilgi listeleri: Kc tablosu aranır, taslaklar rozetli; toprak türleri', 
   await expect(table.getByText('Buğday', { exact: true })).toHaveCount(0);
   await page.goto('/toprak-turleri');
   await expect(page.getByTestId('toprak-tablosu')).toContainText('Tınlı toprak');
+  await page.getByTestId('toprak-tablosu').getByText('Hesap değerleri').nth(3).click();
   await expect(page.getByTestId('toprak-tablosu')).toContainText('0,25');
 });
 

@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontFamily, fontSize, spacing } from '@tarim/ui';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button, colors, elevation, fontFamily, fontSize, radius, spacing } from '@tarim/ui';
+import { Acilir } from '../design/Hareket';
 
 /**
  * Boş ekran yerine: ne işe yaradığı, nasıl çalıştığı ve (varsa) "Örnek" etiketli bir kart. Çiftçi ilk dakikada
@@ -35,19 +36,6 @@ export function BosDurum({
       <Text style={s.baslik} accessibilityRole="header">
         {baslik}
       </Text>
-      {metin ? <Text style={s.metin}>{metin}</Text> : null}
-      {adimlar?.length ? (
-        <View style={s.adimlar}>
-          {adimlar.map((a, i) => (
-            <View key={i} style={s.adimSatir}>
-              <View style={s.no}>
-                <Text style={s.noYazi}>{i + 1}</Text>
-              </View>
-              <Text style={s.adimYazi}>{a}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
       {ornek ? (
         <View style={s.ornek} accessibilityLabel={`Örnek: ${ornek.baslik}`}>
           <View style={s.rozet}>
@@ -61,17 +49,28 @@ export function BosDurum({
           ))}
         </View>
       ) : null}
-      {eylemler?.map((e) => (
-        <Pressable
+      {eylemler?.map((e, i) => (
+        <Button
           key={e.etiket}
-          accessibilityRole="button"
+          label={e.etiket}
+          variant={i === 0 ? 'primary' : 'secondary'}
           onPress={e.onPress}
           testID={e.testID}
-          style={({ pressed }) => [s.eylem, pressed && { opacity: 0.8 }]}
-        >
-          <Text style={s.eylemYazi}>{e.etiket}</Text>
-        </Pressable>
+        />
       ))}
+      {metin || adimlar?.length ? (
+        <Acilir baslik="Nasıl çalışır?">
+          {metin ? <Text style={s.metin}>{metin}</Text> : null}
+          {adimlar?.map((a, i) => (
+            <View key={i} style={s.adimSatir}>
+              <View style={s.no}>
+                <Text style={s.noYazi}>{i + 1}</Text>
+              </View>
+              <Text style={s.adimYazi}>{a}</Text>
+            </View>
+          ))}
+        </Acilir>
+      ) : null}
     </View>
   );
 }
@@ -79,13 +78,12 @@ export function BosDurum({
 const s = StyleSheet.create({
   kap: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: spacing.lg,
-    gap: spacing.md,
+    borderRadius: radius.card,
+    padding: 18,
+    gap: 14,
+    ...elevation.card,
   },
-  baslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body + 2, color: colors.forest },
+  baslik: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
   metin: { fontFamily: fontFamily.medium, fontSize: fontSize.body, color: colors.textMuted },
   adimlar: { gap: spacing.sm },
   adimSatir: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
@@ -122,17 +120,10 @@ const s = StyleSheet.create({
     paddingVertical: 2,
   },
   rozetYazi: { fontFamily: fontFamily.extrabold, fontSize: 12, color: '#3D2E00', letterSpacing: 1 },
-  ornekBaslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
+  ornekBaslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.ink },
   ornekSatir: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body - 1,
     color: colors.textMuted,
   },
-  eylem: {
-    backgroundColor: colors.forest,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  eylemYazi: { color: '#FFFFFF', fontFamily: fontFamily.bold, fontSize: fontSize.body },
 });

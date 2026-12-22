@@ -1,6 +1,9 @@
-import type { ComponentRef, ReactNode, Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
+  Animated,
+  Platform,
   Pressable,
+  type PressableProps,
   StyleSheet,
   Text,
   TextInput,
@@ -25,9 +28,61 @@ import { colors, elevation, fontFamily, fontSize, radius, ROW_HEIGHT, spacing } 
 /** Dokunulabilir bileşenlere dışarıdan ref bağlanabilir (ör. tanıtım turu o düğmeyi ölçüp ışıklandırır). */
 type GorunumRef = Ref<ComponentRef<typeof View>>;
 
+const yerel = Platform.OS !== 'web';
+const DokunulurGorunum = Animated.createAnimatedComponent(Pressable);
+
+/** Dokununca hafif titreşim; uygulama açılışta kendi titreşimini verir (paket yerel modüle bağlanmaz). */
+let titresim: () => void = () => undefined;
+export function setTitresim(f: () => void): void {
+  titresim = f;
+}
+
+/** Yaylı dokunuş: basınca içeri çöker, bırakınca yayla döner. Bütün dokunulur bileşenlerin tabanı. */
+export function Yayli({
+  olcek = 0.97,
+  sessiz,
+  style,
+  onPressIn,
+  onPressOut,
+  ref,
+  ...p
+}: Omit<PressableProps, 'style'> & {
+  /** Basılıyken ölçek (küçük öğede daha küçük değer). */
+  olcek?: number;
+  /** Titreşimsiz (sık dokunulan öğeler). */
+  sessiz?: boolean;
+  style?: StyleProp<ViewStyle>;
+  ref?: GorunumRef;
+}) {
+  const v = useRef(new Animated.Value(1)).current;
+  const git = (toValue: number, sert: boolean) =>
+    Animated.spring(v, {
+      toValue,
+      useNativeDriver: yerel,
+      stiffness: sert ? 600 : 260,
+      damping: sert ? 38 : 14,
+      mass: 0.8,
+    }).start();
+  return (
+    <DokunulurGorunum
+      {...p}
+      ref={ref}
+      onPressIn={(e) => {
+        git(olcek, true);
+        if (!sessiz) titresim();
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        git(1, false);
+        onPressOut?.(e);
+      }}
+      style={[style, { transform: [{ scale: v }] }]}
+    />
+  );
+}
+
 /**
- * Ana düğme: kabartmalı. Alt kenarda koyu şerit vardır; basılınca şerit incelir ve düğme 2 px iner
- * (gerçek tuşa basma hissi). Renkler ve en az 44 px yükseklik `buttonStyle`'dan gelir (testli).
+ * Ana düğme: düz dolgu, yaylı dokunuş. Renkler ve en az 44 px yükseklik `buttonStyle`'dan gelir (testli).
  */
 export function Button(props: {
   label: string;
@@ -40,7 +95,7 @@ export function Button(props: {
 }) {
   const s = buttonStyle(props.variant);
   return (
-    <Pressable
+    <Yayli
       ref={props.ref}
       testID={props.testID}
       accessibilityRole="button"
@@ -48,21 +103,15 @@ export function Button(props: {
       accessibilityState={{ disabled: !!props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [
+      style={[
         styles.button,
-        {
-          minHeight: s.minHeight,
-          backgroundColor: s.backgroundColor,
-          borderColor: s.borderColor,
-          borderBottomColor: s.edgeColor,
-        },
-        pressed && styles.buttonPressed,
+        { minHeight: s.minHeight, backgroundColor: s.backgroundColor },
         props.disabled && styles.buttonDisabled,
         props.style,
       ]}
     >
       <Text style={[styles.buttonText, { color: s.textColor }]}>{props.label}</Text>
-    </Pressable>
+    </Yayli>
   );
 }
 
@@ -88,21 +137,19 @@ export function Chip(props: {
 }) {
   const s = chipStyle(props.selected ? 'selected' : 'idle');
   return (
-    <Pressable
+    <Yayli
       ref={props.ref}
       testID={props.testID}
       accessibilityRole="button"
       accessibilityState={{ selected: !!props.selected }}
       onPress={props.onPress}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         { minHeight: s.minHeight, backgroundColor: s.backgroundColor, borderColor: s.borderColor },
-        props.selected && styles.chipOn,
-        pressed && styles.pressed,
       ]}
     >
       <Text style={[styles.chipText, { color: s.textColor }]}>{props.label}</Text>
-    </Pressable>
+    </Yayli>
   );
 }
 
@@ -129,49 +176,78 @@ export function BigChoice(props: {
   ref?: GorunumRef;
 }) {
   return (
-    <Pressable
+    <Yayli
       ref={props.ref}
       testID={props.testID}
       accessibilityRole="button"
       accessibilityState={{ selected: !!props.selected }}
       onPress={props.onPress}
-      style={({ pressed }) => [
-        styles.choice,
-        props.selected && styles.choiceOn,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.choice, props.selected && styles.choiceOn]}
     >
       <Text style={styles.choiceTitle}>{props.title}</Text>
       {props.hint ? <Text style={styles.choiceHint}>{props.hint}</Text> : null}
-    </Pressable>
+    </Yayli>
   );
 }
 
 /** Duyurular | Bildirimler gibi sekmeli anahtar; seçili sekme koyu yeşil dolgu. */
 export function SekmeAnahtari<T extends string>(props: {
-  options: { key: T; label: string }[];
+  options: { key: T; label: string; testID?: string }[];
   value: T;
   onChange: (key: T) => void;
   testID?: string;
   ref?: GorunumRef;
 }) {
+  const [w, setW] = useState(0);
+  const sira = Math.max(
+    0,
+    props.options.findIndex((o) => o.key === props.value),
+  );
+  const parca = w / props.options.length;
+  const x = useRef(new Animated.Value(0)).current;
+  const ilk = useRef(true);
+  useEffect(() => {
+    if (!w) return;
+    if (ilk.current) x.setValue(sira * parca);
+    else
+      Animated.spring(x, {
+        toValue: sira * parca,
+        useNativeDriver: yerel,
+        stiffness: 320,
+        damping: 28,
+        mass: 0.9,
+      }).start();
+    ilk.current = false;
+  }, [sira, parca, w, x]);
   return (
     <View ref={props.ref} style={styles.segment} testID={props.testID}>
-      {props.options.map((o) => {
-        const on = o.key === props.value;
-        return (
-          <Pressable
-            key={o.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={o.label}
-            onPress={() => props.onChange(o.key)}
-            style={[styles.segmentItem, on && styles.segmentOn]}
-          >
-            <Text style={[styles.segmentText, on && { color: colors.onForest }]}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
+      <View style={styles.segmentIc} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {w > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.segmentOn, { width: parca, transform: [{ translateX: x }] }]}
+          />
+        ) : null}
+        {props.options.map((o) => {
+          const on = o.key === props.value;
+          return (
+            <Pressable
+              key={o.key}
+              testID={o.testID}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={o.label}
+              onPress={() => {
+                if (!on) titresim();
+                props.onChange(o.key);
+              }}
+              style={styles.segmentItem}
+            >
+              <Text style={[styles.segmentText, on && { color: colors.forest }]}>{o.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -188,12 +264,12 @@ export function TarihBasliSatir(props: {
 }) {
   const warn = props.tone === 'warning';
   return (
-    <Pressable
+    <Yayli
       testID={props.testID}
       accessibilityRole="button"
       accessibilityLabel={`${formatDateBox(props.date)} ${props.title}${props.badge ? `. ${props.badge}` : ''}`}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.dateRow, pressed && styles.pressed]}
+      style={[styles.dateRow]}
     >
       <View style={styles.dateBox}>
         <Text style={styles.dateText}>{formatDateBox(props.date)}</Text>
@@ -204,7 +280,7 @@ export function TarihBasliSatir(props: {
         </Text>
         {props.badge ? <Text style={styles.badgeLine}>{props.badge}</Text> : null}
       </View>
-    </Pressable>
+    </Yayli>
   );
 }
 
@@ -220,18 +296,18 @@ export function HizliErisimSeridi(props: { items: HizliErisimOgesi[]; testID?: s
   return (
     <View style={styles.quick} testID={props.testID}>
       {props.items.map((i) => (
-        <Pressable
+        <Yayli
           key={i.key}
           accessibilityRole="button"
           accessibilityLabel={i.label}
           onPress={i.onPress}
-          style={({ pressed }) => [styles.quickItem, pressed && styles.pressed]}
+          style={[styles.quickItem]}
         >
           <View style={styles.quickCircle}>{i.icon}</View>
           <Text style={styles.quickLabel} numberOfLines={2}>
             {i.label}
           </Text>
-        </Pressable>
+        </Yayli>
       ))}
     </View>
   );
@@ -364,38 +440,20 @@ export function Durum(props: {
 const styles = StyleSheet.create({
   button: {
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-    ...elevation.raised,
-  },
-  // Basılı düğme: hafifçe büyür ve gölgesi uzar (dokunulduğu belli olur).
-  buttonPressed: {
-    transform: [{ scale: 1.04 }],
-    shadowOpacity: 0.3,
-    elevation: 6,
+    paddingHorizontal: 18,
   },
   buttonDisabled: { opacity: 0.55 },
   buttonText: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, letterSpacing: 0.2 },
-  pressed: { transform: [{ scale: 1.03 }], shadowOpacity: 0.25, elevation: 5 },
-  // Kart: üstte ışık çizgisi, altta bir ton koyu kenar (hafif kabartı).
-  card: {
-    ...cardStyle,
-    borderWidth: 1,
-    borderTopColor: '#EAF6F4',
-    borderBottomWidth: 2,
-    borderBottomColor: '#C4DEDA',
-  },
+  card: cardStyle,
   chip: {
-    borderRadius: radius.pill,
+    borderRadius: 22,
     borderWidth: 1,
-    borderBottomWidth: 2,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     justifyContent: 'center',
+    ...elevation.card,
   },
-  chipOn: { borderBottomColor: '#14504F', ...elevation.card },
   chipText: { fontFamily: fontFamily.bold, fontSize: fontSize.small },
   badge: {
     alignSelf: 'flex-start',
@@ -417,14 +475,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: '#C4DEDA',
   },
   choiceOn: {
     backgroundColor: colors.pistachio,
     borderColor: colors.forest,
-    borderBottomColor: colors.forest,
-    ...elevation.card,
   },
   choiceTitle: { fontFamily: fontFamily.bold, fontSize: fontSize.row, color: colors.forest },
   choiceHint: {
@@ -432,16 +486,8 @@ const styles = StyleSheet.create({
     fontSize: fontSize.small,
     color: colors.textMuted,
   },
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.row,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 3,
-    gap: 3,
-    ...elevation.card,
-  },
+  segment: { backgroundColor: '#DFE9E8', borderRadius: 16, padding: 4 },
+  segmentIc: { flexDirection: 'row' },
   segmentItem: {
     flex: 1,
     minHeight: 44,
@@ -449,11 +495,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Seçili sekme: dolgulu ve kabartmalı (alt kenarı koyu).
+  // Seçili sekmenin kayan beyaz zemini.
   segmentOn: {
-    backgroundColor: colors.forest,
-    borderBottomWidth: 3,
-    borderBottomColor: '#14504F',
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    ...elevation.card,
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
   },
   segmentText: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.textMuted },
   dateRow: {

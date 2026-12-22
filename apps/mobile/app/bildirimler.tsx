@@ -1,22 +1,14 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  colors,
-  Durum,
-  elevation,
-  fontFamily,
-  fontSize,
-  formatDateBox,
-  homeColors,
-  radius,
-} from '@tarim/ui';
-import { Glyph } from '../src/components/HomeIcons';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors, fontFamily, formatDateBox, homeColors, Yayli } from '@tarim/ui';
+import { Bolum, Liste } from '../src/components/Gorsel';
 import { Icon } from '../src/components/Icon';
 import { localIso } from '../src/home/model';
 import { groupNotifications, notificationLook } from '../src/notifications/view';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
+import { Ok } from '../src/design/Hareket';
 import { withDeadline } from '../src/load/deadline';
 import { Screen } from '../src/components/Screen';
 import { tr } from '../src/i18n/tr';
@@ -97,98 +89,74 @@ export default function NotificationsScreen() {
   const satir = (n: NotificationItem, soluk: boolean) => {
     const look = notificationLook(n.id, n.tone);
     return (
-      <Pressable
+      <Yayli
         accessibilityRole="button"
         key={n.key}
-        style={({ pressed }) => [
-          styles.card,
-          styles[`serit_${look.kind}` as 'serit_hava'],
-          look.kind === 'uyari' && styles.cardWarn,
-          soluk && styles.soluk,
-          pressed && { transform: [{ scale: 1.02 }] },
-        ]}
+        olcek={0.985}
+        style={[styles.satir, soluk && styles.soluk]}
         testID="liste-satiri"
         accessibilityLabel={`${n.title}${soluk ? '' : `, ${t.unread}`}`}
         onPress={() => void ac(n)}
       >
-        <View style={[styles.iconBox, styles[`icon_${look.kind}` as 'icon_hava']]}>
-          <Icon name={look.icon} size={22} color="#FFFFFF" />
+        <View style={[styles.iconBox, { backgroundColor: RENK[look.kind as keyof typeof RENK] }]}>
+          <Icon name={look.icon} size={21} color="#FFFFFF" />
         </View>
         <View style={styles.body}>
           <Text style={[styles.title, soluk && styles.titleSoluk]}>{n.title}</Text>
           <Text style={styles.date}>{formatDateBox(n.date)}</Text>
         </View>
         {soluk ? null : <View style={styles.yeniNokta} />}
-      </Pressable>
+      </Yayli>
     );
   };
   const gruplar = (list: NotificationItem[], soluk: boolean) =>
     groupNotifications(list, localIso()).map((g) => (
-      <View key={`${soluk ? 'o' : 'y'}-${g.title}`} style={styles.group}>
-        <Text style={styles.groupTitle}>{g.title}</Text>
-        {g.items.map((n) => satir(n, soluk))}
-      </View>
+      <Bolum key={`${soluk ? 'o' : 'y'}-${g.title}`} title={g.title}>
+        <Liste>{g.items.map((n) => satir(n, soluk))}</Liste>
+      </Bolum>
     ));
   return (
     <Screen title={t.title}>
-      <View style={styles.hero} ref={hedefRef('bildirim.ozet')}>
-        {/* Çizimle zil (görseldeki sabit "1" rozeti gerçek sayıyla çelişiyordu). */}
-        <View style={styles.heroIcon}>
-          <Glyph k="bildirim" size={42} />
-          {yeni.length > 0 ? (
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>
-                {yeni.length > 9 ? '9+' : String(yeni.length)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={styles.heroText}>
-          <Text style={styles.heroTitle}>
-            {yeni.length > 0 ? t.unreadCount.replace('{{n}}', String(yeni.length)) : t.allRead}
-          </Text>
-          <Text style={styles.heroSub}>{t.note}</Text>
-        </View>
-      </View>
       {yeni.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          ref={hedefRef('bildirim.hepsi')}
-          testID="hepsini-okundu"
-          onPress={() => void hepsiniOku()}
-          style={({ pressed }) => [styles.readAll, pressed && { transform: [{ scale: 1.05 }] }]}
-        >
-          <Icon name="check" size={16} color="#FFFFFF" />
-          <Text style={styles.readAllText}>{t.markAllRead}</Text>
-        </Pressable>
+        <View style={styles.ust} ref={hedefRef('bildirim.ozet')}>
+          <Text style={styles.sayi}>{yeni.length} yeni</Text>
+          <Yayli
+            accessibilityRole="button"
+            ref={hedefRef('bildirim.hepsi')}
+            testID="hepsini-okundu"
+            onPress={() => void hepsiniOku()}
+            style={styles.hepsi}
+          >
+            <Icon name="check" size={18} color={colors.forest} />
+            <Text style={styles.hepsiYazi}>{t.markAllRead}</Text>
+          </Yayli>
+        </View>
       ) : null}
       {items === null && !failed ? <Iskelet /> : null}
       {failed ? <YuklemeHatasi onRetry={() => void load()} /> : null}
-      {items?.length === 0 ? <Durum kind="bos" text={t.empty} /> : null}
       <View style={styles.list} ref={hedefRef('bildirim.liste')} testID="bildirim-listesi">
-        {items && items.length > 0 && yeni.length === 0 ? (
+        {items && yeni.length === 0 ? (
           <View style={styles.temiz} testID="bildirim-temiz">
-            <Icon name="check" size={26} color={colors.forest} />
-            <Text style={styles.temizYazi}>
-              Yeni bildirim yok. Yeni bir şey olunca burada görünür.
-            </Text>
+            <View style={styles.temizDaire}>
+              <Icon name="check" size={40} color={colors.forest} />
+            </View>
+            <Text style={styles.temizYazi}>{t.allRead}</Text>
           </View>
         ) : null}
         {gruplar(yeni, false)}
         {okunan.length > 0 ? (
-          <Pressable
+          <Yayli
             accessibilityRole="button"
+            accessibilityState={{ expanded: okunanAcik }}
             testID="okunanlar"
             onPress={() => setOkunanAcik(!okunanAcik)}
-            style={({ pressed }) => [
-              styles.okunanDugme,
-              pressed && { transform: [{ scale: 1.02 }] },
-            ]}
+            style={styles.okunanDugme}
           >
-            <Text style={styles.okunanYazi}>
+            <Text style={styles.hepsiYazi}>
               {okunanAcik ? 'Okunanları gizle' : `Okunanlar (${okunan.length})`}
             </Text>
-          </Pressable>
+            <Ok acik={okunanAcik} renk={colors.forest} />
+          </Yayli>
         ) : null}
         {okunanAcik ? gruplar(okunan, true) : null}
       </View>
@@ -196,110 +164,69 @@ export default function NotificationsScreen() {
   );
 }
 
+const RENK = {
+  uyari: '#C77A00',
+  su: colors.water,
+  duyuru: homeColors.tabSelected,
+  hava: '#E39B1B',
+} as const;
+
 const styles = StyleSheet.create({
-  readAll: {
+  ust: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sayi: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 26,
+    letterSpacing: -0.6,
+    color: colors.ink,
+  },
+  hepsi: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    alignSelf: 'flex-end',
     minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: radius.card,
-    backgroundColor: colors.forest,
-  },
-  readAllText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#FFFFFF' },
-  hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: homeColors.band,
-    borderRadius: radius.card,
-    padding: 14,
-    ...elevation.raised,
-  },
-  heroIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    backgroundColor: homeColors.badge,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroBadgeText: { fontFamily: fontFamily.extrabold, fontSize: 12, color: '#FFFFFF' },
-  heroText: { flex: 1, gap: 2 },
-  heroTitle: { fontFamily: fontFamily.extrabold, fontSize: 18, color: homeColors.text },
-  heroSub: { fontFamily: fontFamily.medium, fontSize: 13, color: homeColors.text },
-  list: { gap: 14 },
-  group: { gap: 8 },
-  groupTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.forest },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...elevation.card,
-  },
-  cardWarn: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
-  soluk: { opacity: 0.7, elevation: 0, shadowOpacity: 0 },
-  titleSoluk: { fontFamily: fontFamily.medium },
-  serit_uyari: { borderLeftWidth: 5, borderLeftColor: '#C77A00' },
-  serit_su: { borderLeftWidth: 5, borderLeftColor: colors.water },
-  serit_duyuru: { borderLeftWidth: 5, borderLeftColor: homeColors.tabSelected },
-  serit_hava: { borderLeftWidth: 5, borderLeftColor: '#E39B1B' },
-  yeniNokta: { width: 12, height: 12, borderRadius: 6, backgroundColor: homeColors.badge },
-  temiz: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 14,
-    borderRadius: radius.card,
+    borderRadius: 22,
     backgroundColor: colors.pistachio,
   },
-  temizYazi: {
-    flex: 1,
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.body,
-    color: colors.forest,
+  hepsiYazi: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
+  list: { gap: 14 },
+  satir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 66,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
+  soluk: { opacity: 0.72 },
+  titleSoluk: { fontFamily: fontFamily.medium },
+  yeniNokta: { width: 10, height: 10, borderRadius: 5, backgroundColor: homeColors.badge },
+  temiz: { alignItems: 'center', gap: 12, paddingVertical: 34 },
+  temizDaire: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.pistachio,
+  },
+  temizYazi: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.ink },
   okunanDugme: {
     alignSelf: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 44,
+    paddingHorizontal: 16,
   },
-  okunanYazi: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
   iconBox: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon_uyari: { backgroundColor: '#C77A00' },
-  icon_su: { backgroundColor: colors.water },
-  icon_duyuru: { backgroundColor: homeColors.tabSelected },
-  icon_hava: { backgroundColor: '#E39B1B' },
   body: { flex: 1, gap: 2 },
-  title: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
+  title: { fontFamily: fontFamily.bold, fontSize: 15, lineHeight: 21, color: colors.ink },
   date: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
 });

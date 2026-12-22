@@ -179,7 +179,7 @@ export function Bos({ children }: { children: ReactNode }) {
 export const yetkiliText = StyleSheet.create({
   body: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: homeColors.text },
   muted: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
-  strong: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest },
+  strong: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.ink },
   label: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
 });
 
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     ...elevation.card,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  cardTitle: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest, flex: 1 },
+  cardTitle: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.ink, flex: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: {
     flexGrow: 1,

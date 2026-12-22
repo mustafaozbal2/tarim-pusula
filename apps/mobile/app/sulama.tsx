@@ -2,11 +2,15 @@ import { hedefRef } from '../src/tanitim/hedef';
 import type { CommandDto, DeviceStatusDto } from '@tarim/schemas';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, fontFamily, fontSize, radius, spacing } from '@tarim/ui';
+import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
+import { Button, Card, colors, fontFamily, fontSize, spacing, Yayli } from '@tarim/ui';
 import { ApiError, NetworkError, type DeviceDto } from '../src/api/client';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
 import { Icon } from '../src/components/Icon';
+import { Acilir } from '../src/design/Hareket';
+import { Su } from '../src/design/Su';
 import { tr } from '../src/i18n/tr';
 import {
   DEFAULT_DURATION,
@@ -24,6 +28,13 @@ import { api } from '../src/session';
 
 const t = tr.irrigation;
 const POLL_MS = 2500;
+const SAHNE = 440;
+const HALKA = 216;
+const KALIN = 12;
+const R = (HALKA - KALIN) / 2;
+const CEVRE = 2 * Math.PI * R;
+/** Vananın en çok açık kalabileceği süre (sunucu ve cihaz da sınırlar). */
+const AZAMI_DK = 30;
 
 function errorMessage(e: unknown): string {
   if (e instanceof NetworkError) return t.netError;
@@ -44,6 +55,8 @@ const stepColor: Record<StepState, string> = {
 export default function IrrigationScreen() {
   const { deviceId } = useLocalSearchParams<{ deviceId?: string }>();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [device, setDevice] = useState<DeviceDto | null | undefined>(undefined);
   const [status, setStatus] = useState<DeviceStatusDto | null>(null);
   const [command, setCommand] = useState<CommandDto | null>(null);
@@ -52,7 +65,6 @@ export default function IrrigationScreen() {
   const [minutes, setMinutes] = useState<number>(DEFAULT_DURATION);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [autoNote, setAutoNote] = useState(false);
   // Pusula önerisi: tarlanın bugünkü su ihtiyacı (hesap varsa). Yoksa "henüz yok" yazılır.
   const [waterText, setWaterText] = useState<string | null>(null);
   const deviceRef = useRef<DeviceDto | null>(null);
@@ -152,8 +164,9 @@ export default function IrrigationScreen() {
   const running = phase === 'running';
   const stoppable = running || phase === 'waiting';
   const title = running ? t.running : phase === 'unknown' ? t.unknown : t.closed;
+  const kalan = running ? remainingMinutes(status!, now) : 0;
   const sub = running
-    ? t.remaining.replace('{{min}}', String(remainingMinutes(status!, now)))
+    ? t.remaining.replace('{{min}}', String(kalan))
     : phase === 'unknown'
       ? t.unknownHint
       : status?.lastRun
@@ -161,64 +174,107 @@ export default function IrrigationScreen() {
             .replace('{{when}}', whenText(status.lastRun.at, now))
             .replace('{{min}}', String(status.lastRun.minutes))
         : t.noRun;
+  const sahneBoyu = SAHNE + insets.top;
 
   return (
     <>
       <FlowScreen
-        footer={
-          <>
-            <View style={styles.auditRow} ref={hedefRef('sulama.kayit')}>
-              <Icon name="warning" size={18} color={colors.textMuted} />
-              <Text style={styles.audit}>{t.audit}</Text>
-            </View>
-            {stoppable ? (
-              <Button label={t.stop} variant="danger" onPress={() => void send('close')} />
-            ) : (
-              <Button
-                ref={hedefRef('sulama.baslat')}
-                label={t.start}
-                variant="water"
-                onPress={() => {
-                  setError(null);
-                  setAsking(true);
-                }}
+        kahraman={{
+          yukseklik: sahneBoyu,
+          zemin: (
+            <View style={[styles.zemin, { height: sahneBoyu }]}>
+              <Su
+                w={Math.min(width, 430)}
+                h={sahneBoyu}
+                oran={running ? 0.66 : phase === 'waiting' ? 0.4 : 0.2}
+                hizli={running}
               />
-            )}
-          </>
+            </View>
+          ),
+          on: (
+            <View ref={hedefRef('sulama.durum')} style={styles.sahne} testID="vana-durum">
+              <View style={styles.cihaz}>
+                <View
+                  style={[
+                    styles.cihazNokta,
+                    { backgroundColor: status?.online ? '#5FD394' : '#F2C14E' },
+                  ]}
+                />
+                <Text style={styles.cihazYazi} numberOfLines={1}>
+                  {device?.name ?? ''} · {status?.online ? t.online : t.offline}
+                </Text>
+              </View>
+              <View style={styles.halka}>
+                <Svg width={HALKA} height={HALKA} style={StyleSheet.absoluteFill}>
+                  <Circle
+                    cx={HALKA / 2}
+                    cy={HALKA / 2}
+                    r={R}
+                    stroke="rgba(255,255,255,0.22)"
+                    strokeWidth={KALIN}
+                    fill="rgba(6,38,48,0.35)"
+                  />
+                  {running ? (
+                    <Circle
+                      cx={HALKA / 2}
+                      cy={HALKA / 2}
+                      r={R}
+                      stroke="#FFFFFF"
+                      strokeWidth={KALIN}
+                      strokeLinecap="round"
+                      strokeDasharray={`${CEVRE * Math.min(1, kalan / AZAMI_DK)} ${CEVRE}`}
+                      transform={`rotate(-90 ${HALKA / 2} ${HALKA / 2})`}
+                      fill="none"
+                    />
+                  ) : null}
+                </Svg>
+                {running ? (
+                  <Text style={styles.dakika}>
+                    {kalan}
+                    <Text style={styles.dk}> dk</Text>
+                  </Text>
+                ) : (
+                  <Icon name="drop" size={54} color="#FFFFFF" />
+                )}
+                <Text style={styles.heroTitle}>{title}</Text>
+              </View>
+              <Text style={styles.heroSub}>{sub}</Text>
+            </View>
+          ),
+        }}
+        footer={
+          stoppable ? (
+            <Button
+              label={t.stop}
+              variant="danger"
+              style={styles.anaDugme}
+              onPress={() => void send('close')}
+            />
+          ) : (
+            <Button
+              ref={hedefRef('sulama.baslat')}
+              label={t.start}
+              variant="water"
+              style={styles.anaDugme}
+              onPress={() => {
+                setError(null);
+                setAsking(true);
+              }}
+            />
+          )
         }
       >
         <FlowHeader title={t.pageTitle} />
-        <View>
-          <Text accessibilityRole="header" style={styles.title}>
-            {t.title}
-          </Text>
-          <Text style={styles.muted}>
-            {device?.name ?? ''} · {status?.online ? t.online : t.offline}
-          </Text>
-        </View>
-
-        <View style={styles.hero} ref={hedefRef('sulama.durum')} testID="vana-durum">
-          <View style={[styles.drop, { backgroundColor: running ? colors.water : '#2F5A49' }]}>
-            <Icon name="drop" size={44} color={running ? '#FFFFFF' : '#CFE0D6'} />
-          </View>
-          <Text style={styles.heroTitle}>{title}</Text>
-          <Text style={styles.heroSub}>{sub}</Text>
-        </View>
-
-        {!showSteps ? (
-          <Card style={styles.advice}>
-            <Text style={styles.adviceTitle}>{waterText ? t.adviceHas : t.advice}</Text>
-            <Text style={styles.muted} ref={hedefRef('sulama.oneri')} testID="sulama-oneri">
-              {waterText ? t.adviceNeed.replace('{{mm}}', waterText) : t.adviceBody}
-            </Text>
-          </Card>
-        ) : null}
+        {phase === 'failed' ? <Notice tone="warn">{failText(command)}</Notice> : null}
+        {error ? <Notice tone="warn">{error}</Notice> : null}
 
         {showSteps ? (
-          <Card style={{ gap: spacing.md }}>
+          <Card style={{ gap: 14 }}>
             {steps.map((s) => (
               <View key={s.key} style={styles.stepRow} testID={`adim-${s.key}`}>
-                <View style={[styles.dot, { backgroundColor: stepColor[s.state] }]} />
+                <View style={[styles.dot, { backgroundColor: stepColor[s.state] }]}>
+                  {s.state === 'done' ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
+                </View>
                 <Text style={styles.step}>
                   {s.label}
                   {s.state === 'active' ? ' …' : ''}
@@ -226,27 +282,24 @@ export default function IrrigationScreen() {
               </View>
             ))}
           </Card>
-        ) : null}
-
-        {phase === 'failed' ? <Notice tone="warn">{failText(command)}</Notice> : null}
-        {error ? <Notice tone="warn">{error}</Notice> : null}
-
-        {!stoppable ? (
-          <View style={styles.modeRow} ref={hedefRef('sulama.kip')}>
-            <View style={[styles.mode, styles.modeOn]}>
-              <Text style={[styles.modeText, { color: '#FFFFFF' }]}>{t.manual}</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.auto}
-              onPress={() => setAutoNote(true)}
-              style={styles.mode}
+        ) : (
+          <Card style={styles.ihtiyac}>
+            <Text style={styles.ihtiyacAd}>Bugünkü su ihtiyacı</Text>
+            <Text
+              style={waterText ? styles.ihtiyacDeger : styles.muted}
+              ref={hedefRef('sulama.oneri')}
+              testID="sulama-oneri"
             >
-              <Text style={styles.modeText}>{t.auto}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {autoNote ? <Notice>{t.autoSoon}</Notice> : null}
+              {waterText ?? 'Bu ürün için hesap hazır değil'}
+            </Text>
+          </Card>
+        )}
+
+        <View ref={hedefRef('sulama.kayit')}>
+          <Acilir baslik="Güvenlik ve kayıt">
+            <Text style={styles.muted}>{t.audit}</Text>
+          </Acilir>
+        </View>
       </FlowScreen>
 
       <Modal
@@ -257,12 +310,13 @@ export default function IrrigationScreen() {
       >
         <View style={styles.scrim}>
           <View style={styles.sheet}>
+            <View style={styles.tutamac} />
             <Text style={styles.big}>{t.askTitle}</Text>
-            <Text style={styles.muted}>{t.askBody.replace('{{name}}', device?.name ?? '')}</Text>
             <View style={styles.durations}>
               {DURATIONS.map((m) => (
-                <Pressable
+                <Yayli
                   key={m}
+                  olcek={0.94}
                   accessibilityRole="button"
                   accessibilityState={{ selected: minutes === m }}
                   accessibilityLabel={t.minutes.replace('{{min}}', String(m))}
@@ -271,11 +325,15 @@ export default function IrrigationScreen() {
                   testID={`sure-${m}`}
                 >
                   <Text style={[styles.durationText, minutes === m && { color: '#FFFFFF' }]}>
-                    {t.minutes.replace('{{min}}', String(m))}
+                    {m}
                   </Text>
-                </Pressable>
+                  <Text style={[styles.durationAlt, minutes === m && { color: '#DCEBF3' }]}>
+                    dk
+                  </Text>
+                </Yayli>
               ))}
             </View>
+            <Text style={styles.muted}>{t.askBody.replace('{{name}}', device?.name ?? '')}</Text>
             <View style={styles.sheetButtons}>
               <Button
                 label={t.cancel}
@@ -298,77 +356,95 @@ export default function IrrigationScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.forest },
-  big: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.forest },
-  empty: { gap: spacing.md, alignItems: 'stretch' },
+  big: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 22,
+    letterSpacing: -0.4,
+    color: colors.ink,
+  },
+  empty: { gap: 14, alignItems: 'stretch' },
   emptyIcon: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: 21,
     backgroundColor: colors.waterSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
-  hero: {
-    backgroundColor: colors.forest,
-    borderRadius: radius.card,
-    padding: 22,
+  muted: { fontFamily: fontFamily.semibold, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  zemin: { backgroundColor: '#0D3E4C' },
+  sahne: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 50, gap: 14 },
+  cihaz: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    maxWidth: '88%',
+    backgroundColor: 'rgba(4,30,38,0.45)',
   },
-  drop: { width: 96, height: 96, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontFamily: fontFamily.extrabold, fontSize: 20, color: '#FFFFFF', marginTop: 8 },
+  cihazNokta: { width: 9, height: 9, borderRadius: 5 },
+  cihazYazi: { flexShrink: 1, fontFamily: fontFamily.bold, fontSize: 14, color: '#FFFFFF' },
+  halka: { width: HALKA, height: HALKA, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  dakika: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 64,
+    lineHeight: 72,
+    letterSpacing: -3,
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+  dk: { fontSize: 22, letterSpacing: 0 },
+  heroTitle: { fontFamily: fontFamily.extrabold, fontSize: 21, color: '#FFFFFF' },
   heroSub: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.small,
-    color: '#CFE0D6',
+    fontFamily: fontFamily.bold,
+    fontSize: 14,
+    color: '#FFFFFF',
     textAlign: 'center',
+    textShadowColor: 'rgba(5,25,30,0.5)',
+    textShadowRadius: 8,
   },
-  advice: { gap: 4 },
-  adviceTitle: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  dot: { width: 22, height: 22, borderRadius: 11 },
-  step: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest, flex: 1 },
-  modeRow: { flexDirection: 'row', gap: spacing.sm },
-  mode: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+  anaDugme: { minHeight: 58, borderRadius: 20 },
+  ihtiyac: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 64 },
+  ihtiyacAd: { flex: 1, fontFamily: fontFamily.bold, fontSize: fontSize.row, color: colors.ink },
+  ihtiyacDeger: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.water },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  dot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modeOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  modeText: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
-  auditRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  audit: {
-    flex: 1,
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-  },
-  scrim: { flex: 1, backgroundColor: '#14392B99', justifyContent: 'flex-end' },
+  step: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.ink, flex: 1 },
+  scrim: { flex: 1, backgroundColor: 'rgba(6,30,36,0.55)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: spacing.xl,
-    gap: spacing.md,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 22,
+    paddingBottom: 30,
+    gap: 16,
   },
-  durations: { flexDirection: 'row', gap: spacing.sm },
+  tutamac: {
+    alignSelf: 'center',
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#CFDEDC',
+  },
+  durations: { flexDirection: 'row', gap: 10 },
   duration: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 96,
+    borderRadius: 22,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  durationOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  durationText: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
-  sheetButtons: { flexDirection: 'row', gap: spacing.sm },
+  durationOn: { backgroundColor: colors.water },
+  durationText: { fontFamily: fontFamily.extrabold, fontSize: 32, color: colors.ink },
+  durationAlt: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.textMuted },
+  sheetButtons: { flexDirection: 'row', gap: 10 },
 });

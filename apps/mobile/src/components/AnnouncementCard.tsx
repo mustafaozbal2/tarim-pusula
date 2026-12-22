@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   // Yetkili fotoğrafı 16:9 kırpılır; 16:10 ile yüz/başlık kesilmez.
   image: { width: '100%', aspectRatio: 16 / 10, borderRadius: 10, backgroundColor: colors.card },
   meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontFamily: fontFamily.extrabold, fontSize: 18, lineHeight: 24, color: colors.forest },
+  title: { fontFamily: fontFamily.extrabold, fontSize: 18, lineHeight: 24, color: colors.ink },
   body: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,

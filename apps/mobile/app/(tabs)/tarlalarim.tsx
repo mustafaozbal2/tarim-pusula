@@ -1,20 +1,23 @@
 import { hedefRef } from '../../src/tanitim/hedef';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState, type ComponentRef, type Ref } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import {
   Button,
   Card,
   colors,
   Durum,
+  elevation,
   fontFamily,
   fontSize,
-  homeColors,
   Rozet,
   SekmeAnahtari,
+  Yayli,
 } from '@tarim/ui';
-import { IMAGE_FILES } from '../../src/assets';
-import { SayfaGorseli } from '../../src/components/Gorsel';
+import { Icon, type IconName } from '../../src/components/Icon';
+import { UYDU_ATIF, UyduKare } from '../../src/components/UyduKare';
+import { SELECTED } from '../../src/today/load';
 import type { DeviceDto, FieldDto } from '../../src/api/client';
 import FieldMap from '../../src/components/FieldMap';
 import { BilgiKarti, OzetKarolari } from '../../src/components/BilgiKarti';
@@ -92,6 +95,15 @@ export default function FieldsScreen() {
   // Arka planda gönderim bitince liste kendiliğinden yenilenir.
   useEffect(() => queue.subscribe(() => void load()), [load]);
 
+  // Seçim uygulamanın her yerinde geçerlidir: ana sayfa, hava ve takvim bu tarlayı gösterir.
+  useEffect(() => {
+    void kv.get(SELECTED).then((id) => id && setSelectedId(id));
+  }, []);
+  const sec = (id: string) => {
+    setSelectedId(id);
+    void kv.set(SELECTED, id);
+  };
+
   const empty = (cache?.fields.length ?? 0) === 0 && waiting.length === 0;
   const fieldsShown = (cache?.fields ?? []).filter((f) =>
     `${f.name} ${f.village ?? ''} ${f.district ?? ''} ${f.province ?? ''}`
@@ -115,7 +127,6 @@ export default function FieldsScreen() {
 
   return (
     <Screen title={t.title}>
-      <SayfaGorseli image="genis_tarla.jpg" text={tf.hero} />
       {bilgi ? <Notice>{bilgi}</Notice> : null}
       <PendingProposals onChanged={() => void load()} />
       <OzetKarolari
@@ -145,23 +156,22 @@ export default function FieldsScreen() {
           ) : (
             <Durum kind="bos" text={tf.mapHint} />
           )}
-          <Text style={styles.detail}>
-            {tf.selected}: {selected?.name ?? '-'}
-          </Text>
         </Card>
       ) : null}
-      <TextInput
-        ref={hedefRef('tarla.ara')}
-        accessibilityLabel={tf.search}
-        placeholder={tf.search}
-        placeholderTextColor={colors.textMuted}
-        value={query}
-        onChangeText={setQuery}
-        style={styles.search}
-      />
+      {(cache?.fields.length ?? 0) > 3 || query ? (
+        <TextInput
+          ref={hedefRef('tarla.ara')}
+          accessibilityLabel={tf.search}
+          placeholder={tf.search}
+          placeholderTextColor={colors.textMuted}
+          value={query}
+          onChangeText={setQuery}
+          style={styles.search}
+        />
+      ) : null}
       {waiting.map((w) => (
         <Card key={w.id} style={styles.card}>
-          <Text style={styles.name}>
+          <Text style={styles.bekleyen}>
             {w.kind === 'field-update'
               ? (w.patch.name ?? cache?.fields.find((f) => f.id === w.fieldId)?.name ?? '')
               : w.payload.name}
@@ -169,72 +179,79 @@ export default function FieldsScreen() {
           <Rozet label={t.waiting} />
         </Card>
       ))}
-      {fieldsShown.map((f) => (
-        <Card
-          key={f.id}
-          ref={f.id === fieldsShown[0]?.id ? hedefRef('tarla.kart') : undefined}
-          style={[styles.card, selected?.id === f.id && styles.cardOn]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${tf.selected}: ${f.name}`}
-            onPress={() => setSelectedId(f.id)}
-            style={styles.head}
+      {fieldsShown.map((f) => {
+        const secili = selected?.id === f.id;
+        const vanalar = devices.filter((d) => d.fieldId === f.id);
+        const git = (yol: '/ndvi' | '/takvim' | '/arazi-duzenle') =>
+          router.push({ pathname: yol, params: { fieldId: f.id } });
+        return (
+          <View
+            key={f.id}
+            ref={f.id === fieldsShown[0]?.id ? hedefRef('tarla.kart') : undefined}
+            style={styles.kart}
           >
-            <View style={styles.no}>
-              <Text style={styles.noText}>{(cache?.fields.indexOf(f) ?? 0) + 1}</Text>
-            </View>
-            <Image source={IMAGE_FILES['ikon_tarla.png'] as number} style={styles.pic} />
-            <View style={styles.headText}>
-              <Text style={styles.name} testID="tarla-karti">
-                {f.name}
-              </Text>
-              <Text style={styles.detail}>
-                {[f.village, f.district, f.province].filter(Boolean).join(' · ')}
-              </Text>
-              <Text style={styles.cropLine}>
-                {cropNames[f.cropId ?? ''] ??
-                  tr.commonCrops.find((c) => c.id === f.cropId)?.name ??
-                  tr.ndvi.notSet}
-                {f.areaDecare
-                  ? ` · ${f.areaDecare.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${t.area}`
-                  : ''}
-              </Text>
-            </View>
-          </Pressable>
-          <View style={styles.actions}>
-            <Button
-              label={tr.ndvi.open}
-              variant="secondary"
-              style={styles.action}
-              onPress={() => router.push({ pathname: '/ndvi', params: { fieldId: f.id } })}
-            />
-            <Button
-              label={tr.calendar.open}
-              variant="secondary"
-              style={styles.action}
-              onPress={() => router.push({ pathname: '/takvim', params: { fieldId: f.id } })}
-            />
-          </View>
-          <Button
-            label={tf.edit}
-            variant="secondary"
-            ref={hedefRef('tarla.guncelle')}
-            testID="tarla-guncelle"
-            onPress={() => router.push({ pathname: '/arazi-duzenle', params: { fieldId: f.id } })}
-          />
-          {devices
-            .filter((d) => d.fieldId === f.id)
-            .map((d) => (
-              <Button
-                key={d.id}
-                label={`${tr.irrigation.openValve}: ${d.name}`}
-                variant="water"
-                onPress={() => router.push({ pathname: '/sulama', params: { deviceId: d.id } })}
+            <Yayli
+              olcek={0.98}
+              accessibilityRole="button"
+              accessibilityState={{ selected: secili }}
+              accessibilityLabel={`${tf.selected}: ${f.name}`}
+              onPress={() => sec(f.id)}
+              style={styles.resim}
+            >
+              <UyduKare lat={f.lat} lon={f.lon} h={156}>
+                {secili ? (
+                  <Animated.View entering={ZoomIn.springify()} style={styles.tik}>
+                    <Icon name="check" size={16} color="#FFFFFF" />
+                  </Animated.View>
+                ) : null}
+                <View style={styles.yazi}>
+                  <Text style={styles.name} testID="tarla-karti" numberOfLines={1}>
+                    {f.name}
+                  </Text>
+                  <Text style={styles.detail} numberOfLines={1}>
+                    {[
+                      cropNames[f.cropId ?? ''] ??
+                        tr.commonCrops.find((c) => c.id === f.cropId)?.name ??
+                        tr.ndvi.notSet,
+                      f.areaDecare
+                        ? `${f.areaDecare.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${t.area}`
+                        : null,
+                      f.village ?? f.district ?? f.province,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+              </UyduKare>
+            </Yayli>
+            <View style={styles.actions}>
+              <Eylem icon="leaf" ad="Yeşillik" onPress={() => git('/ndvi')} />
+              <Eylem
+                icon="calendar"
+                ad="Takvim"
+                okunan="Tarla takvimi"
+                onPress={() => git('/takvim')}
               />
-            ))}
-        </Card>
-      ))}
+              {vanalar.map((d) => (
+                <Eylem
+                  key={d.id}
+                  icon="drop"
+                  ad="Sula"
+                  okunan={`${tr.irrigation.openValve}: ${d.name}`}
+                  onPress={() => router.push({ pathname: '/sulama', params: { deviceId: d.id } })}
+                />
+              ))}
+              <Eylem
+                icon="settings"
+                ad="Düzenle"
+                ref={hedefRef('tarla.guncelle')}
+                testID="tarla-guncelle"
+                onPress={() => git('/arazi-duzenle')}
+              />
+            </View>
+          </View>
+        );
+      })}
       {!empty && fieldsShown.length === 0 && query ? <Durum kind="bos" text={tf.noMatch} /> : null}
       {!settled && !cache ? <Iskelet rows={2} /> : null}
       {empty && settled && !(offline && !cache) ? (
@@ -250,6 +267,7 @@ export default function FieldsScreen() {
           router.push('/tarla-ekle');
         }}
       />
+      {fieldsShown.length > 0 ? <Text style={styles.atif}>{UYDU_ATIF}</Text> : null}
       <BilgiKarti
         title={tf.howTitle}
         lines={[...tf.how]}
@@ -260,43 +278,77 @@ export default function FieldsScreen() {
   );
 }
 
+/** Kartın altındaki küçük eylem: ikon + tek kelime. */
+function Eylem({
+  icon,
+  ad,
+  okunan,
+  onPress,
+  testID,
+  ref,
+}: {
+  icon: IconName;
+  ad: string;
+  okunan?: string;
+  onPress: () => void;
+  testID?: string;
+  ref?: Ref<ComponentRef<typeof View>>;
+}) {
+  return (
+    <Yayli
+      ref={ref}
+      olcek={0.9}
+      accessibilityRole="button"
+      accessibilityLabel={okunan ?? ad}
+      testID={testID}
+      onPress={onPress}
+      style={styles.eylem}
+    >
+      <Icon name={icon} size={21} color={colors.forest} />
+      <Text style={styles.eylemAd}>{ad}</Text>
+    </Yayli>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { gap: 8 },
-  // Seçili tarla: kalın koyu çerçeve ve daha derin gölge.
-  cardOn: {
-    borderColor: colors.forest,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderBottomColor: '#14504F',
-  },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  no: {
+  kart: { backgroundColor: colors.surface, borderRadius: 26, padding: 6, ...elevation.card },
+  resim: { borderRadius: 20, overflow: 'hidden' },
+  tik: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: homeColors.band,
+    backgroundColor: '#17A35E',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  noText: { fontFamily: fontFamily.extrabold, fontSize: 15, color: homeColors.text },
-  pic: { width: 54, height: 54 },
-  headText: { flex: 1, gap: 2 },
-  cropLine: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
-  mapCard: { gap: 6, padding: 6 },
-  map: { height: 190, borderRadius: 8, overflow: 'hidden' },
-  name: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
-  detail: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
-  actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1 },
+  yazi: { flex: 1, justifyContent: 'flex-end', padding: 14, gap: 1 },
+  name: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 21,
+    letterSpacing: -0.4,
+    color: '#FFFFFF',
+  },
+  bekleyen: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.ink },
+  detail: { fontFamily: fontFamily.semibold, fontSize: 14, color: 'rgba(255,255,255,0.92)' },
+  actions: { flexDirection: 'row', paddingTop: 4 },
+  eylem: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  eylemAd: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.ink },
+  mapCard: { padding: 6 },
+  map: { height: 340, borderRadius: 18, overflow: 'hidden' },
+  atif: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
   search: {
-    minHeight: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 48,
+    borderRadius: 16,
     backgroundColor: colors.surface,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: colors.forest,
+    color: colors.ink,
   },
 });

@@ -1,19 +1,9 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import {
-  Button,
-  colors,
-  Durum,
-  elevation,
-  fontFamily,
-  fontSize,
-  homeColors,
-  radius,
-} from '@tarim/ui';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button, colors, elevation, fontFamily, fontSize, homeColors, radius } from '@tarim/ui';
 import type { MyQuestionDto } from '../src/api/client';
-import { IMAGE_FILES } from '../src/assets';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { tr } from '../src/i18n/tr';
@@ -45,16 +35,9 @@ export default function Sorularim() {
 
   return (
     <Screen title={t.title}>
-      <View style={styles.hero}>
-        <Image source={IMAGE_FILES['ikon_uzman.png'] as number} style={styles.heroIcon} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.heroTitle}>{t.hero}</Text>
-          <Text style={styles.heroSub}>{t.sub}</Text>
-        </View>
-      </View>
       {items === null && !failed ? <Iskelet /> : null}
       {failed ? <YuklemeHatasi onRetry={() => void load()} /> : null}
-      {items?.length === 0 ? <Durum kind="bos" text={t.empty} /> : null}
+      {items?.length === 0 ? <Text style={styles.bos}>{t.empty}</Text> : null}
       <View style={{ gap: 10 }} ref={hedefRef('sorularim.liste')} testID="sorularim-listesi">
         {items?.map((q) => {
           const done = q.status === 'cevaplandi';
@@ -99,18 +82,13 @@ export default function Sorularim() {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: homeColors.band,
-    borderRadius: radius.card,
-    padding: 14,
-    ...elevation.raised,
+  bos: {
+    paddingVertical: 28,
+    textAlign: 'center',
+    fontFamily: fontFamily.extrabold,
+    fontSize: 19,
+    color: colors.ink,
   },
-  heroIcon: { width: 60, height: 60 },
-  heroTitle: { fontFamily: fontFamily.extrabold, fontSize: 18, color: homeColors.text },
-  heroSub: { fontFamily: fontFamily.semibold, fontSize: 13, color: homeColors.text },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
@@ -130,6 +108,6 @@ const styles = StyleSheet.create({
   question: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: homeColors.text },
   date: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
   answer: { backgroundColor: colors.pistachio, borderRadius: 12, padding: 10, gap: 4 },
-  answerTitle: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.forest },
+  answerTitle: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.ink },
   answerText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: homeColors.text },
 });

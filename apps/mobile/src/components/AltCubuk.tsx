@@ -1,9 +1,18 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { fontFamily, homeColors } from '@tarim/ui';
+import { fontFamily, homeColors, Yayli } from '@tarim/ui';
 import { Robot } from '../asistan/Robot';
 import { hedefRef } from '../tanitim/hedef';
 import { ALT_SEKMELER, altCubukGorunur, type Anahtar } from './altCubukYol';
@@ -12,6 +21,8 @@ const KOYU = '#14504F';
 /** Orta düğmenin banttan yukarı taştığı yükseklik. */
 const TASMA = 20;
 const DAIRE = 62;
+const HAP_W = 54;
+const HAP_H = 34;
 
 function Ikon({ k, renk }: { k: Anahtar; renk: string }) {
   const p = { width: 24, height: 24, viewBox: '0 0 24 24' } as const;
@@ -106,10 +117,53 @@ export function AltCubuk() {
       b.remove();
     };
   }, []);
+  // Seçili sekmenin beyaz zemini sekmeler arasında yayla kayar; ortadaki robot seçiliyken söner.
+  const [en, setEn] = useState(0);
+  const sira = ALT_SEKMELER.findIndex((s) => s.eslesen.test(yol));
+  const ortada = sira < 0 || ALT_SEKMELER[sira]?.key === 'yz';
+  const parca = (en - 12) / ALT_SEKMELER.length;
+  const x = useSharedValue(-1);
+  const gor = useSharedValue(0);
+  useEffect(() => {
+    if (!en) return;
+    gor.value = withTiming(ortada ? 0 : 1, { duration: 180 });
+    if (ortada) return;
+    const h = 6 + sira * parca + (parca - HAP_W) / 2;
+    x.value =
+      x.value < 0 || gor.value === 0
+        ? h
+        : withSpring(h, { stiffness: 260, damping: 24, mass: 0.9 });
+  }, [sira, ortada, parca, en, x, gor]);
+  const zemin = useAnimatedStyle(() => ({
+    opacity: gor.value,
+    transform: [{ translateX: x.value }, { scale: 0.7 + gor.value * 0.3 }],
+  }));
+  // Robotun çevresinde yavaşça genişleyip sönen halka: "bana sor" daveti.
+  const halka = useSharedValue(0);
+  useEffect(() => {
+    halka.value = withRepeat(
+      withTiming(1, { duration: 2600, easing: Easing.out(Easing.quad) }),
+      -1,
+    );
+  }, [halka]);
+  const halkaSt = useAnimatedStyle(() => ({
+    opacity: (1 - halka.value) * 0.55,
+    transform: [{ scale: 1 + halka.value * 0.38 }],
+  }));
   if (klavye || !altCubukGorunur(yol)) return null;
   return (
-    <View testID="alt-cubuk" style={styles.kap} pointerEvents="box-none">
-      <View style={styles.bant} pointerEvents="none" />
+    <View
+      testID="alt-cubuk"
+      style={styles.kap}
+      pointerEvents="box-none"
+      onLayout={(e) => setEn(e.nativeEvent.layout.width)}
+    >
+      <LinearGradient
+        colors={['#58BFC0', homeColors.band, '#43A8A9']}
+        style={styles.bant}
+        pointerEvents="none"
+      />
+      <Animated.View pointerEvents="none" style={[styles.secili, zemin]} />
       <View
         style={[styles.satir, { paddingBottom: Math.max(insets.bottom, 6) }]}
         pointerEvents="box-none"
@@ -121,7 +175,8 @@ export function AltCubuk() {
           };
           if (s.key === 'yz') {
             return (
-              <Pressable
+              <Yayli
+                olcek={0.9}
                 key={s.key}
                 ref={hedefRef('alt.yz')}
                 testID="alt-yz"
@@ -131,18 +186,20 @@ export function AltCubuk() {
                 onPress={git}
                 style={styles.orta}
               >
+                <Animated.View pointerEvents="none" style={[styles.halka, halkaSt]} />
                 <View style={styles.daire}>
                   <Robot size={50} id="robot-alt" />
                 </View>
                 <Text style={[styles.yazi, styles.yaziOrta]} numberOfLines={1}>
                   {s.ad}
                 </Text>
-              </Pressable>
+              </Yayli>
             );
           }
           const renk = acik ? KOYU : '#FFFFFF';
           return (
-            <Pressable
+            <Yayli
+              olcek={0.88}
               key={s.key}
               ref={hedefRef(`alt.${s.key}`)}
               testID={`alt-${s.key}`}
@@ -152,7 +209,7 @@ export function AltCubuk() {
               onPress={git}
               style={styles.oge}
             >
-              <View style={[styles.hap, acik && styles.hapAcik]}>
+              <View style={styles.hap}>
                 <Ikon k={s.key} renk={renk} />
               </View>
               <Text
@@ -161,7 +218,7 @@ export function AltCubuk() {
               >
                 {s.ad}
               </Text>
-            </Pressable>
+            </Yayli>
           );
         })}
       </View>
@@ -177,29 +234,34 @@ const styles = StyleSheet.create({
     right: 0,
     top: TASMA,
     bottom: 0,
-    backgroundColor: homeColors.band,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
   satir: { flexDirection: 'row', paddingHorizontal: 6, alignItems: 'flex-start' },
   oge: { flex: 1, alignItems: 'center', paddingTop: TASMA + 8, gap: 3, minHeight: 56 },
-  // Kabartmalı düğme: bandan biraz açık dolgu, ışık kenarı, kısa gölge.
-  hap: {
-    width: 50,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#63C4C4',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.55)',
+  hap: { width: HAP_W, height: HAP_H, alignItems: 'center', justifyContent: 'center' },
+  secili: {
+    position: 'absolute',
+    left: 0,
+    top: TASMA + 8,
+    width: HAP_W,
+    height: HAP_H,
+    borderRadius: HAP_H / 2,
+    backgroundColor: '#F4FBFA',
     shadowColor: '#0B3B3C',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  hapAcik: { backgroundColor: '#E9F4F1', borderColor: '#FFFFFF' },
+  halka: {
+    position: 'absolute',
+    top: 0,
+    width: DAIRE,
+    height: DAIRE,
+    borderRadius: DAIRE / 2,
+    backgroundColor: '#FFFFFF',
+  },
   orta: { flex: 1, alignItems: 'center', gap: 1, minHeight: 56 },
   daire: {
     width: DAIRE,

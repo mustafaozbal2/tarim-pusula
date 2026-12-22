@@ -2,10 +2,22 @@ import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { BigChoice, Button, Card, colors, Durum, FormAlani, fontFamily, fontSize } from '@tarim/ui';
+import {
+  Button,
+  Card,
+  colors,
+  Durum,
+  FormAlani,
+  elevation,
+  fontFamily,
+  fontSize,
+  radius,
+  Yayli,
+} from '@tarim/ui';
 import type { DeviceKind } from '@tarim/schemas';
 import type { FieldDto } from '../src/api/client';
-import { SayfaGorseli } from '../src/components/Gorsel';
+import { KartIzgara } from '../src/components/Gorsel';
+import { Icon, type IconName } from '../src/components/Icon';
 import { Screen } from '../src/components/Screen';
 import { Iskelet } from '../src/components/Yukleme';
 import { buildRegisterBody, DEVICE_KIND_LABELS, DEVICE_KINDS } from '../src/devices/model';
@@ -17,6 +29,13 @@ import { api } from '../src/session';
 import { FIELDS_CACHE, SELECTED } from '../src/today/load';
 
 const t = tr.deviceAdd;
+const TUR_IKON: Partial<Record<DeviceKind, IconName>> = {
+  sulama: 'drop',
+  'nem-sensoru': 'leaf',
+  'hava-istasyonu': 'sun',
+  drone: 'target',
+  ilaclama: 'spark',
+};
 
 /**
  * Cihaz ekle (arazi başına): tür > ad ve künye > kaydet. Kayıttan sonra cihaza özel kimlik ve anahtar verilir;
@@ -78,7 +97,6 @@ export default function AddDeviceScreen() {
 
   return (
     <Screen title={t.title}>
-      <SayfaGorseli image="kart_10.jpg" focusY={0.4} text={t.hero} />
       {field === undefined ? <Iskelet rows={2} /> : null}
       {field === null ? (
         <Durum
@@ -93,17 +111,31 @@ export default function AddDeviceScreen() {
             {field.name}
           </Text>
           <Text style={styles.label}>{t.kindTitle}</Text>
-          {DEVICE_KINDS.map((k) => (
-            <BigChoice
-              key={k}
-              title={DEVICE_KIND_LABELS[k]}
-              selected={kind === k}
-              onPress={() => {
-                setKind(k);
-                setHata(null);
-              }}
-            />
-          ))}
+          <KartIzgara>
+            {DEVICE_KINDS.map((k) => (
+              <Yayli
+                key={k}
+                olcek={0.95}
+                accessibilityRole="button"
+                accessibilityState={{ selected: kind === k }}
+                accessibilityLabel={DEVICE_KIND_LABELS[k]}
+                onPress={() => {
+                  setKind(k);
+                  setHata(null);
+                }}
+                style={[styles.tur, kind === k && styles.turSecili]}
+              >
+                <Icon
+                  name={TUR_IKON[k] ?? 'chip'}
+                  size={28}
+                  color={kind === k ? '#FFFFFF' : colors.forest}
+                />
+                <Text style={[styles.turAd, kind === k && { color: '#FFFFFF' }]}>
+                  {DEVICE_KIND_LABELS[k]}
+                </Text>
+              </Yayli>
+            ))}
+          </KartIzgara>
           {kind ? (
             <Card style={styles.form}>
               {kind === 'drone' ? <Text style={styles.hint}>{t.droneHint}</Text> : null}
@@ -172,11 +204,25 @@ export default function AddDeviceScreen() {
 }
 
 const styles = StyleSheet.create({
-  field: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.forest },
+  tur: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    maxWidth: '49%',
+    minHeight: 104,
+    justifyContent: 'space-between',
+    padding: 16,
+    gap: 12,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...elevation.card,
+  },
+  turSecili: { backgroundColor: colors.forest },
+  turAd: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
+  field: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.ink },
   label: {
     fontFamily: fontFamily.extrabold,
     fontSize: fontSize.row,
-    color: colors.forest,
+    color: colors.ink,
     marginTop: 4,
   },
   form: { gap: 8 },

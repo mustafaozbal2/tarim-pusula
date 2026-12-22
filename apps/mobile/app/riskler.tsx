@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, colors, Durum, fontFamily, fontSize, SekmeAnahtari } from '@tarim/ui';
 import type { RadarDto, RadarSatiriDto } from '../src/api/client';
 import { Screen } from '../src/components/Screen';
+import { BilgiKarti } from '../src/components/BilgiKarti';
 import { BosDurum } from '../src/components/BosDurum';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { gunTr } from '../src/haftalik/view';
@@ -56,22 +57,11 @@ export default function Riskler() {
         onChange={setKapsam}
         testID="riskler-kapsam"
       />
-      <Text style={styles.small}>
-        {kapsam === 'bolge'
-          ? 'Arazilerinizin bulunduğu illerdeki hastalık ve zararlılar. Aynı ilçede bir haftada en az 3 farklı çiftçi aynı sorunu fotoğrafla bildirince uyarı verilir ve o ürünü yetiştirenlere bildirim gider.'
-          : 'Türkiye genelinde uyarı verilen bölgeler ve son 30 günde en sık bildirilen sorunlar. Gizlilik için en az 3 farklı çiftçinin bildirdiği sorunlar gösterilir.'}
-      </Text>
       {!o && !failed ? <Iskelet /> : null}
       {failed ? <YuklemeHatasi onRetry={() => void load(kapsam)} /> : null}
       {o?.not ? <Durum kind="bos" text={o.not} /> : null}
       {o ? (
         <>
-          {kapsam === 'bolge' && o.bolgeler.length ? (
-            <Text style={styles.small}>
-              Bölgeniz: {o.bolgeler.map((b) => (b.ilce ? `${b.ilce} (${b.il})` : b.il)).join(', ')}
-            </Text>
-          ) : null}
-
           <Text style={styles.baslik}>Uyarılar</Text>
           <View style={styles.liste} ref={hedefRef('riskler.uyarilar')}>
             {o.uyarilar.length === 0 ? (
@@ -133,14 +123,23 @@ export default function Riskler() {
 
           <Button
             label="Bitkimin fotoğrafını çekip sor"
-            variant="secondary"
             onPress={() => router.push('/yapay-zeka')}
           />
-          <Text style={styles.small}>
-            Bilgiler: {o.kaynak}. Uyarılar yapay zekâ teşhislerine dayanır, kesin teşhis değildir.
-            İlaç ve doz için ilçe tarım müdürlüğüne danışın. Güncelleme:{' '}
-            {gunTr(o.guncel.slice(0, 10))}.
-          </Text>
+          <BilgiKarti
+            title="Uyarılar nereden geliyor?"
+            lines={[
+              kapsam === 'bolge'
+                ? 'Aynı ilçede bir haftada en az 3 farklı çiftçi aynı sorunu fotoğrafla bildirince uyarı verilir; o ürünü yetiştirenlere bildirim gider.'
+                : 'Türkiye genelinde uyarı verilen bölgeler ve son 30 günde en sık bildirilen sorunlar. Gizlilik için en az 3 farklı çiftçinin bildirdiği sorunlar gösterilir.',
+              ...(kapsam === 'bolge' && o.bolgeler.length
+                ? [
+                    `Bölgeniz: ${o.bolgeler.map((b) => (b.ilce ? `${b.ilce} (${b.il})` : b.il)).join(', ')}`,
+                  ]
+                : []),
+              'Uyarılar yapay zekâ teşhislerine dayanır, kesin teşhis değildir. İlaç ve doz için ilçe tarım müdürlüğüne danışın.',
+              `Bilgiler: ${o.kaynak}. Güncelleme: ${gunTr(o.guncel.slice(0, 10))}`,
+            ]}
+          />
         </>
       ) : null}
     </Screen>
@@ -203,9 +202,10 @@ const styles = StyleSheet.create({
   yakin: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
   baslik: {
     fontFamily: fontFamily.extrabold,
-    fontSize: fontSize.body,
-    color: colors.forest,
-    marginTop: 8,
+    fontSize: 20,
+    letterSpacing: -0.4,
+    color: colors.ink,
+    marginTop: 6,
   },
   altBaslik: {
     fontFamily: fontFamily.bold,

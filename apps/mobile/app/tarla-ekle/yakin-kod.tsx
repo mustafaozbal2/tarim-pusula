@@ -60,7 +60,7 @@ export default function EnterCodeScreen() {
           fontFamily: fontFamily.extrabold,
           fontSize: 24,
           letterSpacing: 4,
-          color: colors.forest,
+          color: colors.ink,
           textAlign: 'center',
         }}
       />

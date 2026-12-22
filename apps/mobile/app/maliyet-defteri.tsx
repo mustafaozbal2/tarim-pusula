@@ -311,7 +311,7 @@ function AraziKarti({
       style={({ pressed }) => [
         styles.arazi,
         secili && styles.araziSecili,
-        pressed && { transform: [{ scale: 1.04 }] },
+        pressed && { transform: [{ scale: 0.97 }] },
       ]}
     >
       <Text style={[styles.araziAd, secili && styles.araziAdSecili]} numberOfLines={1}>
@@ -589,8 +589,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderBottomWidth: 3,
-    borderBottomColor: '#BFDCD7',
     shadowColor: '#0B3B3C',
     shadowOpacity: 0.15,
     shadowRadius: 4,
@@ -600,9 +598,8 @@ const styles = StyleSheet.create({
   araziSecili: {
     backgroundColor: colors.forest,
     borderColor: colors.forest,
-    borderBottomColor: '#14504F',
   },
-  araziAd: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
+  araziAd: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.ink },
   araziAdSecili: { color: '#FFFFFF' },
   araziAltSecili: { color: '#DDF1EE' },
   araziNet: { fontFamily: fontFamily.bold, fontSize: fontSize.small },
@@ -618,7 +615,7 @@ const styles = StyleSheet.create({
   baslik: {
     fontFamily: fontFamily.extrabold,
     fontSize: fontSize.body,
-    color: colors.forest,
+    color: colors.ink,
     marginTop: 8,
   },
   ad: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },

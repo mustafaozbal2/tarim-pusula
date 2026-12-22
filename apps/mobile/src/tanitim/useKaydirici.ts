@@ -8,7 +8,10 @@ import { kaydiriciEkle } from './hedef';
  * Kullanım: `const k = useTanitimKaydirici(); <ScrollView ref={k.ref} onScroll={k.onScroll} scrollEventThrottle={32}>`.
  * Yalnız odaktaki sayfa kayıtlıdır (yığında alttaki sayfa kaydırılmaz).
  */
-export function useTanitimKaydirici() {
+export function useTanitimKaydirici(
+  /** Konumu kendisi izleyen sayfa (Kabuk) kaydırma değerini buradan verir. */
+  oku?: () => number,
+) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const konum = useRef(0);
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -19,7 +22,7 @@ export function useTanitimKaydirici() {
       () =>
         kaydiriciEkle({
           kaydir: (y) => ref.current?.scrollTo({ y, animated: true }),
-          konum: () => konum.current,
+          konum: () => (oku ? oku() : konum.current),
         }),
       [],
     ),

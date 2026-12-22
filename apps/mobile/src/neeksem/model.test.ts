@@ -1,38 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { NeEksemRankedDto } from '../api/client';
 import {
   agacSatiri,
   bantRengi,
   bolgeBasligi,
   dengeCumlesi,
   fiyatSatiri,
-  ilkUcPaylari,
   niyetDogrula,
   niyetSatiri,
 } from './model';
-
-const r = (o: Partial<NeEksemRankedDto>): NeEksemRankedDto => ({
-  cropId: 'x',
-  name: 'X',
-  lifespan: 'yillik',
-  gap: 0.1,
-  band: 'acik',
-  bandLabel: 'Açık var',
-  bar: 0.6,
-  score: 0.1,
-  confidence: 'temel',
-  inDistrictPlan: false,
-  inProvincePlan: false,
-  suitability: null,
-  priceTrend: null,
-  restricted: null,
-  reasons: [],
-  balanceSource: null,
-  intents: { decare: 0, count: 0 },
-  remainingQuota: null,
-  mine: null,
-  ...o,
-});
 
 describe('denge cümlesi', () => {
   it('bantlara göre çiftçi dili', () => {
@@ -40,7 +15,7 @@ describe('denge cümlesi', () => {
     expect(dengeCumlesi({ gap: 0.154, band: 'acik' })).toContain('açık var');
     expect(dengeCumlesi({ gap: -0.045, band: 'dengede' })).toContain('dengede');
     expect(dengeCumlesi({ gap: -0.175, band: 'fazla' })).toContain('%18 fazla');
-    expect(dengeCumlesi({ gap: -4.949, band: 'cok-fazla' })).toContain('595%');
+    expect(dengeCumlesi({ gap: -4.949, band: 'cok-fazla' })).toContain('%595');
     expect(dengeCumlesi({ gap: null, band: null })).toBe('Denge verisi yok');
   });
   it('renk', () => {
@@ -48,22 +23,6 @@ describe('denge cümlesi', () => {
     expect(bantRengi('dengede')).toBe('altin');
     expect(bantRengi('cok-fazla')).toBe('kiremit');
     expect(bantRengi(null)).toBe('gri');
-  });
-});
-
-describe('ilk üç payı', () => {
-  it('puan oranında; toplam 100', () => {
-    expect(
-      ilkUcPaylari([r({ score: 0.5 }), r({ score: 0.3 }), r({ score: 0.2 }), r({ score: 0.1 })]),
-    ).toEqual([50, 30, 20]);
-    expect(
-      ilkUcPaylari([r({ score: 0.419 }), r({ score: 0.368 }), r({ score: 0.154 })]).reduce(
-        (a, b) => a + b,
-        0,
-      ),
-    ).toBe(100);
-    expect(ilkUcPaylari([r({ score: -0.1 }), r({ score: -0.2 })])).toEqual([50, 50]);
-    expect(ilkUcPaylari([])).toEqual([]);
   });
 });
 

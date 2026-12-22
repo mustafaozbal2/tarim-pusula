@@ -1,5 +1,13 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { Button, colors, fontFamily, fontSize, spacing } from '@tarim/ui';
 import { tr } from '../i18n/tr';
 
@@ -16,6 +24,17 @@ export function Iskelet({ rows = 3, testID = 'iskelet' }: { rows?: number; testI
     const t = setTimeout(() => setUzadi(true), 4000);
     return () => clearTimeout(t);
   }, []);
+  // Tek ışık bütün kartların üstünden geçer (parçalı değil, tek dalga).
+  const isik = useSharedValue(0);
+  useEffect(() => {
+    isik.value = withRepeat(
+      withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.quad) }),
+      -1,
+    );
+  }, [isik]);
+  const parla = useAnimatedStyle(() => ({
+    transform: [{ translateX: -260 + isik.value * 720 }, { rotate: '12deg' }],
+  }));
   return (
     <View
       testID={testID}
@@ -35,6 +54,14 @@ export function Iskelet({ rows = 3, testID = 'iskelet' }: { rows?: number; testI
           <View style={[styles.line, { width: '70%' }]} />
         </View>
       ))}
+      <Animated.View pointerEvents="none" style={[styles.isik, parla]}>
+        <LinearGradient
+          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.75)', 'rgba(255,255,255,0)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
     </View>
   );
 }
@@ -50,23 +77,20 @@ export function YuklemeHatasi({ onRetry }: { onRetry: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.md },
+  wrap: { gap: 14, overflow: 'hidden' },
+  isik: { position: 'absolute', top: -40, bottom: -40, width: 200 },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    borderRadius: 22,
+    padding: 18,
+    gap: 12,
   },
   uyaniyor: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
-  line: { height: 12, borderRadius: 6, backgroundColor: '#E3E7E8' },
+  line: { height: 12, borderRadius: 6, backgroundColor: '#E6EDEC' },
   error: {
     backgroundColor: colors.brickSoft,
-    borderColor: colors.brick,
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: spacing.lg,
+    borderRadius: 22,
+    padding: 18,
     gap: spacing.md,
   },
   errorText: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.brick },

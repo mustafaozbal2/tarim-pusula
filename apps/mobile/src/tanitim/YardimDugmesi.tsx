@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
+import { Yayli } from '@tarim/ui';
 import { sayfaAdimlari, sayfaAnahtari } from './adimlar';
 import { SAYFA_OZETI } from './ozet';
 import { sesIste, useSesKonusuyor } from './sesDurum';
@@ -29,17 +30,14 @@ export function YardimDugmesi({
   return (
     <>
       {sesli ? (
-        <Pressable
+        <Yayli
+          olcek={0.86}
           accessibilityRole="button"
           accessibilityLabel={konusuyor ? 'Anlatımı durdur' : 'Bu sayfayı sesli anlat'}
           testID="sayfa-sesi"
           onPress={sesIste}
           hitSlop={6}
-          style={({ pressed }) => [
-            styles.dokun,
-            pressed && { transform: [{ scale: 1.1 }] },
-            sesStyle,
-          ]}
+          style={[styles.dokun, sesStyle]}
         >
           <View
             style={[
@@ -77,7 +75,7 @@ export function YardimDugmesi({
               )}
             </Svg>
           </View>
-        </Pressable>
+        </Yayli>
       ) : null}
       {ampul ? <Ampul boyut={boyut} style={style} sayfa={sayfa} /> : null}
     </>
@@ -94,14 +92,15 @@ function Ampul({
   sayfa: string;
 }) {
   return (
-    <Pressable
+    <Yayli
+      olcek={0.86}
       ref={hedefRef('ortak.yardim')}
       accessibilityRole="button"
       accessibilityLabel="Bu sayfayı anlat"
       testID="yardim-dugmesi"
       onPress={() => turAc(sayfa)}
       hitSlop={6}
-      style={({ pressed }) => [styles.dokun, pressed && { transform: [{ scale: 1.1 }] }, style]}
+      style={[styles.dokun, style]}
     >
       <View style={[styles.daire, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}>
         {/* Parlak mavi küre: ortası açık, kenarı koyu; üstte cam parıltısı; içinde yanan sarı ampul. */}
@@ -136,25 +135,19 @@ function Ampul({
           <Ellipse cx={15} cy={10} rx={6} ry={3.2} fill="#FFFFFF" fillOpacity={0.35} />
         </Svg>
       </View>
-    </Pressable>
+    </Yayli>
   );
 }
 
 const styles = StyleSheet.create({
   dokun: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  // Mavi, ışıklı ve kabartmalı: turkuaz bantta hemen seçilir ama temayı bozmaz.
-  sesDaire: { backgroundColor: '#17A35E', shadowColor: '#0B6B3A' },
+  sesDaire: { backgroundColor: '#17A35E' },
   daire: {
     backgroundColor: '#2F7FE0',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.9)',
-    shadowColor: '#1B5FB8',
-    shadowOpacity: 0.55,
-    shadowRadius: 7,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 6,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.85)',
   },
 });

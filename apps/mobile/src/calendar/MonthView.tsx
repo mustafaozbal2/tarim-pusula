@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, fontFamily, fontSize, homeColors, spacing } from '@tarim/ui';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  colors,
+  elevation,
+  fontFamily,
+  fontSize,
+  homeColors,
+  radius,
+  spacing,
+  Yayli,
+} from '@tarim/ui';
 import type { CalendarEventDto } from '../api/client';
 import type { Not } from '../notlar/notlar';
 import { Icon } from '../components/Icon';
@@ -45,7 +54,7 @@ export function MonthView({
   return (
     <View style={styles.box} testID="takvim-ay">
       <View style={styles.head}>
-        <Pressable
+        <Yayli
           accessibilityRole="button"
           accessibilityLabel={t.prevMonth}
           testID="ay-onceki"
@@ -53,11 +62,11 @@ export function MonthView({
           style={styles.nav}
         >
           <Icon name="back" size={20} color={colors.forest} />
-        </Pressable>
+        </Yayli>
         <Text accessibilityRole="header" style={styles.title} testID="ay-baslik">
           {monthTitle(ym.year, ym.month)}
         </Text>
-        <Pressable
+        <Yayli
           accessibilityRole="button"
           accessibilityLabel={t.nextMonth}
           testID="ay-sonraki"
@@ -65,7 +74,7 @@ export function MonthView({
           style={styles.nav}
         >
           <Icon name="chevronRight" size={20} color={colors.forest} />
-        </Pressable>
+        </Yayli>
       </View>
       <View style={styles.row}>
         {WEEKDAYS.map((w) => (
@@ -77,13 +86,14 @@ export function MonthView({
       {weeks.map((week, wi) => (
         <View key={wi} style={styles.row}>
           {week.map((c) => (
-            <Pressable
+            <Yayli
               key={c.date}
               accessibilityRole="button"
               accessibilityLabel={`${c.day} ${monthTitle(ym.year, ym.month).split(' ')[0]}${
                 c.events.length > 0 ? `, ${c.events.length} faaliyet` : ''
               }`}
               accessibilityState={{ selected: picked === c.date }}
+              olcek={0.86}
               testID={c.events.length > 0 ? 'gun-isaretli' : 'gun'}
               onPress={() => setPicked(c.date)}
               style={[
@@ -100,7 +110,7 @@ export function MonthView({
                 ) : null}
                 {notGunleri.has(c.date) ? <View style={[styles.dot, styles.notDot]} /> : null}
               </View>
-            </Pressable>
+            </Yayli>
           ))}
         </View>
       ))}
@@ -121,59 +131,58 @@ export function MonthView({
               <View key={n.id} style={styles.notSatir} testID="takvim-notu">
                 <Text style={styles.notYazi}>{`Notum: ${n.metin}`}</Text>
                 {notSil ? (
-                  <Pressable
+                  <Yayli
                     accessibilityRole="button"
                     accessibilityLabel="Notu sil"
                     onPress={() => notSil(n.id)}
                     style={styles.notSilDokun}
                   >
                     <Text style={styles.notSil}>Sil</Text>
-                  </Pressable>
+                  </Yayli>
                 ) : null}
               </View>
             ))}
           {notEkle ? (
             yaziyor ? (
-              <View style={styles.notForm}>
-                <TextInput
-                  value={notMetni}
-                  onChangeText={setNotMetni}
-                  placeholder="Örn. Zeytin hasadına başla"
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.notGiris}
-                  maxLength={300}
-                  autoFocus
-                  testID="not-metni"
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  testID="not-kaydet"
-                  onPress={() => {
-                    if (notMetni.trim()) notEkle(picked, notMetni);
-                    setNotMetni('');
-                    setYaziyor(false);
-                  }}
-                  style={styles.notKaydet}
-                >
-                  <Text style={styles.notKaydetYazi}>Kaydet</Text>
-                </Pressable>
+              <View style={{ gap: 6 }}>
+                <View style={styles.notForm}>
+                  <TextInput
+                    value={notMetni}
+                    onChangeText={setNotMetni}
+                    placeholder="Örn. Zeytin hasadına başla"
+                    placeholderTextColor={colors.textMuted}
+                    style={styles.notGiris}
+                    maxLength={300}
+                    autoFocus
+                    testID="not-metni"
+                  />
+                  <Yayli
+                    accessibilityRole="button"
+                    testID="not-kaydet"
+                    onPress={() => {
+                      if (notMetni.trim()) notEkle(picked, notMetni);
+                      setNotMetni('');
+                      setYaziyor(false);
+                    }}
+                    style={styles.notKaydet}
+                  >
+                    <Text style={styles.notKaydetYazi}>Kaydet</Text>
+                  </Yayli>
+                </View>
+                <Text style={styles.small}>
+                  2 gün önce, 1 gün önce ve o sabah 09:00'da telefonun haber verir.
+                </Text>
               </View>
             ) : (
-              <Pressable
+              <Yayli
                 accessibilityRole="button"
                 testID="not-al"
                 onPress={() => setYaziyor(true)}
                 style={styles.notAl}
               >
                 <Text style={styles.notAlYazi}>+ Bu güne not al</Text>
-              </Pressable>
+              </Yayli>
             )
-          ) : null}
-          {notEkle ? (
-            <Text style={styles.small}>
-              Not aldığın işin 2 gün ve 1 gün öncesinde, bir de o gün sabah 09:00'da telefonuna
-              bildirim gelir.
-            </Text>
           ) : null}
         </View>
       ) : null}
@@ -184,15 +193,14 @@ export function MonthView({
 const styles = StyleSheet.create({
   box: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: spacing.md,
+    borderRadius: radius.card,
+    padding: 12,
+    ...elevation.card,
     gap: 2,
   },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.forest },
+  title: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.ink },
   row: { flexDirection: 'row' },
   weekday: {
     flex: 1,
@@ -207,11 +215,11 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: 15,
   },
-  today: { borderWidth: 1, borderColor: homeColors.tabSelected },
+  today: { borderWidth: 1.5, borderColor: homeColors.tabSelected },
   picked: { backgroundColor: homeColors.tabSelected },
-  day: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
+  day: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.ink },
   dot: {
     width: 6,
     height: 6,

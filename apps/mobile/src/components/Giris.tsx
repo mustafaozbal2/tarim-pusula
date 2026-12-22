@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
     backgroundColor: homeColors.band,
     opacity: 0.85,
   },
-  title: { fontFamily: fontFamily.extrabold, fontSize: 21, color: colors.forest },
+  title: { fontFamily: fontFamily.extrabold, fontSize: 21, color: colors.ink },
   field: { gap: 4 },
   label: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
   inputRow: {
@@ -517,7 +517,6 @@ const styles = StyleSheet.create({
     height: 13,
     marginTop: -3,
     borderRightWidth: 3,
-    borderBottomWidth: 3,
     borderColor: '#FFFFFF',
     transform: [{ rotate: '45deg' }],
   },

@@ -1,9 +1,13 @@
 import { hedefRef } from '../src/tanitim/hedef';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Badge, Button, Card, colors, fontFamily, fontSize, spacing } from '@tarim/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Badge, Button, Card, colors, fontFamily } from '@tarim/ui';
 import { BilgiKarti } from '../src/components/BilgiKarti';
+import { TarlaSecici } from '../src/components/TarlaSecici';
+import { UYDU_ATIF, UyduKare } from '../src/components/UyduKare';
+import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
 import { tr } from '../src/i18n/tr';
 import { loadNdvi, type NdviResult } from '../src/ndvi/load';
@@ -17,16 +21,13 @@ import {
 } from '../src/ndvi/model';
 import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
-import { nextFieldId } from '../src/today/load';
-import { SayfaGorseli } from '../src/components/Gorsel';
-import { Icon } from '../src/components/Icon';
 import { ndviLevel } from '../src/ndvi/level';
 
 const t = tr.ndvi;
 
-const cropName = (id: string | null) =>
-  id ? (tr.commonCrops.find((c) => c.id === id)?.name ?? id) : null;
-const CHART_HEIGHT = 160;
+const CHART_HEIGHT = 150;
+/** Ölçüm yokken uydu görüntüsü sayfanın asıl içeriğidir: daha büyük durur. */
+const SAHNE = { olcumlu: 330, olcumsuz: 440 };
 
 /** Sade çubuk grafik: yükseklik doğrudan değerdir (0-1); her çubuğun altında sayı yazar. */
 function Chart({ s }: { s: Series }) {
@@ -38,7 +39,15 @@ function Chart({ s }: { s: Series }) {
           <View
             key={i}
             testID="ndvi-cubuk"
-            style={[styles.bar, { height: Math.max(4, b.height * CHART_HEIGHT) }]}
+            accessibilityLabel={`${b.label}: ${b.value}`}
+            style={[
+              styles.bar,
+              {
+                height: Math.max(4, b.height * CHART_HEIGHT),
+                backgroundColor: ndviLevel(b.height).color,
+              },
+              i === list.length - 1 && styles.barSon,
+            ]}
           />
         ))}
       </View>
@@ -54,7 +63,8 @@ export default function NdviScreen() {
   const { fieldId } = useLocalSearchParams<{ fieldId?: string }>();
   const [res, setRes] = useState<NdviResult | null | undefined>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [why, setWhy] = useState(false);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const load = useCallback(
     async (pick?: string) => {
@@ -78,7 +88,7 @@ export default function NdviScreen() {
     return (
       <FlowScreen>
         {header}
-        <Text style={styles.small}>{state === 'error' ? t.error : t.loading}</Text>
+        {state === 'error' ? <YuklemeHatasi onRetry={() => void load()} /> : <Iskelet />}
       </FlowScreen>
     );
   }
@@ -86,7 +96,7 @@ export default function NdviScreen() {
     return (
       <FlowScreen>
         {header}
-        <Text style={styles.body}>{t.noField}</Text>
+        <Button label="Arazi ekle" onPress={() => router.push('/tarla-ekle')} />
       </FlowScreen>
     );
   }
@@ -98,46 +108,41 @@ export default function NdviScreen() {
   const latest = s ? latestPoint(s) : null;
   const lastMean = s?.points[s.points.length - 1]?.mean;
   const level = typeof lastMean === 'number' ? ndviLevel(lastMean) : null;
+  const goster = s && src && trend;
+  const sahneBoyu = insets.top + (goster ? SAHNE.olcumlu : SAHNE.olcumsuz);
   return (
     <FlowScreen
-      footer={
-        res.fields.length > 1 ? (
-          <Button
-            label={t.nextField}
-            variant="secondary"
-            onPress={() => void load(nextFieldId(res.fields, field.id))}
-          />
-        ) : undefined
-      }
+      kahraman={{
+        yukseklik: sahneBoyu,
+        zemin: <UyduKare lat={field.lat} lon={field.lon} h={sahneBoyu} />,
+        on: (
+          <View style={styles.sahne}>
+            <Text
+              style={styles.tarla}
+              numberOfLines={1}
+              ref={hedefRef('ndvi.tarla')}
+              testID="ndvi-tarla"
+            >
+              {field.name}
+            </Text>
+            {goster && level ? (
+              <View style={styles.duzey} ref={hedefRef('ndvi.duzey')} testID="ndvi-duzey">
+                <View style={[styles.duzeyNokta, { backgroundColor: level.color }]} />
+                <Text style={styles.duzeyYazi}>{level.text}</Text>
+              </View>
+            ) : null}
+          </View>
+        ),
+      }}
     >
       {header}
-      <SayfaGorseli image="kart_12.jpg" focusY={0.55} text={t.intro} />
-      <Text style={styles.body} ref={hedefRef('ndvi.tarla')} testID="ndvi-tarla">
-        {field.name}
-      </Text>
+      <TarlaSecici tarlalar={res.fields} secili={field.id} sec={(id) => void load(id)} />
       {res.offline ? <Notice tone="warn">{t.offline}</Notice> : null}
       {s?.stale ? <Notice tone="warn">{t.stale}</Notice> : null}
 
-      <Card style={styles.card} testID="ndvi-tarla-bilgi">
-        <Text style={styles.body}>{t.fieldInfo}</Text>
-        <Text style={styles.small}>
-          {t.cropLabel}: {cropName(field.cropId) ?? t.notSet}
-        </Text>
-        <Text style={styles.small}>
-          {t.placeLabel}:{' '}
-          {[field.village, field.district, field.province].filter(Boolean).join(' · ') || t.notSet}
-        </Text>
-        <Text style={styles.small}>
-          {t.areaLabel}:{' '}
-          {field.areaDecare
-            ? `${field.areaDecare.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} dekar`
-            : t.notSet}
-        </Text>
-      </Card>
-
       {data.kind === 'none' ? (
         <Card style={styles.card}>
-          <Text style={styles.body} testID="ndvi-yok">
+          <Text style={styles.baslik} testID="ndvi-yok">
             {data.reason === 'sinir-yok' ? t.noBoundary : t.noData}
           </Text>
           {data.reason === 'sinir-yok' ? (
@@ -146,59 +151,40 @@ export default function NdviScreen() {
         </Card>
       ) : null}
 
-      {s && src && trend ? (
+      {goster ? (
         <>
-          {level ? (
-            <View
-              style={[styles.level, { backgroundColor: level.color }]}
-              ref={hedefRef('ndvi.duzey')}
-              testID="ndvi-duzey"
-            >
-              <Icon name="leaf" size={22} color="#FFFFFF" />
-              <Text style={styles.levelText}>{level.text}</Text>
-            </View>
-          ) : null}
+          <Card style={styles.card}>
+            {trend.title ? (
+              <Text style={[styles.baslik, styles.dusus]} testID="ndvi-dusus">
+                {trend.title}
+              </Text>
+            ) : null}
+            <Text style={trend.title ? styles.small : styles.baslik}>{trend.body}</Text>
+            <Chart s={s} />
+            {latest ? (
+              <Text style={styles.small} ref={hedefRef('ndvi.son')} testID="ndvi-son">
+                {t.latest}: {latest.date} · {latest.value}
+              </Text>
+            ) : null}
+            {/* Düşüş kuralı onaylı değil: yalnız bilgi etiketi, uyarı/komut üretmez. */}
+            <Badge label={t.infoOnly} />
+          </Card>
           {s.sample ? (
             <Notice tone="warn">
               <Text testID="ndvi-ornek">{t.sampleBadge}</Text>
             </Notice>
           ) : null}
-          <Card style={styles.card}>
-            <Text style={styles.small}>{t.chartLabel}</Text>
-            {latest ? (
-              <Text style={styles.big} ref={hedefRef('ndvi.son')} testID="ndvi-son">
-                {latest.value}{' '}
-                <Text style={styles.small}>
-                  {t.latest}: {latest.date}
-                </Text>
-              </Text>
-            ) : null}
-            <Chart s={s} />
-            <Text style={styles.small}>{t.scale}</Text>
-            {skippedText(s) ? <Text style={styles.small}>{skippedText(s)}</Text> : null}
-          </Card>
-
-          <Card style={styles.card}>
-            {trend.title ? (
-              <Text style={styles.warnTitle} testID="ndvi-dusus">
-                {trend.title}
-              </Text>
-            ) : null}
-            <Text style={styles.body}>{trend.body}</Text>
-            {/* Düşüş kuralı onaylı değil: yalnız bilgi etiketi, uyarı/komut üretmez. */}
-            <Badge label={t.infoOnly} />
-          </Card>
-
-          <Button label={t.why} variant="secondary" onPress={() => setWhy((v) => !v)} />
-          {why ? <Text style={styles.small}>{t.whyBody}</Text> : null}
         </>
-      ) : null}
-      {data.kind === 'none' && data.reason === 'sinir-yok' ? (
-        <BilgiKarti title={t.stepsTitle} lines={[...t.steps]} />
       ) : null}
       <BilgiKarti
         title={t.howTitle}
-        lines={[...t.how]}
+        lines={[
+          ...t.how,
+          ...(s && skippedText(s) ? [skippedText(s)!] : []),
+          ...(src ? [`${t.source}: ${src}`] : []),
+          t.whyBody,
+          UYDU_ATIF,
+        ]}
         ref={hedefRef('ndvi.nasil')}
         testID="ndvi-nasil"
       />
@@ -207,27 +193,34 @@ export default function NdviScreen() {
 }
 
 const styles = StyleSheet.create({
-  level: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 14,
-    padding: 12,
+  sahne: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingBottom: 46, gap: 8 },
+  tarla: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 27,
+    letterSpacing: -0.6,
+    color: '#FFFFFF',
   },
-  levelText: { fontFamily: fontFamily.extrabold, fontSize: 17, color: '#FFFFFF' },
-  body: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
-  small: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
-  big: { fontFamily: fontFamily.extrabold, fontSize: 22, color: colors.forest },
-  warnTitle: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.amberText },
-  card: { gap: spacing.sm },
-  chart: {
-    height: CHART_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+  duzey: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  duzeyNokta: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 2.5,
+    borderColor: '#FFFFFF',
   },
-  bar: { flex: 1, backgroundColor: colors.forest, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  duzeyYazi: { fontFamily: fontFamily.bold, fontSize: 18, color: '#FFFFFF' },
+  small: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  baslik: {
+    fontFamily: fontFamily.extrabold,
+    fontSize: 19,
+    lineHeight: 25,
+    letterSpacing: -0.3,
+    color: colors.ink,
+  },
+  dusus: { color: colors.amberText },
+  card: { gap: 12 },
+  chart: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
+  bar: { flex: 1, borderRadius: 6, opacity: 0.6 },
+  barSon: { opacity: 1 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
 });

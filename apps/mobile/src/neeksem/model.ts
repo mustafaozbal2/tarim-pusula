@@ -10,15 +10,15 @@ export function dengeCumlesi(r: Pick<NeEksemRankedDto, 'gap' | 'band'>): string 
   const p = yuzde(r.gap);
   switch (r.band) {
     case 'acik-buyuk':
-      return `Türkiye'de büyük açık var: ihtiyacın ${p}'i karşılanmıyor`;
+      return `Türkiye'de büyük açık var: ihtiyacın ${p} kadarı karşılanmıyor`;
     case 'acik':
-      return `Türkiye'de açık var: ihtiyacın ${p}'i karşılanmıyor`;
+      return `Türkiye'de açık var: ihtiyacın ${p} kadarı karşılanmıyor`;
     case 'dengede':
       return 'Türkiye üretimi ihtiyacı karşılıyor (dengede)';
     case 'fazla':
       return `Türkiye'de fazla var: ihtiyaçtan ${p} fazla üretiliyor`;
     case 'cok-fazla':
-      return `Türkiye'de çok fazla var: ihtiyacın ${Math.round((1 - r.gap) * 100)}%'i kadar üretiliyor`;
+      return `Türkiye'de çok fazla var: ihtiyacın %${Math.round((1 - r.gap) * 100)} kadarı üretiliyor`;
   }
 }
 
@@ -28,21 +28,6 @@ export function bantRengi(b: NeEksemRankedDto['band']): 'yesil' | 'altin' | 'kir
   if (b === 'acik' || b === 'acik-buyuk') return 'yesil';
   if (b === 'dengede') return 'altin';
   return 'kiremit';
-}
-
-/** İlk 3 için yüzde payı (puanların pozitif kısmı); hepsi ≤0 ise eşit pay. */
-export function ilkUcPaylari(ranked: readonly NeEksemRankedDto[]): number[] {
-  const uc = ranked.slice(0, 3);
-  const pos = uc.map((r) => Math.max(0, r.score));
-  const top = pos.reduce((a, b) => a + b, 0);
-  if (uc.length === 0) return [];
-  if (top <= 0) return uc.map(() => Math.round(100 / uc.length));
-  const raw = pos.map((p) => (p / top) * 100);
-  const r = raw.map(Math.round);
-  // Yuvarlama farkını en büyüğe yaz: toplam 100 olsun.
-  const diff = 100 - r.reduce((a, b) => a + b, 0);
-  r[0] = r[0]! + diff;
-  return r;
 }
 
 /** Ağaç satırı: çok yıllık ürün için ekstra uyarı (rapor: "ağaç 5 yıl sonra ürüne girer"). */

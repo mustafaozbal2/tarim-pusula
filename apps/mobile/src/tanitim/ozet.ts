@@ -6,7 +6,8 @@ export const SAYFA_OZETI: Record<string, string> = {
   '/': 'Burası ana sayfan. Tarlanın havasını, bugünkü işlerini ve güncel haberleri buradan görürsün.',
   '/ikiz-tarim':
     'Tarlanın sanal ikizi. Toprakta ne kadar su kaldığını ve sulamazsan ne olacağını gösterir.',
-  '/ne-eksem': 'Ne ekeceğini seç; bu tarlanda hangi ürünün daha çok kazandıracağını sıralarım.',
+  '/ne-eksem':
+    'Ülkede açığı olan ürünleri bu tarlan için sıralarım; ne ekeceğine sen karar verirsin.',
   '/hava': 'Tarlanın konumuna göre bugünkü hava, yağış, rüzgâr ve don durumunu buradan görürsün.',
   '/yapay-zeka':
     'Ben Nuvia. Yazarak ya da konuşarak sor; bitkinin fotoğrafını çekip de gönderebilirsin.',

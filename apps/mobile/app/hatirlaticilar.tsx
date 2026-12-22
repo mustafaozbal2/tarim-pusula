@@ -1,13 +1,15 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { Button, Card, colors, fontFamily, fontSize } from '@tarim/ui';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button, Card, colors, fontFamily } from '@tarim/ui';
 import type { ReminderPrefs } from '@tarim/agro-core';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
+import { Anahtar } from '../src/components/Anahtar';
+import { Sayac } from '../src/components/Sayac';
+import { AcilirGovde } from '../src/design/Hareket';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
-import { hourOf, parseThresholdPercent } from '../src/reminders/prefsInput';
 import {
   checkReminders,
   loadReminderPrefs,
@@ -19,36 +21,33 @@ import { notifyNow } from '../src/reminders/notify';
 import { api } from '../src/session';
 
 const t = tr.reminders;
+const saat = (h: number) => `${String(h).padStart(2, '0')}:00`;
+/** Elle ayara geçince ilk eşik (yüzde). */
+const ILK_ESIK = 20;
 
 export default function RemindersScreen() {
   const [prefs, setPrefs] = useState<ReminderPrefs | null>(null);
-  const [thr, setThr] = useState('');
-  const [info, setInfo] = useState<string | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      void loadReminderPrefs(kv).then((p) => {
-        setPrefs(p);
-        setThr(
-          p.moistureThreshold === null ? '' : String(Math.round(p.moistureThreshold * 1000) / 10),
-        );
-      });
+      void loadReminderPrefs(kv).then(setPrefs);
     }, []),
   );
 
   if (!prefs) return null;
-  const set = (p: Partial<ReminderPrefs>) => setPrefs({ ...prefs, ...p });
-
-  const save = async () => {
-    const clean = await saveReminderPrefs(kv, {
-      ...prefs,
-      moistureThreshold: parseThresholdPercent(thr),
-    });
-    setPrefs(clean);
-    setInfo(t.saved);
+  /** Her değişiklik hemen saklanır; ayrı "Kaydet" yoktur. */
+  const set = (p: Partial<ReminderPrefs>) => {
+    const yeni = { ...prefs, ...p };
+    setPrefs(yeni);
+    void saveReminderPrefs(kv, yeni);
   };
+  const esik = prefs.moistureThreshold === null ? null : Math.round(prefs.moistureThreshold * 100);
+  const esikKoy = (n: number | null) =>
+    set({ moistureThreshold: n === null || n < 1 ? null : Math.min(99, n) / 100 });
+  const sessiz = (k: 'startHour' | 'endHour', d: number) =>
+    set({ quiet: { ...prefs.quiet, [k]: (prefs.quiet[k] + d + 24) % 24 } });
 
   const check = async () => {
     setBusy(true);
@@ -63,86 +62,67 @@ export default function RemindersScreen() {
   const decisions = result?.data ? [result.data.moisture, result.data.daily] : [];
 
   return (
-    <FlowScreen
-      footer={
-        <Button
-          label={t.save}
-          onPress={() => void save()}
-          ref={hedefRef('hat.kaydet')}
-          testID="hat-kaydet"
-        />
-      }
-    >
+    <FlowScreen>
       <FlowHeader title={t.title} />
-      <Text style={styles.muted}>{t.intro}</Text>
-      {info ? <Notice>{info}</Notice> : null}
 
-      <Card style={styles.card}>
-        <Text style={styles.name}>{t.moistureTitle}</Text>
+      <Card>
         <View style={styles.row}>
-          <Text style={[styles.muted, styles.grow]}>{t.moistureOn}</Text>
-          <Switch
-            accessibilityLabel={t.moistureOn}
-            value={prefs.moistureEnabled}
-            onValueChange={(v) => set({ moistureEnabled: v })}
+          <Text style={styles.name}>{t.moistureTitle}</Text>
+          <Anahtar
+            ad={t.moistureOn}
+            acik={prefs.moistureEnabled}
+            degistir={(v) => set({ moistureEnabled: v })}
           />
         </View>
         {noDevice ? <Text style={styles.muted}>{t.noDevice}</Text> : null}
-        <Text style={styles.muted}>{t.threshold}</Text>
-        <TextInput
-          accessibilityLabel={t.threshold}
-          ref={hedefRef('hat.esik')}
-          testID="hat-esik"
-          style={styles.input}
-          keyboardType="decimal-pad"
-          value={thr}
-          onChangeText={setThr}
-        />
+        <AcilirGovde acik={prefs.moistureEnabled}>
+          <View ref={hedefRef('hat.esik')}>
+            <Sayac
+              ad="Sınır"
+              testID="hat-esik"
+              deger={esik === null ? 'Otomatik' : `%${esik}`}
+              azalt={() => esikKoy(esik === null ? null : esik - 1)}
+              artir={() => esikKoy(esik === null ? ILK_ESIK : esik + 1)}
+            />
+          </View>
+        </AcilirGovde>
       </Card>
 
-      <Card style={styles.card}>
-        <Text style={styles.name}>{t.dailyTitle}</Text>
+      <Card>
         <View style={styles.row}>
-          <Text style={[styles.muted, styles.grow]}>{t.dailyOn}</Text>
-          <Switch
-            accessibilityLabel={t.dailyOn}
-            value={prefs.dailyEnabled}
-            onValueChange={(v) => set({ dailyEnabled: v })}
+          <Text style={styles.name}>{t.dailyTitle}</Text>
+          <Anahtar
+            ad={t.dailyOn}
+            acik={prefs.dailyEnabled}
+            degistir={(v) => set({ dailyEnabled: v })}
           />
         </View>
-        <Text style={styles.muted}>{t.hour}</Text>
-        <TextInput
-          accessibilityLabel={t.hour}
-          ref={hedefRef('hat.saat')}
-          testID="hat-saat"
-          style={styles.input}
-          keyboardType="number-pad"
-          value={String(prefs.dailyHour)}
-          onChangeText={(v) => set({ dailyHour: hourOf(v, prefs.dailyHour) })}
-        />
+        <AcilirGovde acik={prefs.dailyEnabled}>
+          <View ref={hedefRef('hat.saat')}>
+            <Sayac
+              ad="Saat"
+              testID="hat-saat"
+              deger={saat(prefs.dailyHour)}
+              azalt={() => set({ dailyHour: (prefs.dailyHour + 23) % 24 })}
+              artir={() => set({ dailyHour: (prefs.dailyHour + 1) % 24 })}
+            />
+          </View>
+        </AcilirGovde>
       </Card>
 
-      <Card style={styles.card}>
+      <Card ref={hedefRef('hat.sessiz')}>
         <Text style={styles.name}>{t.quietTitle}</Text>
-        <Text style={styles.muted}>{t.quietFrom}</Text>
-        <TextInput
-          accessibilityLabel={t.quietFrom}
-          style={styles.input}
-          keyboardType="number-pad"
-          value={String(prefs.quiet.startHour)}
-          onChangeText={(v) =>
-            set({ quiet: { ...prefs.quiet, startHour: hourOf(v, prefs.quiet.startHour) } })
-          }
+        <Sayac
+          ad={t.quietFrom}
+          deger={saat(prefs.quiet.startHour)}
+          azalt={() => sessiz('startHour', -1)}
+          artir={() => sessiz('startHour', 1)}
         />
-        <Text style={styles.muted}>{t.quietTo}</Text>
-        <TextInput
-          accessibilityLabel={t.quietTo}
-          style={styles.input}
-          keyboardType="number-pad"
-          value={String(prefs.quiet.endHour)}
-          onChangeText={(v) =>
-            set({ quiet: { ...prefs.quiet, endHour: hourOf(v, prefs.quiet.endHour) } })
-          }
+        <Sayac
+          ad={t.quietTo}
+          deger={saat(prefs.quiet.endHour)}
+          azalt={() => sessiz('endHour', -1)}
+          artir={() => sessiz('endHour', 1)}
         />
       </Card>
 
@@ -179,20 +159,8 @@ export default function RemindersScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.forest },
-  card: { gap: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1 },
-  name: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest },
-  muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.small,
-    color: colors.forest,
-  },
+  card: { gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  name: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 17, color: colors.ink },
+  muted: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
 });

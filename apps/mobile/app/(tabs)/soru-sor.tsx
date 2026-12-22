@@ -2,19 +2,19 @@ import { hedefRef } from '../../src/tanitim/hedef';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image as RNImage, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import {
-  Button,
-  Card,
-  colors,
-  elevation,
-  fontFamily,
-  homeColors,
-  radius,
-  spacing,
-} from '@tarim/ui';
-import { IMAGE_FILES } from '../../src/assets';
-import { Bolum, IkonKart } from '../../src/components/Gorsel';
+import { Image as RNImage, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Button, Card, Chip, colors, elevation, fontFamily, radius, Yayli } from '@tarim/ui';
+import { Bolum, IkonKart, KartIzgara, Liste, ListeSatiri } from '../../src/components/Gorsel';
+import { Icon } from '../../src/components/Icon';
+import { Iskelet } from '../../src/components/Yukleme';
+import { Acilir } from '../../src/design/Hareket';
 import type { FieldDto, PusulaCardDto } from '../../src/api/client';
 import { useSettings } from '../../src/settings';
 import { konus, sustur } from '../../src/asistan/konus';
@@ -45,7 +45,6 @@ export default function AskScreen() {
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  const [showWhy, setShowWhy] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [fieldId, setFieldId] = useState<string | undefined>();
   /** G23.13: soru hangi arazi için? Birden çok arazide çiftçi seçer; "Genel soru" araziye bağlanmaz. */
@@ -69,7 +68,6 @@ export default function AskScreen() {
     async (question: string, image?: Image) => {
       const q = question.trim();
       if (!q) return;
-      setShowWhy(false);
       setNote(null);
       setState({ s: 'busy', label: image ? t.photoSent : t.thinking });
       try {
@@ -137,6 +135,7 @@ export default function AskScreen() {
         <Text style={styles.subtitle} testID="soru-bekle">
           {state.label}
         </Text>
+        <Iskelet />
       </Screen>
     );
   }
@@ -196,9 +195,10 @@ export default function AskScreen() {
           ))}
         </Card>
         {c.steps.length > 0 ? (
-          <Button label={t.why} variant="secondary" onPress={() => setShowWhy((v) => !v)} />
+          <Acilir baslik={t.why}>
+            <Text style={styles.muted}>{c.why}</Text>
+          </Acilir>
         ) : null}
-        {showWhy ? <Text style={styles.muted}>{c.why}</Text> : null}
         <Button
           label={speaking ? t.stopSpeak : t.speak}
           variant="secondary"
@@ -218,107 +218,88 @@ export default function AskScreen() {
     );
   }
 
+  const dinliyor = note === t.voiceListening;
   return (
     <Screen title={t.title}>
-      <View style={styles.hero} ref={hedefRef('soru.ust')}>
-        <RNImage source={IMAGE_FILES['ikon_uzman.png'] as number} style={styles.heroIcon} />
-        <View style={styles.heroText}>
-          <Text style={styles.heroTitle}>{t.heroTitle}</Text>
-          <Text style={styles.heroSub}>{t.subtitle}</Text>
-        </View>
-      </View>
-
-      <Bolum title={t.whichField}>
-        <View style={styles.chips} ref={hedefRef('soru.arazi')} testID="soru-arazi">
-          {fields.map((f) => (
-            <Pressable
-              key={f.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: f.id === fieldId }}
-              accessibilityLabel={f.name}
-              onPress={() => setFieldId(f.id)}
-              style={[styles.chip, f.id === fieldId && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, f.id === fieldId && styles.chipTextOn]}>{f.name}</Text>
-            </Pressable>
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: fieldId === undefined }}
-            accessibilityLabel={t.general}
-            onPress={() => setFieldId(undefined)}
-            style={[styles.chip, fieldId === undefined && styles.chipOn]}
+      {fields.length > 0 ? (
+        <View ref={hedefRef('soru.arazi')} testID="soru-arazi">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.serit}
+            contentContainerStyle={styles.seritIc}
           >
-            <Text style={[styles.chipText, fieldId === undefined && styles.chipTextOn]}>
-              {t.general}
-            </Text>
-          </Pressable>
-        </View>
-      </Bolum>
-
-      {state.s === 'fail' ? <Text style={styles.error}>{state.msg}</Text> : null}
-      {note ? <Text style={styles.muted}>{note}</Text> : null}
-
-      <Bolum title={t.how3}>
-        <IkonKart
-          ref={hedefRef('soru.ses')}
-          wide
-          icon="mic"
-          title={t.voice}
-          hint={t.voiceHint}
-          onPress={() => void voice()}
-        />
-        <IkonKart
-          ref={hedefRef('soru.foto')}
-          wide
-          icon="camera"
-          title={t.photo}
-          hint={t.photoHint}
-          onPress={() => void photo()}
-        />
-        {typing ? (
-          <Card style={styles.card}>
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              placeholder={t.placeholder}
-              accessibilityLabel={t.placeholder}
-              multiline
-              maxLength={500}
-              style={styles.input}
-              ref={hedefRef('soru.yaz')}
-              testID="soru-girdi"
+            {fields.map((f) => (
+              <Chip
+                key={f.id}
+                label={f.name}
+                selected={f.id === fieldId}
+                onPress={() => setFieldId(f.id)}
+              />
+            ))}
+            <Chip
+              label={t.general}
+              selected={fieldId === undefined}
+              onPress={() => setFieldId(undefined)}
             />
-            <Button label={t.send} onPress={() => void ask(text)} />
-          </Card>
-        ) : (
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <Mikrofon dinliyor={dinliyor} bas={() => void voice()} />
+      {state.s === 'fail' ? <Text style={styles.error}>{state.msg}</Text> : null}
+      {note && !dinliyor ? <Text style={styles.not}>{note}</Text> : null}
+
+      {typing ? (
+        <Card style={styles.card}>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder={t.placeholder}
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel={t.placeholder}
+            multiline
+            autoFocus
+            maxLength={500}
+            style={styles.input}
+            ref={hedefRef('soru.yaz')}
+            testID="soru-girdi"
+          />
+          <Button label={t.send} onPress={() => void ask(text)} />
+        </Card>
+      ) : (
+        <KartIzgara>
+          <IkonKart
+            ref={hedefRef('soru.foto')}
+            icon="camera"
+            title={t.photo}
+            hint={t.photoHint}
+            onPress={() => void photo()}
+          />
           <IkonKart
             ref={hedefRef('soru.yazarak')}
-            wide
             icon="book"
             title={t.type}
-            hint={t.typeHint}
             onPress={() => setTyping(true)}
           />
-        )}
-      </Bolum>
+        </KartIzgara>
+      )}
 
       <Bolum ref={hedefRef('soru.sik')} title={t.frequent}>
-        {t.questions.map((q) => (
-          <Pressable
-            key={q}
-            accessibilityRole="button"
-            accessibilityLabel={q}
-            onPress={() => void ask(q)}
-            style={({ pressed }) => [styles.faq, pressed && styles.pressed]}
-          >
-            <View style={styles.faqDot}>
-              <Text style={styles.faqMark}>?</Text>
-            </View>
-            <Text style={styles.faqText}>{q}</Text>
-          </Pressable>
-        ))}
+        <Liste ikonsuz>
+          {t.questions.map((q) => (
+            <ListeSatiri key={q} title={q} onPress={() => void ask(q)} />
+          ))}
+        </Liste>
       </Bolum>
+      <Liste>
+        <ListeSatiri
+          ref={hedefRef('soru.sorularim')}
+          icon="people"
+          title={t.myQuestions}
+          onPress={() => router.push('/sorularim')}
+        />
+      </Liste>
       <BilgiKarti
         title={t.howTitle}
         lines={[...t.how]}
@@ -329,77 +310,96 @@ export default function AskScreen() {
   );
 }
 
+/** Ana eylem: dokun ve konuş. Dinlerken halka nabız gibi atar. */
+function Mikrofon({ dinliyor, bas }: { dinliyor: boolean; bas: () => void }) {
+  const n = useSharedValue(0);
+  useEffect(() => {
+    n.value = dinliyor ? withRepeat(withTiming(1, { duration: 1100 }), -1) : withTiming(0);
+  }, [dinliyor, n]);
+  const halka = useAnimatedStyle(() => ({
+    opacity: dinliyor ? 0.5 * (1 - n.value) : 0,
+    transform: [{ scale: 1 + n.value * 0.75 }],
+  }));
+  return (
+    <Yayli
+      ref={hedefRef('soru.ses')}
+      accessibilityRole="button"
+      accessibilityLabel={t.voice}
+      onPress={bas}
+      style={styles.mikKap}
+    >
+      <LinearGradient
+        colors={['#2C8C8A', '#164F55']}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.mikAlan}>
+        <Animated.View style={[styles.mikHalka, halka]} />
+        <View style={styles.mik}>
+          <Icon name="mic" size={42} color={colors.forest} />
+        </View>
+      </View>
+      <Text style={styles.mikYazi}>{dinliyor ? t.voiceListening : 'Dokun ve konuş'}</Text>
+    </Yayli>
+  );
+}
+
 const styles = StyleSheet.create({
-  hero: {
-    flexDirection: 'row',
+  serit: { marginHorizontal: -16 },
+  seritIc: { paddingHorizontal: 16, paddingVertical: 4, gap: 8 },
+  mikKap: {
+    height: 212,
+    borderRadius: 28,
+    overflow: 'hidden',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: homeColors.band,
-    borderRadius: radius.card,
-    padding: 14,
+    justifyContent: 'center',
+    gap: 16,
     ...elevation.raised,
   },
-  heroIcon: { width: 68, height: 68 },
-  heroText: { flex: 1, gap: 2 },
-  heroTitle: { fontFamily: fontFamily.extrabold, fontSize: 18, color: homeColors.text },
-  heroSub: { fontFamily: fontFamily.medium, fontSize: 14, color: homeColors.text },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  chipText: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
-  chipTextOn: { color: '#FFFFFF' },
-  faq: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    backgroundColor: colors.surface,
-    borderRadius: radius.row,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...elevation.card,
-  },
-  pressed: { opacity: 0.85 },
-  faqDot: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.pistachio,
+  mikAlan: { width: 104, height: 104, alignItems: 'center', justifyContent: 'center' },
+  mikHalka: { ...StyleSheet.absoluteFill, borderRadius: 52, backgroundColor: '#FFFFFF' },
+  mik: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  faqMark: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest },
-  faqText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 15, color: colors.forest },
-  subtitle: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.textMuted },
-  preview: { width: '100%', height: 220, borderRadius: 10, backgroundColor: colors.card },
-  section: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.forest, marginTop: 8 },
-  card: { gap: spacing.md },
-  stop: { borderColor: colors.brick, borderWidth: 2, backgroundColor: colors.brickSoft },
-  warn: { borderColor: colors.amber, borderWidth: 2, backgroundColor: colors.amberSoft },
-  step: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.forest, marginBottom: 8 },
-  muted: { fontFamily: fontFamily.medium, fontSize: 13, color: colors.textMuted },
+  mikYazi: { fontFamily: fontFamily.extrabold, fontSize: 21, color: '#FFFFFF' },
+  subtitle: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.ink },
+  preview: { width: '100%', height: 260, borderRadius: radius.card, backgroundColor: colors.card },
+  card: { gap: 12 },
+  stop: { backgroundColor: colors.brickSoft },
+  warn: { backgroundColor: colors.amberSoft },
+  step: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 17,
+    lineHeight: 25,
+    color: colors.ink,
+    marginBottom: 8,
+  },
+  muted: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  not: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.ink,
+    textAlign: 'center',
+  },
   error: { fontFamily: fontFamily.bold, fontSize: 15, color: colors.brick },
   sourceRow: { gap: 6 },
   source: { fontFamily: fontFamily.medium, fontSize: 13, color: colors.textMuted },
   input: {
-    minHeight: 56,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 8,
+    minHeight: 110,
+    borderRadius: radius.pill,
     padding: 16,
     fontFamily: fontFamily.semibold,
-    fontSize: 15,
-    color: colors.forest,
-    backgroundColor: colors.surface,
+    fontSize: 17,
+    lineHeight: 24,
+    color: colors.ink,
+    backgroundColor: colors.card,
     textAlignVertical: 'top',
   },
 });

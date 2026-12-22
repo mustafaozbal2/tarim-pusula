@@ -52,12 +52,8 @@ export default function HaftalikOzet() {
 
   return (
     <Screen title="Haftalık özet">
-      <Text style={styles.small}>
-        Arazilerinizin iline ve ürününe göre hazırlanır. Her pazartesi bildirim olarak da gelir.
-      </Text>
       <Button
         label="Gazete olarak oku"
-        variant="secondary"
         onPress={() => router.push('/gazete')}
         testID="haftalik-gazete"
       />
@@ -66,13 +62,10 @@ export default function HaftalikOzet() {
       {o?.not ? <Durum kind="bos" text={o.not} /> : null}
       {o ? (
         <>
-          <Text style={styles.baslik}>Açık destek ve hibe başvuruları</Text>
+          <Text style={styles.baslik}>Açık destek ve hibeler</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.destek')}>
             {o.destekler.length === 0 ? (
-              <Durum
-                kind="bos"
-                text="Şu an açık başvuru bulunamadı. Başvurular il müdürlüğü ve TKDK duyurularından her gün taranır; yenisi çıkınca Pazartesi bildirimi gelir. Sorman gerekirse İlçe Tarım Müdürlüğüm sayfasından ara."
-              />
+              <Text style={styles.yok}>Şu an açık başvuru yok</Text>
             ) : null}
             {o.destekler.map((d) => (
               <Card key={d.id} style={styles.card}>
@@ -94,13 +87,10 @@ export default function HaftalikOzet() {
             ))}
           </View>
 
-          <Text style={styles.baslik}>Yaklaşan kritik tarihler (14 gün)</Text>
+          <Text style={styles.baslik}>Yaklaşan tarihler</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.tarih')}>
             {o.tarihler.length === 0 ? (
-              <Durum
-                kind="bos"
-                text="Önümüzdeki 14 günde kayıtlı kritik tarih yok. Takvimine eklediğin notların ve başvuru son günleri burada, tarihi yaklaşınca görünür."
-              />
+              <Text style={styles.yok}>14 gün içinde kritik tarih yok</Text>
             ) : null}
             {o.tarihler.map((t, i) => (
               <Card key={`${t.tarih}-${i}`} style={styles.satir}>
@@ -120,10 +110,7 @@ export default function HaftalikOzet() {
           <Text style={styles.baslik}>Geçen haftanın uyarıları</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.uyari')}>
             {o.uyarilar.length === 0 ? (
-              <Durum
-                kind="bos"
-                text="Geçen hafta don, kar, rüzgâr ya da yağış uyarısı gönderilmedi; tarlaların için sakin bir hafta."
-              />
+              <Text style={styles.yok}>Sakin bir haftaydı, uyarı yok</Text>
             ) : null}
             {gruplaUyarilar(o.uyarilar).map((g) => (
               <Card key={`${g.tur}-${g.tarla}`} style={styles.satir}>
@@ -142,11 +129,9 @@ export default function HaftalikOzet() {
             ))}
           </View>
 
-          <Text style={styles.baslik}>Ürünlerinizin hal fiyatı</Text>
+          <Text style={styles.baslik}>Hal fiyatı</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.fiyat')}>
-            {o.fiyatlar.length === 0 ? (
-              <Durum kind="bos" text="Karşılaştırılacak güncel hal fiyatı yok." />
-            ) : null}
+            {o.fiyatlar.length === 0 ? <Text style={styles.yok}>Güncel hal fiyatı yok</Text> : null}
             {o.fiyatlar.map((f) => {
               const d = fiyatDegisimi(f.degisimPct);
               return (
@@ -181,16 +166,18 @@ export default function HaftalikOzet() {
 
 const styles = StyleSheet.create({
   liste: { gap: 8 },
+  yok: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.textMuted },
   card: { gap: 6 },
   satir: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   baslik: {
     fontFamily: fontFamily.extrabold,
-    fontSize: fontSize.body,
-    color: colors.forest,
-    marginTop: 8,
+    fontSize: 20,
+    letterSpacing: -0.4,
+    color: colors.ink,
+    marginTop: 6,
   },
-  ad: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
+  ad: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.ink },
   tarih: { fontFamily: fontFamily.bold, fontSize: fontSize.small, color: colors.forest },
-  body: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
+  body: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.ink },
   small: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
 });

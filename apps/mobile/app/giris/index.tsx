@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   demo: { backgroundColor: colors.pistachio, borderRadius: 12, padding: 10, gap: 2 },
-  demoTitle: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.forest },
+  demoTitle: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.ink },
   demoLine: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.forest },
 });

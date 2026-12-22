@@ -14,7 +14,7 @@ import {
 } from '@tarim/ui';
 import type { CropDto, FieldDto } from '../src/api/client';
 import { IMAGE_FILES } from '../src/assets';
-import { Bolum, IkonKart, KartIzgara, SayfaGorseli } from '../src/components/Gorsel';
+import { Bolum, IkonKart, KartIzgara } from '../src/components/Gorsel';
 import { Icon } from '../src/components/Icon';
 import { Screen } from '../src/components/Screen';
 import { CROP_GROUPS } from '../src/fields/cropGroups';
@@ -56,8 +56,6 @@ export default function YieldMapScreen() {
 
   return (
     <Screen title={t.title}>
-      <SayfaGorseli image="kart_8.jpg" focusY={0.35} text={t.hero} />
-
       <Bolum title={info ? `${t.region}: ${info.name}` : t.regionUnknown}>
         {field ? (
           <Text style={styles.muted}>
@@ -183,7 +181,7 @@ const styles = StyleSheet.create({
   cropName: {
     fontFamily: fontFamily.extrabold,
     fontSize: 13,
-    color: colors.forest,
+    color: colors.ink,
     textAlign: 'center',
   },
   cropGroup: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
@@ -198,5 +196,5 @@ const styles = StyleSheet.create({
   afae: { gap: 8, overflow: 'hidden' },
   afaeImage: { width: '100%', height: 150, borderRadius: radius.row },
   afaeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  afaeBig: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.forest },
+  afaeBig: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
 });

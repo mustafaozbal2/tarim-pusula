@@ -2,9 +2,10 @@ import { hedefRef } from '../src/tanitim/hedef';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card, colors, fontFamily, fontSize, homeColors } from '@tarim/ui';
-import { getCksProvider, type CksParcel, type CksStatus } from '@tarim/devices';
-import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
-import { Bolum, SayfaGorseli } from '../src/components/Gorsel';
+import { getCksProvider, type CksStatus } from '@tarim/devices';
+import { FlowHeader, FlowScreen } from '../src/components/FlowParts';
+import { Bolum } from '../src/components/Gorsel';
+import { Acilir } from '../src/design/Hareket';
 import { tr } from '../src/i18n/tr';
 
 const t = tr.cks;
@@ -15,52 +16,45 @@ const t = tr.cks;
  */
 export default function IntegrationsScreen() {
   const [status, setStatus] = useState<CksStatus | null>(null);
-  const [parcels, setParcels] = useState<CksParcel[]>([]);
 
   useEffect(() => {
     const p = getCksProvider();
     void p.status().then(setStatus);
-    void p.listParcels().then(setParcels);
   }, []);
 
   return (
     <FlowScreen>
       <FlowHeader title={t.title} />
-      <SayfaGorseli image="genis_hizmet.jpg" text={t.intro} />
-
-      <Bolum title={t.whatTitle}>
-        <Card style={styles.card}>
-          <Text style={styles.body}>{t.what}</Text>
-        </Card>
-      </Bolum>
-
-      <Bolum title={t.gainTitle}>
-        {t.gains.map((g, i) => (
-          <View key={g} style={styles.step}>
-            <View style={styles.no}>
-              <Text style={styles.noText}>{i + 1}</Text>
-            </View>
-            <Text style={styles.stepText}>{g}</Text>
-          </View>
-        ))}
-      </Bolum>
 
       <Card style={styles.card} ref={hedefRef('cks.durum')} testID="cks-durum">
-        <Text style={styles.name}>{t.stateLabel}</Text>
-        <Text style={styles.muted}>{t.statePending}</Text>
-        {status ? <Notice>{status.message}</Notice> : null}
+        <Text style={styles.name}>{t.statePending}</Text>
         <Text style={styles.muted}>{t.noCall}</Text>
-        <Text style={styles.muted}>{t.why}</Text>
       </Card>
-      <Text style={styles.name}>{t.parcels}</Text>
-      {parcels.length === 0 ? <Text style={styles.muted}>{t.noParcels}</Text> : null}
+      <Bolum title={t.gainTitle}>
+        <Card style={styles.adimlar}>
+          {t.gains.map((g, i) => (
+            <View key={g} style={styles.step}>
+              <View style={styles.no}>
+                <Text style={styles.noText}>{i + 1}</Text>
+              </View>
+              <Text style={styles.stepText}>{g}</Text>
+            </View>
+          ))}
+        </Card>
+      </Bolum>
+      <Acilir baslik={t.whatTitle}>
+        <Text style={styles.muted}>{t.what}</Text>
+        {status ? <Text style={styles.muted}>{status.message}</Text> : null}
+        <Text style={styles.muted}>{t.why}</Text>
+      </Acilir>
     </FlowScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 6 },
-  name: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.forest },
+  card: { gap: 8 },
+  adimlar: { gap: 14 },
+  name: { fontFamily: fontFamily.extrabold, fontSize: 19, lineHeight: 26, color: colors.ink },
   body: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
   muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.small, color: colors.textMuted },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10 },

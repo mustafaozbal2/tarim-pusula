@@ -48,7 +48,7 @@ export default function NearbyScreen() {
               style={{
                 fontFamily: fontFamily.extrabold,
                 fontSize: fontSize.body,
-                color: colors.forest,
+                color: colors.ink,
                 textDecorationLine: 'underline',
               }}
             >
@@ -86,7 +86,7 @@ export default function NearbyScreen() {
                 fontFamily: fontFamily.extrabold,
                 fontSize: 28,
                 letterSpacing: 4,
-                color: colors.forest,
+                color: colors.ink,
               }}
             >
               {formatCode(code.code)}

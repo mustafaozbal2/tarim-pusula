@@ -1,11 +1,13 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, Durum, FormAlani, fontFamily, fontSize, radius } from '@tarim/ui';
+import { StyleSheet, Text } from 'react-native';
+import { Button, Card, colors, Durum, FormAlani, fontFamily, fontSize } from '@tarim/ui';
 import type { FieldDto } from '../src/api/client';
-import { Bolum, SayfaGorseli } from '../src/components/Gorsel';
+import { TarlaSecici } from '../src/components/TarlaSecici';
+import { Bolum } from '../src/components/Gorsel';
 import { Screen } from '../src/components/Screen';
+import { Acilir } from '../src/design/Hareket';
 import { UrunSecici } from '../src/components/UrunSecici';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { parseArea } from '../src/fields/area';
@@ -107,7 +109,6 @@ export default function FieldEditScreen() {
 
   return (
     <Screen title={removing ? t.removeTitle : t.title}>
-      {!removing ? <SayfaGorseli image="genis_ciftciler.jpg" text={t.hero} /> : null}
       {fields === null ? <Iskelet rows={2} /> : null}
       {fields === 'error' ? <YuklemeHatasi onRetry={load} /> : null}
       {Array.isArray(fields) && fields.length === 0 ? (
@@ -118,29 +119,12 @@ export default function FieldEditScreen() {
         />
       ) : null}
 
-      {list.length > 1 ? (
-        <Bolum title={t.choose}>
-          <View style={styles.pickRow}>
-            {list.map((f, i) => (
-              <Pressable
-                key={f.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: f.id === id }}
-                accessibilityLabel={f.name}
-                ref={hedefRef('duzenle.arazi')}
-                testID="duzenle-arazi"
-                onPress={() => setId(f.id)}
-                style={[styles.pick, f.id === id && styles.pickOn]}
-              >
-                <Text style={[styles.pickNo, f.id === id && styles.onText]}>{i + 1}</Text>
-                <Text style={[styles.pickText, f.id === id && styles.onText]} numberOfLines={1}>
-                  {f.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </Bolum>
-      ) : null}
+      <TarlaSecici
+        ref={hedefRef('duzenle.arazi')}
+        tarlalar={list}
+        secili={id ?? undefined}
+        sec={setId}
+      />
 
       {field && removing ? (
         <Card style={styles.danger} testID="sil-onay">
@@ -175,6 +159,11 @@ export default function FieldEditScreen() {
               ref={hedefRef('duzenle.alan')}
               testID="duzenle-alan"
             />
+          </Card>
+          <Bolum title={t.crop}>
+            <UrunSecici value={crop} onChange={(cid) => setCrop(cid)} />
+          </Bolum>
+          <Acilir baslik="Ada ve parsel">
             <FormAlani
               label={t.parcelBlock}
               value={ada}
@@ -187,10 +176,7 @@ export default function FieldEditScreen() {
               onChangeText={setParsel}
               testID="duzenle-parsel"
             />
-          </Card>
-          <Bolum title={t.crop}>
-            <UrunSecici value={crop} onChange={(cid) => setCrop(cid)} />
-          </Bolum>
+          </Acilir>
           <Button
             label={busy ? t.saving : t.save}
             ref={hedefRef('duzenle.kaydet')}
@@ -205,22 +191,6 @@ export default function FieldEditScreen() {
 }
 
 const styles = StyleSheet.create({
-  pickRow: { gap: 8 },
-  pick: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: radius.row,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  pickOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  pickNo: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
-  pickText: { flex: 1, fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
-  onText: { color: '#FFFFFF' },
   form: { gap: 10 },
   danger: { gap: 10, borderColor: colors.brick, backgroundColor: colors.brickSoft },
   dangerTitle: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.brick },

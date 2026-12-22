@@ -1,9 +1,11 @@
 import { hedefRef } from '../src/tanitim/hedef';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, Durum, fontFamily, fontSize } from '@tarim/ui';
+import { Linking, View } from 'react-native';
+import { Durum } from '@tarim/ui';
 import type { ResmiKaynakDto } from '../src/api/client';
+import { BilgiKarti } from '../src/components/BilgiKarti';
+import { Liste, ListeSatiri } from '../src/components/Gorsel';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { tr } from '../src/i18n/tr';
@@ -32,35 +34,26 @@ export default function ResmiKaynaklar() {
   );
   return (
     <Screen title={t.title}>
-      <Text style={styles.body}>{t.intro}</Text>
-      <Text style={styles.small}>{t.note}</Text>
       {items === null && !failed ? <Iskelet /> : null}
       {failed ? <YuklemeHatasi onRetry={() => void load()} /> : null}
       {items?.length === 0 ? <Durum kind="bos" text={t.empty} /> : null}
       <View style={{ gap: 10 }} ref={hedefRef('kaynak.liste')} testID="resmi-kaynak-listesi">
-        {items?.map((s) => (
-          <Card key={s.id} style={styles.card}>
-            <Text style={styles.name}>{s.name}</Text>
-            <Text style={styles.small}>
-              {t.lastCheck}: {s.lastCheckedAt ? shortDate(s.lastCheckedAt) : t.never}
-            </Text>
-            {s.url.startsWith('https://') ? (
-              <Button
-                label={t.open2}
-                variant="secondary"
-                onPress={() => void Linking.openURL(s.url)}
+        {items && items.length > 0 ? (
+          <Liste ikonsuz>
+            {items.map((s) => (
+              <ListeSatiri
+                key={s.id}
+                title={s.name}
+                alt={`${t.lastCheck}: ${s.lastCheckedAt ? shortDate(s.lastCheckedAt) : t.never}`}
+                onPress={
+                  s.url.startsWith('https://') ? () => void Linking.openURL(s.url) : undefined
+                }
               />
-            ) : null}
-          </Card>
-        ))}
+            ))}
+          </Liste>
+        ) : null}
       </View>
+      <BilgiKarti title="Bu kaynaklar nasıl kullanılır?" lines={[t.intro, t.note]} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { gap: 6 },
-  name: { fontFamily: fontFamily.extrabold, fontSize: fontSize.body, color: colors.forest },
-  body: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
-  small: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
-});

@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { colors, fontFamily } from '@tarim/ui';
 import type { SoilRowDto } from '../src/api/client';
+import { Acilir } from '../src/design/Hareket';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
 import { KartListesi, kartStil } from '../src/reference/Kartlar';
@@ -49,10 +50,12 @@ export default function SoilListScreen() {
                 <Text style={{ color: colors.border }}>{'●'.repeat(5 - stars)}</Text>
               </Text>
             </View>
-            <Text style={kartStil.hint}>
-              {t.fc}: {nf(r.thetaFc)} · {t.wp}: {nf(r.thetaWp)} · {t.whc}:{' '}
-              {Math.round(1000 * (r.thetaFc - r.thetaWp))}
-            </Text>
+            <Acilir baslik="Hesap değerleri">
+              <Text style={kartStil.hint}>
+                {t.fc}: {nf(r.thetaFc)} · {t.wp}: {nf(r.thetaWp)} · {t.whc}:{' '}
+                {Math.round(1000 * (r.thetaFc - r.thetaWp))}
+              </Text>
+            </Acilir>
           </>
         );
       }}

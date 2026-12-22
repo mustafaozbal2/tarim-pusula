@@ -5,11 +5,13 @@ import {
   Manrope_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/manrope';
+import * as Haptics from 'expo-haptics';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
+import { colors, setTitresim } from '@tarim/ui';
 import { Acilis } from '../src/components/Acilis';
 import { AltCubuk } from '../src/components/AltCubuk';
 import { CevrimdisiSeridi } from '../src/components/CevrimdisiSeridi';
@@ -26,6 +28,9 @@ import { useSettings } from '../src/settings';
 
 // Açılışta sunucuyu uyandır (soğuk açılışı kısaltır); animasyon ve giriş sürerken arkada çalışır.
 sunucuyuIsit();
+
+// Dokunulur bileşenlerin hafif titreşimi (web'de yok; telefon desteklemezse sessizce geçer).
+if (Platform.OS !== 'web') setTitresim(() => void Haptics.selectionAsync().catch(() => undefined));
 
 /** Çevrimdışıyken sıraya alınan işleri bağlantı gelince gönderir. */
 const FLUSH_EVERY_MS = 20_000;
@@ -118,7 +123,18 @@ export default function RootLayout() {
     <I18nextProvider i18n={i18n}>
       <StatusBar style="dark" />
       <View key={textSize} style={webFrame(width, wide)}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: 'ios_from_right',
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
+          {/* Alt çubuktaki sayfalar yan yana durur: kayma yerine yumuşak geçiş. */}
+          {['(tabs)', 'hava', 'ikiz-tarim', 'ne-eksem', 'yapay-zeka'].map((ad) => (
+            <Stack.Screen key={ad} name={ad} options={{ animation: 'fade' }} />
+          ))}
+        </Stack>
         {token && kind !== 'yetkili' ? <AltCubuk /> : null}
         {/* İlk girişte karşılama kartı; ilk kez girilen her sayfada adım adım tanıtım (mavi ampulle yeniden açılır). */}
         <TanitimKatmani etkin={!!token && kind !== undefined && kind !== 'yetkili'} />

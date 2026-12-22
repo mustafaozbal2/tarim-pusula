@@ -19,6 +19,7 @@ export const colors = {
   background: '#F1F1F2', // ana sayfa zemini ile aynı
   surface: '#FFFFFF',
   border: '#D3E6E3',
+  ink: '#12302F', // başlık ve büyük sayı (turkuaza çalan koyu; beyazla 14:1)
   textMuted: '#4A5F5E',
   onForest: '#FFFFFF',
 } as const;
@@ -46,25 +47,25 @@ export const fontSize = {
   body: 15,
   row: 15,
   title: 18,
-  display: 28,
+  display: 34,
 } as const;
 /** Yuvarlak köşeler (G23: ana sayfadaki gibi yumuşak). */
-export const radius = { card: 18, row: 12, pill: 14 } as const;
+export const radius = { card: 22, row: 14, pill: 16 } as const;
 
 /** Kabartı: kartların altında yumuşak gölge (iOS shadow*, Android elevation, web boxShadow). */
 export const elevation = {
   card: {
-    shadowColor: '#1F6E6D',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+    shadowColor: '#0F4F4E',
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
   },
   raised: {
-    shadowColor: '#1F6E6D',
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    shadowColor: '#0F4F4E',
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
 } as const;

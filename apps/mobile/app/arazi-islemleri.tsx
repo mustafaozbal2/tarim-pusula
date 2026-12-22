@@ -3,9 +3,10 @@ import { capabilitiesFor } from '@tarim/schemas';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, Durum, fontFamily, fontSize, spacing } from '@tarim/ui';
+import { colors, Durum, fontFamily, radius } from '@tarim/ui';
 import type { DeviceDto } from '../src/api/client';
-import { Bolum, IkonKart, KartIzgara, SayfaGorseli } from '../src/components/Gorsel';
+import { IkonKart, KartIzgara, Liste, ListeSatiri } from '../src/components/Gorsel';
+import { UyduKare } from '../src/components/UyduKare';
 import { Icon } from '../src/components/Icon';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
@@ -68,99 +69,83 @@ export default function HubScreen() {
 
   return (
     <Screen title={t.title}>
-      <SayfaGorseli image="kart_5.jpg" focusY={0.12} text={t.hero} />
-      <Bolum title={t.fieldSection}>
-        <Text style={styles.field} ref={hedefRef('hub.arazi')} testID="hub-arazi">
-          {data.field.name}
-        </Text>
-        {showFrost ? (
-          <View style={[styles.band, warn && styles.bandWarn]} testID="bugun-don-karti">
-            <Icon name="warning" size={18} color={colors.amberText} />
-            <Text style={styles.bandTitle} testID="bugun-don-baslik">
-              {frost.title}
+      <View style={styles.kart}>
+        <UyduKare lat={data.field.lat} lon={data.field.lon} h={150}>
+          <View style={styles.yazi}>
+            <Text style={styles.field} ref={hedefRef('hub.arazi')} testID="hub-arazi">
+              {data.field.name}
             </Text>
+            {water ? (
+              <Text style={styles.su} testID="bugun-su">
+                {tr.today.waterTitle}: {water}
+              </Text>
+            ) : null}
           </View>
-        ) : null}
-        {water ? (
-          <Text style={styles.muted} testID="bugun-su">
-            {tr.today.waterTitle}: {water}
+        </UyduKare>
+      </View>
+      {showFrost ? (
+        <View style={[styles.band, warn && styles.bandWarn]} testID="bugun-don-karti">
+          <Icon name="warning" size={20} color={warn ? colors.amberText : colors.forest} />
+          <Text style={styles.bandTitle} testID="bugun-don-baslik">
+            {frost.title}
           </Text>
-        ) : null}
-        <IkonKart
-          wide
+        </View>
+      ) : null}
+      <KartIzgara ref={hedefRef('hub.araclar')} testID="hub-kartlar">
+        {cards.map((c) => (
+          <IkonKart
+            key={c.key}
+            title={c.title}
+            hint={c.hint}
+            image={c.image}
+            icon={c.icon}
+            testID={`hub-${c.key}`}
+            onPress={() => router.push({ pathname: c.route as never, params: { fieldId } })}
+          />
+        ))}
+      </KartIzgara>
+      <Liste>
+        <ListeSatiri
           image="ikon_ekle.png"
           title={t.add}
-          hint={t.addHint}
           ref={hedefRef('hub.ekle')}
           testID="hub-ekle"
           onPress={() => router.push('/tarla-ekle')}
         />
-        <IkonKart
-          wide
+        <ListeSatiri
           image="ikon_arazi_ekle.png"
           title={t.edit}
-          hint={t.editHint}
           ref={hedefRef('hub.guncelle')}
           testID="hub-guncelle"
           onPress={() => router.push({ pathname: '/arazi-duzenle', params: { fieldId } })}
         />
-        <IkonKart
-          wide
+        <ListeSatiri
           icon="warning"
           tone="danger"
           title={t.remove}
-          hint={t.removeHint}
           ref={hedefRef('hub.sil')}
           testID="hub-sil"
           onPress={() => router.push({ pathname: '/arazi-duzenle', params: { fieldId, sil: '1' } })}
         />
-      </Bolum>
-
-      <Bolum title={t.tools}>
-        <IkonKart
-          wide
-          image="ikon_cihaz.png"
-          title="Araç / cihaz ekle"
-          hint="Sensör, drone, traktör takip cihazı ya da kendi yaptığın cihaz"
-          testID="hub-cihaz-ekle"
-          onPress={() => router.push({ pathname: '/cihaz-ekle', params: { fieldId } })}
-        />
-        <KartIzgara ref={hedefRef('hub.araclar')} testID="hub-kartlar">
-          {cards.map((c) => (
-            <IkonKart
-              key={c.key}
-              title={c.title}
-              hint={c.hint}
-              image={c.image}
-              icon={c.icon}
-              testID={`hub-${c.key}`}
-              onPress={() => router.push({ pathname: c.route as never, params: { fieldId } })}
-            />
-          ))}
-        </KartIzgara>
-      </Bolum>
+      </Liste>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.forest },
+  kart: { borderRadius: radius.card, overflow: 'hidden' },
+  yazi: { flex: 1, justifyContent: 'flex-end', padding: 16, gap: 1 },
+  field: { fontFamily: fontFamily.extrabold, fontSize: 22, letterSpacing: -0.4, color: '#FFFFFF' },
+  su: { fontFamily: fontFamily.semibold, fontSize: 14, color: 'rgba(255,255,255,0.92)' },
   band: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 10,
+    minHeight: 52,
     backgroundColor: colors.pistachio,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: spacing.md,
+    borderRadius: radius.card,
+    paddingHorizontal: 16,
   },
-  bandWarn: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
-  bandTitle: {
-    flex: 1,
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.small,
-    color: colors.forest,
-  },
-  muted: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+  bandWarn: { backgroundColor: colors.amberSoft },
+  bandTitle: { flex: 1, fontFamily: fontFamily.bold, fontSize: 15, color: colors.ink },
 });

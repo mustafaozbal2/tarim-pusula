@@ -5,7 +5,6 @@ import { useFocusEffect } from 'expo-router';
 import { colors, elevation, fontFamily, fontSize, homeColors, radius } from '@tarim/ui';
 import type { ImageName } from '../assets';
 import { BilgiKarti } from '../components/BilgiKarti';
-import { SayfaGorseli } from '../components/Gorsel';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { Iskelet, YuklemeHatasi } from '../components/Yukleme';
@@ -44,7 +43,6 @@ export function KartListesi<T extends { id: string; ad: string }>(props: {
   const shown = (rows ?? []).filter((r) => !query || fold(r.ad).includes(fold(query)));
   return (
     <Screen title={props.title}>
-      <SayfaGorseli image={props.image} text={props.hero} />
       <View style={styles.search} ref={hedefRef('liste.ara')}>
         <Icon name="target" size={18} color={colors.textMuted} />
         <TextInput
@@ -97,7 +95,7 @@ export function Cubuk({
 
 export const kartStil = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
+  name: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
   hint: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
   tag: {
     fontFamily: fontFamily.bold,
@@ -121,8 +119,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     ...elevation.card,
   },
   input: {
@@ -138,11 +134,6 @@ const styles = StyleSheet.create({
     padding: 14,
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderTopColor: '#EAF6F4',
-    borderBottomWidth: 3,
-    borderBottomColor: '#BFDCD7',
     ...elevation.card,
   },
   empty: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },

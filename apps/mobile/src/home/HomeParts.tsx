@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
@@ -11,12 +12,25 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withRepeat,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, fontFamily, homeColors } from '@tarim/ui';
+import { Button, fontFamily, homeColors, Yayli } from '@tarim/ui';
 import { DemoBadge } from '../components/DemoBadge';
 import { HOME_ICONS, HomeIconButton } from '../components/HomeIcons';
 import { ImageSlot } from '../components/ImageSlot';
 import { HavaEfekti } from '../design/HavaEfekti';
+import { AcilirGovde, YAY } from '../design/Hareket';
 import type { HavaSahne } from '../design/havaSahne';
 import { tr } from '../i18n/tr';
 import { hedefRef } from '../tanitim/hedef';
@@ -33,13 +47,12 @@ import {
   type HomeCard,
   type HomeRow,
   type HomeTab,
-  yumusak,
 } from './model';
 
 const t = tr.home;
 
 /** Kartın bir sonrakine kayma süresi (ms): göz takip edebilsin diye yavaş. */
-const KAYIS_MS = 850;
+const KAYIS_MS = 1000;
 
 /**
  * Hedef görselden (docs/referans/anasayfa_hedef.png) ölçülen yerleşim, 390 px genişlik için. Ekran
@@ -106,6 +119,12 @@ export function TopBand({
   const d = L.icon.d * k;
   return (
     <View style={[styles.band, { height: L.bandH * k + top }]} testID="ana-bant">
+      <LinearGradient
+        colors={['#5CC3C3', homeColors.band, '#45ABAC']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.85, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       {/* Hedefteki açık bölge: üstte x≈210'dan sağ kenarda y≈115'e inen köşegenin sağı. */}
       <View
         style={[
@@ -174,7 +193,7 @@ export function TopBand({
  * Kart yoksa (boş durum) yalnız yer tutar, içerik göstermez.
  */
 export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: HomeCard) => void }) {
-  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const ref = useAnimatedRef<ComponentRef<typeof Animated.ScrollView>>();
   const [paused, setPaused] = useState(false);
   const index = useRef(0);
   const k = useHomeScale();
@@ -188,43 +207,45 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
   // Kopya yalnız kartlar ekrana sığmıyorsa çizilir; 2-3 haberde aynı kart iki kez görünmesin.
   const loop = shown.length > perView;
 
-  // Kaydırma konumu elle izlenir; geçiş kendi zamanlayıcısıyla yumuşak (yavaş başlar, yavaş durur) yapılır.
+  // Kendiliğinden kayış arayüz iş parçacığında yürür: uygulama veri yüklerken de takılmaz.
   const konum = useRef(0);
+  const hedef = useSharedValue(0);
+  const oto = useSharedValue(false);
+  useDerivedValue(() => {
+    if (oto.value) scrollTo(ref, hedef.value, 0, false);
+  });
   useEffect(() => {
     if (paused || !loop) return;
-    let kare: number | undefined;
-    const kay = (hedef: number) => {
-      const bas = konum.current;
-      const t0 = Date.now();
-      const adim = () => {
-        const p = Math.min(1, (Date.now() - t0) / KAYIS_MS);
-        const x = bas + (hedef - bas) * yumusak(p);
-        ref.current?.scrollTo({ x, animated: false });
-        konum.current = x;
-        if (p < 1) kare = requestAnimationFrame(adim);
-      };
-      kare = requestAnimationFrame(adim);
-    };
     const timer = setInterval(() => {
       index.current = nextCardIndex(index.current, shown.length + 1);
       if (index.current === 0) {
         // Kopya listenin başı asıl listenin başıyla aynı görünür: sessizce başa dönülür.
-        ref.current?.scrollTo({ x: 0, animated: false });
         konum.current = 0;
         index.current = 1;
       }
-      kay(index.current * step);
+      const x = index.current * step;
+      hedef.value = konum.current;
+      oto.value = true;
+      hedef.value = withTiming(
+        x,
+        { duration: KAYIS_MS, easing: Easing.bezier(0.45, 0, 0.1, 1) },
+        () => {
+          oto.value = false;
+        },
+      );
+      konum.current = x;
     }, CARD_INTERVAL_MS);
     return () => {
       clearInterval(timer);
-      if (kare !== undefined) cancelAnimationFrame(kare);
+      oto.value = false;
     };
-  }, [paused, loop, shown.length, step]);
+  }, [paused, loop, shown.length, step, hedef, oto]);
 
   const block = { height: cardH + L.strip.title + 3, marginTop: L.strip.top * k - 3 };
   if (shown.length === 0) return <View style={block} testID="kart-seridi-bos" />;
   const card = (c: HomeCard, i: number, copy: boolean) => (
-    <Pressable
+    <Yayli
+      olcek={0.94}
       key={`${copy ? 'k' : 'a'}-${c.id}`}
       accessibilityRole="button"
       accessibilityLabel={c.title}
@@ -232,30 +253,27 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
       importantForAccessibility={copy ? 'no-hide-descendants' : 'auto'}
       testID={copy ? 'kart-seridi-kopya' : 'kart-seridi-kart'}
       onPress={() => onOpen(c)}
-      style={({ pressed }) => [
-        { width: cardW },
-        pressed && { transform: [{ scale: 1.05 }], zIndex: 2 },
-      ]}
+      style={{ width: cardW }}
     >
       {/* Kabartma: ince beyaz çerçeve, üstte ışık, altta gölge. */}
-      <View style={[styles.kartKabartma, { borderRadius: 10 * k }]}>
+      <View style={[styles.kartKabartma, { borderRadius: 16 * k }]}>
         <ImageSlot
           name={c.image}
           uri={c.uri}
           label={c.title}
           testID={copy ? undefined : `kart-gorsel-${i + 1}`}
-          style={{ width: cardW - 4, height: cardH - 4, borderRadius: 9 * k }}
+          style={{ width: cardW - 4, height: cardH - 4, borderRadius: 14.5 * k }}
         />
       </View>
       <Text style={styles.cardTitle} numberOfLines={4}>
         {c.title}
       </Text>
-    </Pressable>
+    </Yayli>
   );
   return (
-    <ScrollView
+    <Animated.ScrollView
       ref={(n) => {
-        ref.current = n;
+        ref(n as never);
         return hedefRef('ana.kartlar')(n);
       }}
       horizontal
@@ -283,7 +301,7 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
     >
       {shown.map((c, i) => card(c, i, false))}
       {loop ? shown.map((c, i) => card(c, i, true)) : null}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
@@ -291,6 +309,32 @@ export function CardStrip({ items, onOpen }: { items: HomeCard[]; onOpen: (c: Ho
 function fitStyle(text: string, width: number) {
   const size = fitFontSize(text, width);
   return { fontSize: size, lineHeight: Math.round(size * 1.16) };
+}
+
+/** Çiftçi çizimi: ayakları yerde, çok hafif nefes alır. */
+function Ciftci({ w, h }: { w: number; h: number }) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.value = withRepeat(
+      withTiming(1, { duration: 2100, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+  }, [v]);
+  const st = useAnimatedStyle(() => ({
+    transformOrigin: 'bottom',
+    transform: [{ scaleY: 1 + v.value * 0.018 }, { rotate: `${-0.7 + v.value * 1.4}deg` }],
+  }));
+  return (
+    <Animated.View style={st}>
+      <ImageSlot
+        name="ciftci.png"
+        label={t.farmer}
+        style={{ width: w, height: h }}
+        testID="ciftci"
+      />
+    </Animated.View>
+  );
 }
 
 /** Çiftçi çizimi + arazi adı (büyük, turkuaz) ve il/ilçe; dokununca arazi değiştirici açılır. */
@@ -309,14 +353,10 @@ export function FieldBlock({
   const k = useHomeScale() * (useKisaEkran() ? 0.82 : 1);
   return (
     <View style={[styles.fieldRow, { height: L.farmer.h * k, paddingLeft: L.farmer.x * k }]}>
-      <ImageSlot
-        name="ciftci.png"
-        label={t.farmer}
-        style={{ width: L.farmer.w * k, height: L.farmer.h * k }}
-        testID="ciftci"
-      />
+      <Ciftci w={L.farmer.w * k} h={L.farmer.h * k} />
       {name ? (
-        <Pressable
+        <Yayli
+          olcek={0.95}
           ref={hedefRef('ana.arazi')}
           accessibilityRole="button"
           accessibilityLabel={canSwitch ? `${t.switchField}: ${name}` : name}
@@ -339,7 +379,7 @@ export function FieldBlock({
           >
             {place}
           </Text>
-        </Pressable>
+        </Yayli>
       ) : null}
     </View>
   );
@@ -386,6 +426,23 @@ export function TabsCard({
     hepsi: 0.95,
   };
   const R = L.rows;
+  // Seçili sekmenin zemini bir sekmeden ötekine yayla kayar.
+  const toplam = HOME_TABS.reduce((a, x) => a + weights[x.key], 0);
+  const once = HOME_TABS.slice(
+    0,
+    HOME_TABS.findIndex((x) => x.key === tab),
+  ).reduce((a, x) => a + weights[x.key], 0);
+  const sol = useSharedValue(once / toplam);
+  const en = useSharedValue(weights[tab] / toplam);
+  const payi = weights[tab] / toplam;
+  useEffect(() => {
+    sol.value = withSpring(once / toplam, YAY);
+    en.value = withSpring(payi, YAY);
+  }, [once, toplam, payi, sol, en]);
+  const secili = useAnimatedStyle(() => ({
+    left: `${sol.value * 100}%`,
+    width: `${en.value * 100}%`,
+  }));
   return (
     <View
       style={[
@@ -399,6 +456,7 @@ export function TabsCard({
         style={[styles.tabsHead, { height: L.tabs.headH * k }]}
         testID="ana-sekme-basligi"
       >
+        <Animated.View pointerEvents="none" style={[styles.tabSecili, secili]} />
         {HOME_TABS.map((x, i) => {
           const on = x.key === tab;
           return (
@@ -412,12 +470,7 @@ export function TabsCard({
                 setOpen(null);
                 onTab(x.key);
               }}
-              style={[
-                styles.tabBtn,
-                { flex: weights[x.key] },
-                on && styles.tabBtnOn,
-                i > 0 && styles.tabDivider,
-              ]}
+              style={[styles.tabBtn, { flex: weights[x.key] }, i > 0 && styles.tabDivider]}
             >
               <Text style={[styles.tabText, x.key === 'hepsi' && styles.tabTextAll]}>
                 {x.label}
@@ -457,8 +510,14 @@ export function TabsCard({
           rows.map((r, i) => {
             const d = dateBox(r.date);
             return (
-              <View key={r.id}>
-                <Pressable
+              <Animated.View
+                key={`${tab}-${r.id}`}
+                entering={FadeInDown.duration(360)
+                  .delay(Math.min(i, 7) * 45)
+                  .easing(Easing.out(Easing.cubic))}
+              >
+                <Yayli
+                  olcek={0.975}
                   ref={i === 0 ? hedefRef('ana.satir') : undefined}
                   accessibilityRole="button"
                   accessibilityLabel={`${d.month} ${d.day} ${d.year}: ${r.title}`}
@@ -471,7 +530,7 @@ export function TabsCard({
                     testID={i === 0 ? 'tarih-kutusu' : undefined}
                   >
                     <Text style={styles.dateText}>{d.month}</Text>
-                    <Text style={styles.dateText}>{d.day}</Text>
+                    <Text style={[styles.dateText, styles.dateDay]}>{d.day}</Text>
                     <Text style={styles.dateText}>{d.year}</Text>
                   </View>
                   <View style={styles.rowBox} testID={i === 0 ? 'satir-kutusu' : undefined}>
@@ -479,8 +538,8 @@ export function TabsCard({
                       {r.title}
                     </Text>
                   </View>
-                </Pressable>
-                {open === r.id ? (
+                </Yayli>
+                <AcilirGovde acik={open === r.id}>
                   <View
                     style={[styles.detail, { marginLeft: (R.date + R.between) * k }]}
                     testID="satir-detay"
@@ -490,8 +549,8 @@ export function TabsCard({
                       {tr.common.source}: {r.source}
                     </Text>
                   </View>
-                ) : null}
-              </View>
+                </AcilirGovde>
+              </Animated.View>
             );
           })
         )}
@@ -514,12 +573,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 0.5,
     borderColor: 'rgba(11,59,60,0.12)',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(11,59,60,0.25)',
     shadowColor: '#0B3B3C',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.28,
-    shadowRadius: 4,
+    shadowOpacity: 0.16,
+    shadowRadius: 9,
     elevation: 5,
   },
   liste: { flex: 1 },
@@ -544,14 +601,19 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 170,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     overflow: 'hidden',
   },
   tabsHead: { flexDirection: 'row', backgroundColor: homeColors.band },
   tabBtn: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  tabBtnOn: { backgroundColor: homeColors.tabSelected },
-  tabDivider: { borderLeftWidth: 1, borderLeftColor: 'rgba(35,31,32,0.55)' },
+  tabSecili: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    backgroundColor: homeColors.tabSelected,
+  },
+  tabDivider: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.28)' },
   tabText: {
     fontFamily: fontFamily.semibold,
     fontSize: 12,
@@ -563,29 +625,30 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   dateBox: {
     backgroundColor: homeColors.dateBox,
-    borderRadius: 4,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
   },
+  dateDay: { fontFamily: fontFamily.extrabold, fontSize: 19, lineHeight: 21 },
   dateText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 13,
-    lineHeight: 17,
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 15,
     color: homeColors.text,
     textAlign: 'center',
   },
   rowBox: {
     flex: 1,
     backgroundColor: homeColors.rowBox,
-    borderRadius: 6,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   rowText: {
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.semibold,
     fontSize: 15,
     lineHeight: 20,
     color: homeColors.text,
@@ -594,17 +657,10 @@ const styles = StyleSheet.create({
   // Açılan ayrıntı: satırın altında kendi kutusunda (sayfa zeminine taşmaz), sol kenarında ince vurgu.
   detail: {
     marginTop: 6,
-    gap: 4,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderLeftWidth: 4,
-    borderLeftColor: homeColors.dateBox,
-    shadowColor: '#1F6E6D',
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    gap: 6,
+    padding: 14,
+    borderRadius: 13,
+    backgroundColor: '#F1F9F8',
   },
   detailText: {
     fontFamily: fontFamily.medium,

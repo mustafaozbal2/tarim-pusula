@@ -1,0 +1,39 @@
+node_modules
+dist
+dist-demo
+dist-demo-lan
+.next
+.next-demo
+.next-demo-lan
+.expo
+.turbo
+coverage
+.env
+*.tsbuildinfo
+next-env.d.ts
+test-results
+playwright-report
+
+# Ham tasarım arşivi (952 MB, eski proje): yalnız seçilen görseller images/ altına kopyalanır
+/Tarım Pusula/
+/tarım pusula kullanıcı giriş responsive/
+
+# Firebase (FCM) yapılandırması: EAS dosya değişkeninden gelir
+apps/mobile/google-services.json
+fcm-anahtar.json
+
+# Canlı veritabanı yedekleri (kişisel veri; repoya girmez)
+.yedek/
+
+# EAS paketi: mobil derlemede kullanılmayan büyük klasörler gönderilmez (yükleme 201 MB idi).
+/site/
+/docs/
+/play/
+/infra/
+/AJAN/
+/scripts/
+/.overnight/
+/apps/panel/.next*
+/apps/pazar/dist*
+*.apk
+*.aab

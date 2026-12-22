@@ -5,7 +5,6 @@ import {
   fontSize,
   MIN_TOUCH_TARGET,
   radius,
-  spacing,
 } from './tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'water';
@@ -15,8 +14,6 @@ export interface ButtonStyle {
   backgroundColor: string;
   borderColor: string;
   textColor: string;
-  /** Kabartma: düğmenin alt kenarındaki koyu şerit (basılınca incelir). */
-  edgeColor: string;
 }
 
 const variants: Record<ButtonVariant, Omit<ButtonStyle, 'minHeight'>> = {
@@ -24,25 +21,21 @@ const variants: Record<ButtonVariant, Omit<ButtonStyle, 'minHeight'>> = {
     backgroundColor: colors.forest,
     borderColor: colors.forest,
     textColor: colors.onForest,
-    edgeColor: '#14504F',
   },
   secondary: {
     backgroundColor: colors.pistachio,
-    borderColor: colors.border,
+    borderColor: colors.pistachio,
     textColor: colors.pistachioText,
-    edgeColor: '#B4D8D2',
   },
   danger: {
     backgroundColor: colors.brick,
     borderColor: colors.brick,
     textColor: '#FFFFFF',
-    edgeColor: '#7E1335',
   },
   water: {
     backgroundColor: colors.water,
     borderColor: colors.water,
     textColor: '#FFFFFF',
-    edgeColor: '#123F56',
   },
 };
 
@@ -59,16 +52,15 @@ export function chipStyle(state: ChipState) {
   return {
     minHeight: MIN_TOUCH_TARGET,
     backgroundColor: state === 'selected' ? colors.forest : colors.surface,
-    borderColor: state === 'selected' ? colors.forest : colors.border,
+    borderColor: state === 'selected' ? colors.forest : 'transparent',
     textColor: state === 'selected' ? colors.onForest : colors.forest,
   };
 }
 
 export const cardStyle = {
   backgroundColor: colors.surface,
-  borderColor: colors.border,
   borderRadius: radius.card,
-  padding: spacing.xl,
+  padding: 16,
   ...elevation.card,
 } as const;
 

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, elevation, fontFamily, fontSize, homeColors, radius } from '@tarim/ui';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { colors, elevation, fontFamily, fontSize, homeColors, radius, Yayli } from '@tarim/ui';
 import type { CropDto } from '../api/client';
 import { tr } from '../i18n/tr';
 import { api } from '../session';
 import { CROP_GROUPS, groupCrops } from '../fields/cropGroups';
+import { Acilir } from '../design/Hareket';
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -40,7 +41,7 @@ export function UrunSecici({
   const chip = (id: string, name: string, color: string, icon: IconName, all = false) => {
     const on = value === id;
     return (
-      <Pressable
+      <Yayli
         key={id}
         accessibilityRole="button"
         accessibilityState={{ selected: on }}
@@ -55,7 +56,7 @@ export function UrunSecici({
         <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={2}>
           {name}
         </Text>
-      </Pressable>
+      </Yayli>
     );
   };
 
@@ -82,13 +83,18 @@ export function UrunSecici({
       {crops && groups.length === 0 ? <Text style={styles.note}>{tr.cropPicker.none}</Text> : null}
       {groups.map((g) => {
         const meta = CROP_GROUPS[g.group] ?? { label: g.group, icon: 'leaf', color: colors.forest };
-        return (
-          <View key={g.group} style={styles.group}>
-            <Text style={[styles.groupTitle, { color: meta.color }]}>{meta.label}</Text>
-            <View style={styles.grid}>
-              {g.items.map((c) => chip(c.id, c.nameTr, meta.color, meta.icon as IconName, true))}
-            </View>
+        const cipler = (
+          <View style={styles.grid}>
+            {g.items.map((c) => chip(c.id, c.nameTr, meta.color, meta.icon as IconName, true))}
           </View>
+        );
+        // Aramada sonuçlar açık gelir; aramasız uzun liste grup başlığına dokununca açılır.
+        return query.trim() ? (
+          <View key={g.group}>{cipler}</View>
+        ) : (
+          <Acilir key={g.group} baslik={meta.label} testID={`urun-grup-${g.group}`}>
+            {cipler}
+          </Acilir>
         );
       })}
     </View>
@@ -97,7 +103,7 @@ export function UrunSecici({
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  head: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
+  head: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     width: '48.6%',
@@ -108,11 +114,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     backgroundColor: colors.surface,
     borderRadius: radius.row,
-    borderWidth: 1,
-    borderColor: colors.border,
     ...elevation.card,
   },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  chipOn: { backgroundColor: colors.forest },
   dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   chipText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
   chipTextOn: { color: '#FFFFFF' },
@@ -134,7 +138,5 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: colors.forest,
   },
-  group: { gap: 6 },
-  groupTitle: { fontFamily: fontFamily.extrabold, fontSize: 14 },
   note: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
 });

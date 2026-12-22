@@ -11,10 +11,9 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Button, Card, Chip, colors, Durum, fontFamily, fontSize, radius } from '@tarim/ui';
+import { Button, Card, Chip, colors, Durum, fontFamily, fontSize, SekmeAnahtari } from '@tarim/ui';
 import type { FieldDto, HizmetBenimDto, HizmetKisiDto } from '../src/api/client';
 import { ApiError } from '../src/api/client';
-import { SayfaGorseli } from '../src/components/Gorsel';
 import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
 import { adresAc, whatsappAdresi } from '../src/paylas/paylas';
@@ -99,37 +98,6 @@ function Yildizlar({
           <View key={n}>{yildiz}</View>
         );
       })}
-    </View>
-  );
-}
-
-/** Bitişik iki düğme, ortada dik ayraç; seçili olan hafifçe yanar. */
-function IkiliSecim({ deger, onDegis }: { deger: Sekme; onDegis: (s: Sekme) => void }) {
-  const dugme = (k: Sekme, baslik: string, alt: string) => {
-    const on = k === deger;
-    return (
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        accessibilityLabel={baslik}
-        testID={`bakan-sekme-${k}`}
-        onPress={() => onDegis(k)}
-        style={({ pressed }) => [
-          styles.ikiliDugme,
-          on && styles.ikiliOn,
-          pressed && { transform: [{ scale: 1.03 }] },
-        ]}
-      >
-        <Text style={[styles.ikiliBaslik, on && styles.ikiliBaslikOn]}>{baslik}</Text>
-        <Text style={[styles.ikiliAlt, on && styles.ikiliAltOn]}>{alt}</Text>
-      </Pressable>
-    );
-  };
-  return (
-    <View style={styles.ikili}>
-      {dugme('bul', 'Bakan Bul', 'Arazime biri baksın')}
-      <View style={styles.ayrac} />
-      {dugme('bakarim', 'Ben Bakarım', 'Traktörüm var, iş alırım')}
     </View>
   );
 }
@@ -333,7 +301,7 @@ function BakanBul({ araziler }: { araziler: FieldDto[] }) {
       {veri === null ? <Iskelet rows={2} /> : null}
       {veri === 'hata' ? <YuklemeHatasi onRetry={() => void yukle()} /> : null}
       {Array.isArray(veri) && veri.length === 0 ? (
-        <Card style={styles.bos} testID="bakan-bos">
+        <View testID="bakan-bos">
           <BosDurum
             baslik={
               is
@@ -362,7 +330,7 @@ function BakanBul({ araziler }: { araziler: FieldDto[] }) {
               },
             ]}
           />
-        </Card>
+        </View>
       ) : null}
       {Array.isArray(veri)
         ? veri.map((k) => (
@@ -696,12 +664,14 @@ export default function ArazimeBakan() {
   );
   return (
     <Screen title="Arazime Bakan">
-      <SayfaGorseli
-        image="genis_hizmet.jpg"
-        focusY={0.45}
-        text="Arazine bakamıyor musun? Yakınındaki traktörlü çiftçiyi bul. Traktörün varsa iş al."
+      <SekmeAnahtari
+        options={[
+          { key: 'bul', label: 'Bakan Bul', testID: 'bakan-sekme-bul' },
+          { key: 'bakarim', label: 'Ben Bakarım', testID: 'bakan-sekme-bakarim' },
+        ]}
+        value={sekme}
+        onChange={setSekme}
       />
-      <IkiliSecim deger={sekme} onDegis={setSekme} />
       {araziler === null ? (
         <Iskelet rows={2} />
       ) : sekme === 'bul' ? (
@@ -714,40 +684,13 @@ export default function ArazimeBakan() {
 }
 
 const styles = StyleSheet.create({
-  ikili: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.forest,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-    shadowColor: '#0B3B3C',
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
-  },
-  ikiliDugme: { flex: 1, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
-  ikiliOn: { backgroundColor: colors.forest },
-  ikiliBaslik: { fontFamily: fontFamily.extrabold, fontSize: 17, color: colors.forest },
-  ikiliBaslikOn: { color: '#FFFFFF' },
-  ikiliAlt: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  ikiliAltOn: { color: '#DDF1EE' },
-  ayrac: { width: 2, backgroundColor: ALTIN, marginVertical: 8, borderRadius: 1 },
   baslik: {
     fontFamily: fontFamily.extrabold,
     fontSize: fontSize.row,
-    color: colors.forest,
+    color: colors.ink,
     marginTop: 4,
   },
   serit: { gap: 6, paddingVertical: 2, paddingRight: 6 },
-  bos: { gap: 6 },
   kisi: { gap: 8 },
   kisiUst: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: {
@@ -761,7 +704,7 @@ const styles = StyleSheet.create({
     borderColor: ALTIN,
   },
   avatarYazi: { fontFamily: fontFamily.extrabold, fontSize: 20, color: '#FFFFFF' },
-  kisiAd: { fontFamily: fontFamily.extrabold, fontSize: 17, color: colors.forest },
+  kisiAd: { fontFamily: fontFamily.extrabold, fontSize: 17, color: colors.ink },
   puanSatir: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   yildizlar: { flexDirection: 'row', gap: 2 },
   etiketler: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -813,7 +756,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 1,
   },
-  ozetDeger: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.forest },
+  ozetDeger: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.ink },
   durumRozet: {
     backgroundColor: '#2E9E57',
     borderRadius: 10,

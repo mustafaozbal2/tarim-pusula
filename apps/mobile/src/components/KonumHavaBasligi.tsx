@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   location: {
     fontFamily: fontFamily.extrabold,
     fontSize: fontSize.title,
-    color: colors.forest,
+    color: colors.ink,
     letterSpacing: 0.3,
   },
   tempRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

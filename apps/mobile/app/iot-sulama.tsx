@@ -1,9 +1,10 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, colors, Durum, fontFamily, fontSize } from '@tarim/ui';
 import type { FieldDto, IotOzetDto, SoilRowDto } from '../src/api/client';
 import { Screen } from '../src/components/Screen';
+import { Acilir } from '../src/design/Hareket';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { CihazOlcumleri } from '../src/iot/CihazOlcumleri';
 import { oneriYazi } from '../src/iot/model';
@@ -14,6 +15,7 @@ import { FIELDS_CACHE, SELECTED } from '../src/today/load';
 
 /** Sensörden gelen nem ve sıcaklık, FAO-56 ile sulama önerisi, cihaz anahtarı (gerçek ya da sahte cihaz bağlamak için). */
 export default function IotSulama() {
+  const router = useRouter();
   const [field, setField] = useState<FieldDto | null>(null);
   const [soils, setSoils] = useState<SoilRowDto[]>([]);
   const [soil, setSoil] = useState<string | null>(null);
@@ -66,24 +68,20 @@ export default function IotSulama() {
       {d === 'hata' ? <YuklemeHatasi onRetry={() => void yukle(soil)} /> : null}
       {d && d !== 'hata' ? (
         <>
-          <Text style={styles.kucuk}>Toprak türü</Text>
-          <View style={styles.sira}>
-            {soils.map((s) => (
-              <Chip
-                key={s.key}
-                label={s.nameTr}
-                selected={soil === s.key}
-                onPress={() => setSoil(s.key)}
-              />
-            ))}
-          </View>
           {o ? (
             <Card style={[styles.kart, o.ton === 'uyari' ? styles.uyari : {}]} testID="iot-oneri">
               <Text style={styles.ad}>{o.baslik}</Text>
               <Text style={styles.govde}>{o.govde}</Text>
             </Card>
           ) : null}
-          {d.cihazlar.length === 0 ? <Durum kind="bos" text="Bu tarlada cihaz yok." /> : null}
+          {d.cihazlar.length === 0 ? (
+            <Button
+              label="Cihaz ekle"
+              onPress={() =>
+                router.push({ pathname: '/cihaz-ekle', params: { fieldId: field?.id } })
+              }
+            />
+          ) : null}
           {d.cihazlar.map((c) => (
             <Card key={c.id} style={styles.kart} testID="iot-cihaz">
               <CihazOlcumleri c={c} />
@@ -123,15 +121,29 @@ export default function IotSulama() {
               </View>
             </Card>
           ) : null}
-          <Text style={styles.kucuk}>
-            Yöntem: {d.kaynaklar.yontem}.
-            {d.kaynaklar.toprak
-              ? ` Toprak: ${d.kaynaklar.toprak.kaynak} (${d.kaynaklar.toprak.surum}).`
-              : ''}
-            {d.kaynaklar.bitki
-              ? ` Bitki: ${d.kaynaklar.bitki.kaynak} (${d.kaynaklar.bitki.surum}).`
-              : ''}
-          </Text>
+          <Acilir baslik="Toprağını seç">
+            <View style={styles.sira}>
+              {soils.map((s) => (
+                <Chip
+                  key={s.key}
+                  label={s.nameTr}
+                  selected={soil === s.key}
+                  onPress={() => setSoil(s.key)}
+                />
+              ))}
+            </View>
+          </Acilir>
+          <Acilir baslik="Nasıl hesaplandı?">
+            <Text style={styles.kucuk}>
+              Yöntem: {d.kaynaklar.yontem}.
+              {d.kaynaklar.toprak
+                ? ` Toprak: ${d.kaynaklar.toprak.kaynak} (${d.kaynaklar.toprak.surum}).`
+                : ''}
+              {d.kaynaklar.bitki
+                ? ` Bitki: ${d.kaynaklar.bitki.kaynak} (${d.kaynaklar.bitki.surum}).`
+                : ''}
+            </Text>
+          </Acilir>
         </>
       ) : null}
     </Screen>
@@ -139,11 +151,11 @@ export default function IotSulama() {
 }
 
 const styles = StyleSheet.create({
-  baslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.forest },
+  baslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.title, color: colors.ink },
   kart: { gap: 4 },
-  uyari: { borderColor: colors.brick, borderWidth: 1 },
-  ad: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.forest },
-  govde: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
+  uyari: { backgroundColor: colors.brickSoft },
+  ad: { fontFamily: fontFamily.extrabold, fontSize: 19, color: colors.ink },
+  govde: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.ink },
   kucuk: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
   sira: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cubuklar: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 74 },

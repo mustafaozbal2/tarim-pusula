@@ -51,9 +51,9 @@ function MudurlukKarti({ b, ilGoster }: { b: Bolge; ilGoster: boolean }) {
   return (
     <Card style={s.kart} testID="ilce-mudurlugu">
       <Text style={s.baslik}>
-        {m ? `${m.ilce} İlçe Tarım ve Orman Müdürlüğü` : `${b.ilce ?? b.il} için iletişim`}
+        {m ? `${m.ilce} İlçe Tarım ve Orman Müdürlüğü` : (b.ilce ?? b.il)}
       </Text>
-      <Text style={s.kucuk}>Arazilerin: {b.araziler.join(', ')}</Text>
+      <Text style={s.kucuk}>{b.araziler.join(', ')}</Text>
       {m ? (
         <>
           {m.adres ? <Text style={s.govde}>{m.adres}</Text> : null}
@@ -76,15 +76,14 @@ function MudurlukKarti({ b, ilGoster }: { b: Bolge; ilGoster: boolean }) {
           </Text>
         </>
       ) : (
-        <Text style={s.govde}>
-          Bu ilçenin iletişim bilgisi listemizde yok. İl müdürlüğünün sitesinde ilçe müdürlükleri
-          sayfası bulunur.
-        </Text>
+        <Text style={s.govde}>İlçe telefonu listemizde yok; il müdürlüğü yönlendirir.</Text>
       )}
       {v.ilMudurlugu && (ilGoster || !m) ? (
         <>
           <Text style={s.alt}>{v.ilMudurlugu.ad}</Text>
-          {!m && v.ilMudurlugu.adres ? <Text style={s.govde}>{v.ilMudurlugu.adres}</Text> : null}
+          {!m && ilGoster && v.ilMudurlugu.adres ? (
+            <Text style={s.govde}>{v.ilMudurlugu.adres}</Text>
+          ) : null}
           {v.ilMudurlugu.telefon ? (
             <Button
               label={`İl müdürlüğünü ara · ${v.ilMudurlugu.telefon}`}
@@ -92,21 +91,27 @@ function MudurlukKarti({ b, ilGoster }: { b: Bolge; ilGoster: boolean }) {
               onPress={() => adresAc(`tel:${v.ilMudurlugu!.telefon!.replace(/\s/g, '')}`)}
             />
           ) : null}
-          <Button
-            label="İl müdürlüğünün sitesi"
-            variant="secondary"
-            onPress={() => adresAc(v.ilMudurlugu!.site)}
-          />
+          {ilGoster ? (
+            <Button
+              label="İl müdürlüğünün sitesi"
+              variant="secondary"
+              onPress={() => adresAc(v.ilMudurlugu!.site)}
+            />
+          ) : null}
         </>
       ) : null}
-      <Button
-        label={`${v.alo.ad} · ${v.alo.numara}`}
-        variant="secondary"
-        onPress={() => adresAc(`tel:${v.alo.numara}`)}
-      />
-      <Text style={s.kaynak}>
-        {v.alo.numara} kaynağı: {v.alo.kaynak}
-      </Text>
+      {ilGoster ? (
+        <>
+          <Button
+            label={`${v.alo.ad} · ${v.alo.numara}`}
+            variant="secondary"
+            onPress={() => adresAc(`tel:${v.alo.numara}`)}
+          />
+          <Text style={s.kaynak}>
+            {v.alo.numara} kaynağı: {v.alo.kaynak}
+          </Text>
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -128,9 +133,6 @@ export default function IlceMudurlugu() {
   );
   return (
     <Screen title="İlçe Tarım Müdürlüğüm">
-      <Text style={s.not}>
-        Destek başvurusu, ÇKS kaydı, hastalık ve zararlı ihbarı için ilçe müdürlüğünü ara.
-      </Text>
       {liste === null ? <Iskelet rows={2} /> : null}
       {liste?.length === 0 ? (
         <Durum
@@ -154,8 +156,8 @@ export default function IlceMudurlugu() {
 
 const s = StyleSheet.create({
   kart: { gap: 8 },
-  baslik: { fontFamily: fontFamily.extrabold, fontSize: fontSize.row, color: colors.forest },
-  govde: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.forest },
+  baslik: { fontFamily: fontFamily.extrabold, fontSize: 19, color: colors.ink },
+  govde: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.ink },
   kucuk: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
   kaynak: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.textMuted },
   alt: {
@@ -164,5 +166,4 @@ const s = StyleSheet.create({
     color: colors.forest,
     marginTop: 4,
   },
-  not: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },
 });
