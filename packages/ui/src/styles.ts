@@ -1,11 +1,4 @@
-import {
-  colors,
-  elevation,
-  fontFamily,
-  fontSize,
-  MIN_TOUCH_TARGET,
-  radius,
-} from './tokens';
+import { colors, elevation, fontFamily, fontSize, MIN_TOUCH_TARGET, radius } from './tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'water';
 
