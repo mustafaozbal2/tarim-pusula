@@ -96,7 +96,7 @@
         "REQUEST_INSTALL_PACKAGES"
       ],
       "blockedPermissions": ["READ_CONTACTS", "READ_SMS", "SYSTEM_ALERT_WINDOW"],
-      "versionCode": 13
+      "versionCode": 14
     },
     "extra": {
       "router": {
