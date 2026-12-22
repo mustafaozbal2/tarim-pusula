@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { IstasyonDto } from '../api/client';
 import {
   haritaAra,
-  istasyonHesapla,
   kartGeciyor,
   kmYazisi,
   radarNoktasi,
   sabitTelefon,
   telefonAdresi,
+  uygunlukSirasi,
 } from './model';
 
 const ist = (id: string, mesafeKm: number, motorin: number | null): IstasyonDto => ({
@@ -29,17 +29,19 @@ const ist = (id: string, mesafeKm: number, motorin: number | null): IstasyonDto 
 });
 
 describe('en uygun istasyon', () => {
-  it('toplam bedel yol yakıtını da içerir', () => {
-    const [a] = istasyonHesapla([ist('a', 10, 90)], { yakit: 'motorin', litre: 100, tuketim: 8 });
-    // 2 x 10 km x 1,417 x 8/100 = 2,2672 L; 90 x 102,2672 = 9204,048
-    expect(a!.toplamTl).toBeCloseTo(9204.048, 3);
+  const sira = (...l: IstasyonDto[]) => uygunlukSirasi(l).map((i) => i.id);
+  it('uzaktaki az ucuz öne geçmez, belirgin ucuz geçer; fiyatsız sonda', () => {
+    // 15 km: yolda 2 x 15 x 1,417 x 0,08 = 3,40 L yanar; 1 km: 0,23 L.
+    // 90,5 x 53,40 = 4832,8 > 91 x 50,23 = 4570,6; 85 x 53,40 = 4539,1 < 4570,6.
+    expect(sira(ist('uzak', 15, 90.5), ist('fiyatsiz', 0.1, null), ist('yakin', 1, 91))).toEqual([
+      'yakin',
+      'uzak',
+      'fiyatsiz',
+    ]);
+    expect(sira(ist('yakin', 1, 91), ist('uzak', 15, 85))).toEqual(['uzak', 'yakin']);
   });
-  it('az mazotta yakın, çok mazotta uzaktaki ucuz öne geçer; fiyatsız sonda', () => {
-    const l = [ist('uzak-ucuz', 15, 89), ist('fiyatsiz', 0.1, null), ist('yakin', 1, 91)];
-    const sira = (litre: number) =>
-      istasyonHesapla(l, { yakit: 'motorin', litre, tuketim: 8 }).map((i) => i.id);
-    expect(sira(50)).toEqual(['yakin', 'uzak-ucuz', 'fiyatsiz']);
-    expect(sira(500)).toEqual(['uzak-ucuz', 'yakin', 'fiyatsiz']);
+  it('fiyatı olmayanlar kendi arasında yakından uzağa', () => {
+    expect(sira(ist('b', 3, null), ist('a', 2, null))).toEqual(['a', 'b']);
   });
 });
 

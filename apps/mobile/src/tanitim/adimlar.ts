@@ -862,14 +862,10 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       metin: 'Bulunduğun yere göre arar. İstersen bir arazini seç, onun çevresine bakar.',
     },
     {
-      hedef: 'yakit.tur',
-      baslik: 'Ne alacaksın?',
-      metin: 'Mazot ya da benzin seç, kaç litre alacağını söyle.',
-    },
-    {
       hedef: 'yakit.enuygun',
       baslik: 'En uygun yer',
-      metin: 'Fiyat ve yol birlikte hesaplanır. “Konuma git” haritada yolu açar.',
+      metin:
+        'Mazot ve benzin fiyatı yan yana; yol da hesaba katılır. “Konuma git” haritada yolu açar.',
     },
     {
       hedef: 'yakit.liste',

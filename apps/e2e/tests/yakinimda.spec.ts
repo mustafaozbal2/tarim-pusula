@@ -40,15 +40,13 @@ test.describe('konum açık', () => {
     await login(page);
     await page.goto('/yakit');
     const en = page.getByTestId('yakit-en-uygun');
-    await expect(en).toContainText('litresi 91,');
+    await expect(en).toContainText(/Mazot91,\d\d TL/);
+    await expect(en).toContainText(/Benzin7[67],\d\d TL/);
     await expect(page.getByTestId('yakit-ozet')).toContainText('istasyon bulundu');
     await page.waitForTimeout(1200);
     await page.screenshot({ path: 'test-results/yakit-ust.png' });
     await en.getByTestId('yakit-en-git').click();
     expect(await acilan(page)).toContain('google.com/maps/dir/');
-
-    await page.getByTestId('yakit-benzin').click();
-    await expect(en).toContainText(/litresi 7[67],/);
 
     await page.getByTestId('yakit-kartli').click();
     await expect(page.getByTestId('yakit-bos')).toContainText('bildirilen istasyon yok');

@@ -675,3 +675,8 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Yazı** alt şerit yerine robotla gezen baloncukta. Ayarlar > "Nuvia'nın sesi" telefondaki Türkçe sesler arasında gezdirir.
 - **Sürüm:** 1.2.1.
 - **Derleme paketi:** EAS'a gönderim `EAS_NO_VCS=1 EAS_PROJECT_ROOT=<depo kökü>` ile yapılır: 88 MB yerine 23 MB (git geçmişindeki site APK'ları gönderilmez). Yavaş bağlantıda yükleme ancak böyle bitti; gizli dosya olmadığı `eas build:inspect` ile denetlendi.
+
+## G53 (2026-12-22) — Mazot ve Benzin sadeleşti (Mustafa'nın telefon denemesi)
+
+- Yakıt türü ve litre seçimi kalktı: her istasyonda mazot ve benzin litre fiyatı yan yana durur. "En uygun" sırası arka planda 50 litre alım ve 100 km'de 8 litre tüketimle hesaplanır; varsayım sayfadaki kapalı açıklamada yazar (G51'deki seçimli hesabın yerine geçer).
+- Sunucuya ulaşılamayınca radarın altında "0 bayi bulundu" değil "Bilgi alınamadı" yazar.

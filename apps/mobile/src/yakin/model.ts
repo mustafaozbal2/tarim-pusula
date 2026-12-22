@@ -1,9 +1,8 @@
 import type { BayiDto, IstasyonDto, SatisDto } from '../api/client';
 
-export type Yakit = 'motorin' | 'benzin';
-export const LITRELER = [50, 100, 250, 500] as const;
-/** Aracın 100 km'de yaktığı litre; çiftçi kendi aracına göre seçer. */
-export const TUKETIMLER = [6, 8, 10, 15] as const;
+/** "En uygun" karşılaştırması 50 litrelik alım ve 100 km'de 8 litre yakan araçla yapılır; sayfada böyle yazar. */
+export const ALIM_LITRE = 50;
+export const TUKETIM = 8;
 /** Yol, kuş uçuşu uzaklığın ortalama 1,417 katıdır (Boscoe vd., 2012, The Professional Geographer 64(2)). */
 export const YOL_KATSAYISI = 1.417;
 
@@ -33,7 +32,6 @@ export const markaBilgisi = (m: string | null) =>
 const iki = (n: number) =>
   n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const tlLitre = (n: number) => `${iki(n)} TL`;
-export const tlYuvarlak = (n: number) => `${Math.round(n).toLocaleString('tr-TR')} TL`;
 export const kmYazisi = (km: number) =>
   km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} m` : `${km.toLocaleString('tr-TR')} km`;
 
@@ -44,29 +42,22 @@ export function sabitTelefon(t: string): string {
 }
 export const telefonAdresi = (t: string) => `tel:${t.length === 7 ? t : `0${t}`}`;
 
-export interface HesapliIstasyon extends IstasyonDto {
-  litreTl: number | null;
-  /** Deponun bedeli + gidip dönerken yakılan yakıtın bedeli. */
-  toplamTl: number | null;
-}
-
 /**
- * Toplam bedel = fiyat x (litre + gidiş dönüş yolunda yakılan litre). Böylece 20 km ötedeki birkaç kuruş ucuz
- * istasyon, yakındakinin önüne geçmez. Sıra: toplam bedeli az olan, eşitse yakın olan; fiyatı olmayan sonda.
+ * İstasyonları uygunluğa göre sıralar. Karşılaştırılan bedel = mazot fiyatı x (alınan litre + gidiş dönüş yolunda
+ * yakılan litre): 20 km ötedeki birkaç kuruş ucuz istasyon yakındakinin önüne geçmez. Mazot fiyatı yoksa benzin
+ * fiyatı; ikisi de yoksa istasyon sonda, uzaklık sırasında durur.
  */
-export function istasyonHesapla(
-  liste: IstasyonDto[],
-  o: { yakit: Yakit; litre: number; tuketim: number },
-): HesapliIstasyon[] {
+export function uygunlukSirasi(liste: IstasyonDto[]): IstasyonDto[] {
+  const bedel = (i: IstasyonDto) => {
+    const f = i.fiyat?.motorin ?? i.fiyat?.benzin;
+    return f == null
+      ? Infinity
+      : f * (ALIM_LITRE + (2 * i.mesafeKm * YOL_KATSAYISI * TUKETIM) / 100);
+  };
   return liste
-    .map((i) => {
-      const litreTl = i.fiyat?.[o.yakit] ?? null;
-      const yolLitre = (2 * i.mesafeKm * YOL_KATSAYISI * o.tuketim) / 100;
-      return { ...i, litreTl, toplamTl: litreTl === null ? null : litreTl * (o.litre + yolLitre) };
-    })
-    .sort(
-      (a, b) => (a.toplamTl ?? Infinity) - (b.toplamTl ?? Infinity) || a.mesafeKm - b.mesafeKm || 0,
-    );
+    .map((i) => ({ i, b: bedel(i) }))
+    .sort((x, y) => (x.b === y.b ? x.i.mesafeKm - y.i.mesafeKm : x.b - y.b))
+    .map((x) => x.i);
 }
 
 /** Kartın geçtiğini söyleyen, geçmedi diyenden çoksa istasyon "kart geçiyor" sayılır. */

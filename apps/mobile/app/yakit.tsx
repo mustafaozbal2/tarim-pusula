@@ -1,42 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Button,
-  Card,
-  Chip,
-  colors,
-  Durum,
-  fontFamily,
-  fontSize,
-  SekmeAnahtari,
-  Yayli,
-} from '@tarim/ui';
-import type { AkaryakitDto, KartOyuDto } from '../src/api/client';
+import { Button, Card, Chip, colors, Durum, fontFamily, fontSize, Yayli } from '@tarim/ui';
+import type { AkaryakitDto, IstasyonDto, KartOyuDto } from '../src/api/client';
 import { Bolum } from '../src/components/Gorsel';
 import { Icon } from '../src/components/Icon';
 import { Screen } from '../src/components/Screen';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
-import { Acilir, AcilirGovde, Sayi } from '../src/design/Hareket';
+import { Acilir, AcilirGovde } from '../src/design/Hareket';
 import { withDeadline } from '../src/load/deadline';
 import { directionsUrl } from '../src/market/model';
 import { adresAc } from '../src/paylas/paylas';
 import { api } from '../src/session';
 import { hedefRef } from '../src/tanitim/hedef';
 import {
+  ALIM_LITRE,
   haritaAra,
-  istasyonHesapla,
   kartGeciyor,
   kartYazisi,
   kmYazisi,
-  LITRELER,
   markaBilgisi,
   telefonAdresi,
   tlLitre,
-  tlYuvarlak,
-  TUKETIMLER,
-  type HesapliIstasyon,
-  type Yakit,
+  TUKETIM,
+  uygunlukSirasi,
 } from '../src/yakin/model';
 import { adresSatiri, GitAra, Kaynak, SahneYazisi, YerSecici } from '../src/yakin/Parcalar';
 import { Radar } from '../src/yakin/Radar';
@@ -45,7 +32,7 @@ import { useYer } from '../src/yakin/useYer';
 const SAHNE = 370;
 const ILK = 10;
 
-const git = (i: HesapliIstasyon) => adresAc(directionsUrl(Platform.OS, i.lat, i.lon, i.ad));
+const git = (i: IstasyonDto) => adresAc(directionsUrl(Platform.OS, i.lat, i.lon, i.ad));
 const ara = (t: string) => adresAc(telefonAdresi(t));
 
 function MarkaDaire({ marka }: { marka: string | null }) {
@@ -55,6 +42,24 @@ function MarkaDaire({ marka }: { marka: string | null }) {
       <Text style={[s.markaYazi, { color: m.yazi }]}>
         {marka ? m.ad.replace(/[^A-ZÇĞİÖŞÜa-zçğıöşü ]/g, '').slice(0, 1) : '?'}
       </Text>
+    </View>
+  );
+}
+
+function KucukFiyat({ ad, tl }: { ad: string; tl: number }) {
+  return (
+    <View style={s.fiyatSatir}>
+      <Text style={s.fiyatAd}>{ad}</Text>
+      <Text style={s.fiyat}>{tlLitre(tl)}</Text>
+    </View>
+  );
+}
+
+function BuyukFiyat({ ad, tl }: { ad: string; tl: number }) {
+  return (
+    <View style={s.buyukKutu}>
+      <Text style={s.buyukAd}>{ad}</Text>
+      <Text style={s.buyuk}>{tlLitre(tl)}</Text>
     </View>
   );
 }
@@ -69,7 +74,7 @@ function KartRozeti() {
 }
 
 /** Kart bildirimi: gidip kartını deneyen çiftçi iki düğmeden birine basar. */
-function KartBildir({ i, onOy }: { i: HesapliIstasyon; onOy: (k: KartOyuDto) => void }) {
+function KartBildir({ i, onOy }: { i: IstasyonDto; onOy: (k: KartOyuDto) => void }) {
   const [hata, setHata] = useState(false);
   const bildir = async (gecti: boolean) => {
     setHata(false);
@@ -107,18 +112,24 @@ function IstasyonSatiri({
   i,
   onOy,
 }: {
-  i: HesapliIstasyon;
+  i: IstasyonDto;
   onOy: (id: string, k: KartOyuDto) => void;
 }) {
   const [acik, setAcik] = useState(false);
-  const fiyat = i.litreTl === null ? 'Fiyatı sor' : tlLitre(i.litreTl);
+  const f = i.fiyat;
+  const okunan = [
+    f?.motorin != null && `Mazot ${tlLitre(f.motorin)}`,
+    f?.benzin != null && `Benzin ${tlLitre(f.benzin)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <Card style={s.satirKart} testID="yakit-istasyon">
       <Yayli
         olcek={0.985}
         accessibilityRole="button"
         accessibilityState={{ expanded: acik }}
-        accessibilityLabel={`${i.ad}, ${kmYazisi(i.mesafeKm)}, ${fiyat}`}
+        accessibilityLabel={`${i.ad}, ${kmYazisi(i.mesafeKm)}, ${okunan || 'Fiyatı sor'}`}
         onPress={() => setAcik((a) => !a)}
         style={s.satir}
       >
@@ -132,7 +143,14 @@ function IstasyonSatiri({
           </Text>
           {kartGeciyor(i) ? <KartRozeti /> : null}
         </View>
-        <Text style={[s.fiyat, i.litreTl === null && s.fiyatYok]}>{fiyat}</Text>
+        {okunan ? (
+          <View style={s.fiyatlar}>
+            {f?.motorin != null ? <KucukFiyat ad="Mazot" tl={f.motorin} /> : null}
+            {f?.benzin != null ? <KucukFiyat ad="Benzin" tl={f.benzin} /> : null}
+          </View>
+        ) : (
+          <Text style={s.fiyatYok}>Fiyatı sor</Text>
+        )}
       </Yayli>
       <AcilirGovde acik={acik}>
         <View style={s.detay}>
@@ -152,9 +170,6 @@ export default function YakitSayfasi() {
   const w = Math.min(width, 430);
   const y = useYer();
   const [veri, setVeri] = useState<AkaryakitDto | 'hata' | null>(null);
-  const [yakit, setYakit] = useState<Yakit>('motorin');
-  const [litre, setLitre] = useState<number>(100);
-  const [tuketim, setTuketim] = useState<number>(8);
   const [kartli, setKartli] = useState(false);
   const [hepsi, setHepsi] = useState(false);
   const lat = y.yer?.lat;
@@ -177,14 +192,10 @@ export default function YakitSayfasi() {
 
   const dolu = veri && veri !== 'hata' ? veri : null;
   const liste = useMemo(
-    () =>
-      istasyonHesapla(
-        (dolu?.istasyonlar ?? []).filter((i) => !kartli || kartGeciyor(i)),
-        { yakit, litre, tuketim },
-      ),
-    [dolu, kartli, yakit, litre, tuketim],
+    () => uygunlukSirasi((dolu?.istasyonlar ?? []).filter((i) => !kartli || kartGeciyor(i))),
+    [dolu, kartli],
   );
-  const en = liste.find((i) => i.toplamTl !== null);
+  const en = liste.find((i) => i.fiyat);
   const oy = useCallback((id: string, kart: KartOyuDto) => {
     setVeri((v) =>
       v && v !== 'hata'
@@ -216,7 +227,15 @@ export default function YakitSayfasi() {
         on: (
           <SahneYazisi
             testID="yakit-ozet"
-            ust={araniyor ? 'Çevrendeki petroller taranıyor' : `${liste.length} istasyon bulundu`}
+            ust={
+              araniyor
+                ? 'Çevrendeki petroller taranıyor'
+                : dolu
+                  ? `${liste.length} istasyon bulundu`
+                  : veri === 'hata'
+                    ? 'Bilgi alınamadı'
+                    : 'Konumun gerekli'
+            }
             alt={
               en ? `En uygunu ${kmYazisi(en.mesafeKm)} uzakta` : 'Fiyatlar şirketlerin sitesinden'
             }
@@ -225,28 +244,6 @@ export default function YakitSayfasi() {
       }}
     >
       <YerSecici y={y} />
-      <View ref={hedefRef('yakit.tur')} style={{ gap: 10 }}>
-        <SekmeAnahtari
-          options={[
-            { key: 'motorin', label: 'Mazot', testID: 'yakit-motorin' },
-            { key: 'benzin', label: 'Benzin', testID: 'yakit-benzin' },
-          ]}
-          value={yakit}
-          onChange={setYakit}
-        />
-        <View style={s.yanYana}>
-          {LITRELER.map((l) => (
-            <Chip
-              key={l}
-              label={`${l} L`}
-              selected={litre === l}
-              onPress={() => setLitre(l)}
-              testID={`yakit-litre-${l}`}
-            />
-          ))}
-        </View>
-      </View>
-
       {veri === 'hata' ? <YuklemeHatasi onRetry={() => setDeneme((d) => d + 1)} /> : null}
       {araniyor ? <Iskelet rows={3} /> : null}
       {y.durum === 'konumYok' ? (
@@ -257,7 +254,7 @@ export default function YakitSayfasi() {
         />
       ) : null}
 
-      {en && en.litreTl !== null && en.toplamTl !== null ? (
+      {en?.fiyat ? (
         <View ref={hedefRef('yakit.enuygun')}>
           <Card style={s.en} testID="yakit-en-uygun">
             <Text style={s.enUst}>EN UYGUN YER</Text>
@@ -272,10 +269,9 @@ export default function YakitSayfasi() {
               </View>
             </View>
             <View style={s.buyukSatir}>
-              <Sayi deger={en.toplamTl} bicim={tlYuvarlak} style={s.buyuk} testID="yakit-toplam" />
-              <Text style={s.birim}>litresi {tlLitre(en.litreTl)}</Text>
+              {en.fiyat.motorin !== null ? <BuyukFiyat ad="Mazot" tl={en.fiyat.motorin} /> : null}
+              {en.fiyat.benzin !== null ? <BuyukFiyat ad="Benzin" tl={en.fiyat.benzin} /> : null}
             </View>
-            <Text style={s.kucuk}>{litre} litre ve gidiş dönüş yolu dahil</Text>
             <GitAra yer={en} git={() => git(en)} ara={ara} testID="yakit-en" />
             <Acilir baslik="Çiftçi kart geçiyor mu?" testID="yakit-en-kart">
               <KartBildir i={en} onOy={(k) => oy(en.id, k)} />
@@ -338,20 +334,10 @@ export default function YakitSayfasi() {
         <>
           <Acilir baslik="En uygun nasıl bulunuyor?" testID="yakit-hesap">
             <Text style={s.kucuk}>
-              Alacağın yakıtın bedeline, gidip dönerken yakacağın yakıt eklenir. Yol, düz uzaklığın
-              1,4 katı sayılır (Boscoe vd., 2012). Aracın 100 km&apos;de kaç litre yakıyor?
+              Mazot fiyatına, gidip dönerken yakacağın mazot da eklenir; birkaç kuruş için uzağa
+              gitmezsin. Karşılaştırma {ALIM_LITRE} litre alım ve 100 km&apos;de {TUKETIM} litre
+              yakan araç içindir. Yol, düz uzaklığın 1,4 katı sayılır (Boscoe vd., 2012).
             </Text>
-            <View style={s.yanYana}>
-              {TUKETIMLER.map((t) => (
-                <Chip
-                  key={t}
-                  label={`${t} litre`}
-                  selected={tuketim === t}
-                  onPress={() => setTuketim(t)}
-                  testID={`yakit-tuketim-${t}`}
-                />
-              ))}
-            </View>
           </Acilir>
           <Kaynak kunye={dolu.kunye}>
             <Text style={s.kucuk}>
@@ -411,9 +397,10 @@ const s = StyleSheet.create({
   },
   enSatir: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   enAd: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
-  buyukSatir: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 10 },
-  buyuk: { fontFamily: fontFamily.extrabold, fontSize: 40, letterSpacing: -1.2, color: colors.ink },
-  birim: { fontFamily: fontFamily.bold, fontSize: 15, color: colors.forest },
+  buyukSatir: { flexDirection: 'row', gap: 10 },
+  buyukKutu: { flex: 1, gap: 2, padding: 14, borderRadius: 18, backgroundColor: colors.pistachio },
+  buyukAd: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.forest },
+  buyuk: { fontFamily: fontFamily.extrabold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
   satirKart: { padding: 0, gap: 0 },
   satir: {
     flexDirection: 'row',
@@ -424,7 +411,10 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   ad: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.ink },
-  fiyat: { fontFamily: fontFamily.extrabold, fontSize: 17, color: colors.ink },
+  fiyatlar: { gap: 3 },
+  fiyatSatir: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  fiyatAd: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
+  fiyat: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   fiyatYok: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
   detay: { gap: 12, paddingHorizontal: 14, paddingBottom: 14 },
   kucuk: { fontFamily: fontFamily.medium, fontSize: fontSize.small, color: colors.textMuted },

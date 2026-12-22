@@ -113,7 +113,15 @@ export default function BayiSayfasi() {
         on: (
           <SahneYazisi
             testID="bayi-ozet"
-            ust={araniyor ? 'Çevrendeki bayiler taranıyor' : `${liste.length} bayi bulundu`}
+            ust={
+              araniyor
+                ? 'Çevrendeki bayiler taranıyor'
+                : dolu
+                  ? `${liste.length} bayi bulundu`
+                  : veri === 'hata'
+                    ? 'Bilgi alınamadı'
+                    : 'Konumun gerekli'
+            }
             alt={en ? `En yakını ${kmYazisi(en.mesafeKm)} uzakta` : 'Konumuna göre sıralanır'}
           />
         ),
