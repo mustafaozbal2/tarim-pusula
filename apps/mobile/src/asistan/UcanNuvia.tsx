@@ -256,7 +256,7 @@ function Baloncuk({
         boy.value = e.nativeEvent.layout.height;
       }}
     >
-      <Animated.View entering={ZoomIn.springify().damping(15).stiffness(210)}>
+      <Animated.View entering={ZoomIn.duration(240)}>
         <Animated.View style={[styles.uc, uc]} />
         <View style={styles.balon} testID="nuvia-balon">
           <Text style={styles.yazi} accessibilityLiveRegion="polite">
