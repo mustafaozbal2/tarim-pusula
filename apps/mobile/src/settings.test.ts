@@ -10,16 +10,23 @@ import {
 
 describe('ayarlar', () => {
   it('bozuk ya da boş kayıt varsayılana düşer', () => {
-    expect(parseSettings(null)).toEqual({ textSize: 'normal', voiceGuide: false, devMode: false });
+    expect(parseSettings(null)).toEqual({
+      textSize: 'normal',
+      voiceGuide: false,
+      devMode: false,
+      ses: null,
+    });
     expect(parseSettings('{bozuk')).toEqual({
       textSize: 'normal',
       voiceGuide: false,
       devMode: false,
+      ses: null,
     });
     expect(parseSettings('{"textSize":"huge","voiceGuide":"evet"}')).toEqual({
       textSize: 'normal',
       voiceGuide: false,
       devMode: false,
+      ses: null,
     });
   });
   it('geçerli kayıt okunur', () => {
@@ -27,6 +34,7 @@ describe('ayarlar', () => {
       textSize: 'large',
       voiceGuide: true,
       devMode: false,
+      ses: null,
     });
   });
   it('Büyük mod: 15 px gövde 18 px olur, satır yüksekliği de ölçeklenir', () => {

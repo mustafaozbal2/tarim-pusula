@@ -15,6 +15,7 @@ import type { BildirimAyarDto, DavetDto } from '../src/api/client';
 import { api, currentApiUrl, setToken } from '../src/session';
 import { updateSettings, useSettings } from '../src/settings';
 import { nextTap, type TapState } from '../src/settingsCore';
+import { cihazSesleri, konus, sesTercihi } from '../src/asistan/konus';
 import { expoUpdates, syncUpdate, updateDate, type UpdateResult } from '../src/updates';
 import type { TextSize } from '@tarim/ui';
 
@@ -33,6 +34,9 @@ export default function SettingsScreen() {
   const updated = updateDate();
   const [acil, setAcil] = useState<BildirimAyarDto | null | undefined>(undefined);
   const [davet, setDavet] = useState<DavetDto | null | undefined>(undefined);
+  const [sesler, setSesler] = useState<string[]>([]);
+  useEffect(() => void cihazSesleri().then(setSesler), []);
+  const sesSirasi = Math.max(0, sesler.indexOf(s.ses ?? ''));
   const checkUpdate = () => {
     setUpdate('bekliyor');
     void syncUpdate(expoUpdates).then(setUpdate);
@@ -122,6 +126,21 @@ export default function SettingsScreen() {
             />
           }
         />
+        {sesler.length > 1 ? (
+          <ListeSatiri
+            icon="people"
+            title="Nuvia'nın sesi"
+            alt="Dokun, sıradaki sesi dinle"
+            deger={`Ses ${sesSirasi + 1}`}
+            testID="ayar-nuvia-sesi"
+            onPress={() => {
+              const yeni = sesler[(sesSirasi + 1) % sesler.length]!;
+              void updateSettings({ ses: yeni });
+              sesTercihi(yeni);
+              void konus('Merhaba, ben Nuvia. Tarlan için buradayım.', api, undefined, 0);
+            }}
+          />
+        ) : null}
         {acil ? (
           <ListeSatiri
             icon="warning"

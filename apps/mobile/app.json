@@ -3,7 +3,7 @@
     "name": "Tarım Pusula",
     "slug": "tarim-pusula",
     "scheme": "tarimpusula",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "plugins": [
@@ -96,7 +96,7 @@
         "REQUEST_INSTALL_PACKAGES"
       ],
       "blockedPermissions": ["READ_CONTACTS", "READ_SMS", "SYSTEM_ALERT_WINDOW"],
-      "versionCode": 10
+      "versionCode": 11
     },
     "extra": {
       "router": {

@@ -18,8 +18,12 @@ test('Sayfa sesi: Nuvia uçarak gelir, sayfayı tek cümleyle anlatır', async (
   await expect(dugme).toBeVisible();
   await dugme.click();
   await expect(page.getByTestId('ucan-nuvia')).toBeVisible();
-  await expect(page.getByTestId('ucan-nuvia')).toContainText('haftalık gazete');
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: test.info().outputPath('ucan-nuvia.png') });
+  // Söyledikleri robotun üstündeki baloncukta, robotla birlikte gezer.
+  const balon = page.getByTestId('nuvia-balon');
+  await expect(balon).toContainText('haftalık gazete');
+  for (let i = 0; i < 8; i++) {
+    await page.screenshot({ path: test.info().outputPath(`ucan-nuvia-${i}.png`) });
+    await page.waitForTimeout(250);
+  }
   await expect(dugme).toHaveAttribute('aria-label', 'Anlatımı durdur');
 });

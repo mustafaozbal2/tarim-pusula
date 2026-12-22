@@ -20,14 +20,47 @@ export function okunacakMetin(m: string): string {
     .slice(0, 600);
 }
 
-/** Cihaz seslerinden en kaliteli Türkçe olanı (Enhanced > ağ sesi > diğer). */
-export function enIyiSes(
-  sesler: { identifier: string; language: string; quality?: string }[],
-): string | undefined {
-  const tr = sesler.filter((s) => /^tr[-_]TR$/i.test(s.language) || /^tr/i.test(s.language));
-  const puan = (s: { identifier: string; quality?: string }) =>
-    (s.quality === 'Enhanced' ? 4 : 0) + (/network|neural|wavenet/i.test(s.identifier) ? 2 : 0);
-  return tr.sort((a, b) => puan(b) - puan(a))[0]?.identifier;
+interface CihazSesi {
+  identifier: string;
+  language: string;
+  quality?: string;
+}
+const agSesi = (s: CihazSesi) => /network|online/i.test(s.identifier);
+
+/**
+ * Seçilebilir Türkçe sesler, iyiden kötüye: önce telefonda kayıtlı olanlar. Ağ sesleri her cümlede internetten
+ * indirilir ve konuşmayı saniyelerce geciktirir; yalnız telefonda başka ses yoksa kalır.
+ */
+export function turkceSesler(sesler: CihazSesi[]): string[] {
+  const tr = sesler.filter((s) => /^tr/i.test(s.language));
+  const yerel = tr.filter((s) => !agSesi(s));
+  const puan = (s: CihazSesi) =>
+    (s.quality === 'Enhanced' ? 2 : 0) + (/-x-/.test(s.identifier) ? 1 : 0);
+  return (yerel.length > 0 ? yerel : tr)
+    .sort((a, b) => puan(b) - puan(a) || a.identifier.localeCompare(b.identifier))
+    .map((s) => s.identifier);
+}
+
+let sesListesi: Promise<string[]> | null = null;
+/** Cihazın Türkçe sesleri. İlk çağrı ses motorunu da başlatır: uygulama açılınca çağrılır ki konuşma beklemesin. */
+export function cihazSesleri(): Promise<string[]> {
+  sesListesi ??= Speech.getAvailableVoicesAsync().then(
+    (l) => {
+      const s = turkceSesler(l);
+      if (s.length === 0) sesListesi = null;
+      return s;
+    },
+    () => {
+      sesListesi = null;
+      return [];
+    },
+  );
+  return sesListesi;
+}
+let tercih: string | null = null;
+/** Ayarlar'da seçilen ses; null: listenin ilki. */
+export function sesTercihi(kimlik: string | null): void {
+  tercih = kimlik;
 }
 
 let oynatici: { pause(): void; remove(): void } | null = null;
@@ -35,24 +68,36 @@ let oynatici: { pause(): void; remove(): void } | null = null;
 let seri = 0;
 let sesleniyor = false;
 
-/** Okunan metnin kaçıncı harfinde olunduğu (alt yazı kelimeyi buna göre parlatır). */
-let harf = 0;
-const harfDinle = new Set<() => void>();
-let tahmin: ReturnType<typeof setInterval> | undefined;
-function harfKoy(n: number): void {
-  harf = n;
-  harfDinle.forEach((f) => f());
+/** Ses gerçekten çıkıyor mu ve okunan metnin kaçıncı harfinde: ağız ve baloncuk buna bağlıdır. */
+export interface KonusmaAni {
+  cikiyor: boolean;
+  harf: number;
 }
-export const useKonusmaHarfi = (): number =>
+const SESSIZ: KonusmaAni = { cikiyor: false, harf: 0 };
+let an = SESSIZ;
+const anDinle = new Set<() => void>();
+let tahmin: ReturnType<typeof setInterval> | undefined;
+let baslamaBekle: ReturnType<typeof setTimeout> | undefined;
+function anKoy(yeni: KonusmaAni): void {
+  if (yeni.cikiyor === an.cikiyor && yeni.harf === an.harf) return;
+  an = yeni;
+  anDinle.forEach((f) => f());
+}
+function sessizlik(): void {
+  clearInterval(tahmin);
+  clearTimeout(baslamaBekle);
+  anKoy(SESSIZ);
+}
+export const useKonusmaAni = (): KonusmaAni =>
   useSyncExternalStore(
     (f) => {
-      harfDinle.add(f);
-      return () => harfDinle.delete(f);
+      anDinle.add(f);
+      return () => anDinle.delete(f);
     },
-    () => harf,
-    () => 0,
+    () => an,
+    () => SESSIZ,
   );
-/** Türkçe cihaz sesinin yaklaşık hızı; motor kelime olayı göndermezse alt yazı bununla ilerler. */
+/** Türkçe cihaz sesinin yaklaşık hızı; motorun kelime olayları arasında harf bununla ilerler. */
 const HARF_SN = 14;
 
 /** Robot şu an konuşuyor mu (mikrofon açılmadan önce susturulmalı: robot kendi sesini duymasın; MP-5d). */
@@ -61,8 +106,7 @@ export const konusuyor = (): boolean => sesleniyor;
 export function sustur(): void {
   seri++;
   sesleniyor = false;
-  clearInterval(tahmin);
-  harfKoy(0);
+  sessizlik();
   try {
     oynatici?.pause();
     oynatici?.remove();
@@ -75,35 +119,43 @@ export function sustur(): void {
 
 function cihazSesiyle(metin: string, bitince?: () => void): void {
   const benim = seri;
+  sesleniyor = true;
   void (async () => {
-    let ses: string | undefined;
-    try {
-      ses = enIyiSes(await Speech.getAvailableVoicesAsync());
-    } catch {
-      /* varsayılan ses */
-    }
+    const sesler = await cihazSesleri();
     if (benim !== seri) return;
+    const ses = tercih && sesler.includes(tercih) ? tercih : sesler[0];
     const bitti = () => {
       if (benim === seri) {
         sesleniyor = false;
-        clearInterval(tahmin);
+        sessizlik();
       }
       bitince?.();
     };
-    sesleniyor = true;
-    const bas = Date.now();
-    clearInterval(tahmin);
-    tahmin = setInterval(() => harfKoy(((Date.now() - bas) / 1000) * HARF_SN), 120);
+    // Harf tahmini her kelime olayında gerçeğe oturtulur; aralarda sabit hızla ilerler.
+    let capa = { harf: 0, an: 0 };
+    const basla = () => {
+      if (benim !== seri || capa.an) return;
+      clearTimeout(baslamaBekle);
+      capa = { harf: 0, an: Date.now() };
+      anKoy({ cikiyor: true, harf: 0 });
+      tahmin = setInterval(
+        () => anKoy({ cikiyor: true, harf: capa.harf + ((Date.now() - capa.an) / 1000) * HARF_SN }),
+        80,
+      );
+    };
+    // Bazı motorlar başlama olayı göndermez; baloncuk yine de görünsün.
+    baslamaBekle = setTimeout(basla, 1500);
     Speech.speak(metin, {
-      language: 'tr-TR',
+      language: 'tr',
       ...(ses ? { voice: ses } : {}),
       // Doğal tını: perde ve hız motorun kendi ayarında (yükseltmek sesi metalleştiriyordu).
       rate: 1,
       pitch: 1,
+      onStart: basla,
       onBoundary: (e: { charIndex?: number }) => {
         if (benim !== seri || typeof e?.charIndex !== 'number') return;
-        clearInterval(tahmin);
-        harfKoy(e.charIndex);
+        basla();
+        capa = { harf: e.charIndex, an: Date.now() };
       },
       onDone: bitti,
       onStopped: bitti,
@@ -167,11 +219,12 @@ function nuviaSesiOynat(uri: string, boy: number, bitince?: () => void): boolean
         ): { remove(): void };
       };
     };
-    const p = createAudioPlayer({ uri }, { updateInterval: 120 });
+    const p = createAudioPlayer({ uri }, { updateInterval: 80 });
     oynatici = p;
     sesleniyor = true;
     p.addListener('playbackStatusUpdate', (s) => {
-      if (benim === seri && s.duration) harfKoy(((s.currentTime ?? 0) / s.duration) * boy);
+      if (benim === seri && s.duration && s.currentTime)
+        anKoy({ cikiyor: true, harf: (s.currentTime / s.duration) * boy });
       if (!s.didJustFinish) return;
       try {
         p.remove();
@@ -179,7 +232,10 @@ function nuviaSesiOynat(uri: string, boy: number, bitince?: () => void): boolean
         /* kaldırıldı */
       }
       if (oynatici === p) oynatici = null;
-      if (benim === seri) sesleniyor = false;
+      if (benim === seri) {
+        sesleniyor = false;
+        sessizlik();
+      }
       bitince?.();
     });
     p.play();
@@ -213,9 +269,15 @@ const SES_BEKLE_MS = 2200;
 
 /**
  * Robot konuşması: metin baştan sona TEK sesle okunur (yarıda ses değişmesi kulağı tırmalıyordu). Nuvia sesi
- * önceden hazırsa ya da kısa sürede gelirse o, yoksa cihazın en iyi Türkçe sesi.
+ * önceden hazırsa ya da `bekle` süresinde gelirse o, yoksa cihazın en iyi Türkçe sesi. Sayfa anlatımında
+ * bekleme sıfırdır: ses dokunur dokunmaz başlar.
  */
-export async function konus(m: string, api: SesApi, bitince?: () => void): Promise<void> {
+export async function konus(
+  m: string,
+  api: SesApi,
+  bitince?: () => void,
+  bekle = SES_BEKLE_MS,
+): Promise<void> {
   const metin = okunacakMetin(m);
   if (!metin) return bitince?.();
   sustur();
@@ -223,7 +285,7 @@ export async function konus(m: string, api: SesApi, bitince?: () => void): Promi
   sesiOnHazirla(metin, api);
   const uri = await Promise.race([
     sesOnbellek.get(metin)!,
-    new Promise<null>((r) => setTimeout(() => r(null), SES_BEKLE_MS)),
+    new Promise<null>((r) => setTimeout(() => r(null), bekle)),
   ]);
   if (benim !== seri) return;
   if (uri && nuviaSesiOynat(uri, metin.length, bitince)) return;

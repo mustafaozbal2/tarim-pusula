@@ -662,3 +662,11 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **KVKK:** konum yaklaşık 100 metreye yuvarlanıp gönderilir, saklanmaz. Kart bildirimi veri cüzdanında dışa aktarılır, hesapla silinir. İzin yoksa ilk arazinin çevresi aranır.
 - **İlaç:** sayfa ürün ya da doz önermez; reçete hatırlatması ve Bitki Koruma Ürünleri bağlantısı vardır (değişmez kural 2).
 - **Sürüm:** 1.2.0, `versionCode` 9. Yeni yerel modül yok, `runtimeVersion` 0.4.0 kalır.
+
+## G52 (2026-12-22) — Nuvia sayfa anlatımı: ses anında, uçuş gerçekçi (Mustafa'nın telefon denemesi)
+
+- **Gecikme:** neden iki şeydi. Sayfa anlatımı Nuvia'nın sunucu sesini 2,2 sn bekliyordu (ses servisi o gün hep 502 döndü), ardından cihaz sesi seçiminde her cümleyi internetten indiren "network" sesi öne geçiyordu. Artık sayfa anlatımında bekleme yok: Nuvia sesi önceden hazırsa o, değilse telefonda kayıtlı en iyi Türkçe ses hemen başlar; ses motoru uygulama açılınca ısıtılır.
+- **Ağız ve baloncuk** ses gerçekten başlayınca (motorun başlama olayı) hareket eder; ağız açıklığı okunan harften gelir (a/e geniş, o/u orta, ı/i dar, b/m/p kapalı).
+- **Uçuş:** her parça en az sarsıntı eğrisiyle (Flash ve Hogan 1985; s = 10u^3 - 15u^4 + 6u^5) geçilir: uçlarda hız sıfır, ortada ortalamanın 1,875 katı. Robot hoparlör düğmesinden çıkar, zikzak çizer, bitince düğmesine döner.
+- **Yazı** alt şerit yerine robotla gezen baloncukta. Ayarlar > "Nuvia'nın sesi" telefondaki Türkçe sesler arasında gezdirir.
+- **Sürüm:** 1.2.1.

@@ -11,15 +11,20 @@ export function Robot({
   size = 56,
   id = 'robot',
   konusuyor = false,
+  aciklik,
 }: {
   size?: number;
   id?: string;
   /** Konuşurken ağız hece hece açılıp kapanır, gözler hafifçe kısılır. */
   konusuyor?: boolean;
+  /** Okunan sese göre ağız açıklığı (0-6); verilirse rastgele hece ritmi kullanılmaz. */
+  aciklik?: number;
 }) {
   const [blink, setBlink] = useState(false);
-  const [agiz, setAgiz] = useState(0);
+  const [rastgele, setAgiz] = useState(0);
+  const agiz = aciklik ?? rastgele;
   const az = useAzHareket();
+  const kendi = aciklik !== undefined;
   useEffect(() => {
     if (az) return;
     let t2: ReturnType<typeof setTimeout> | undefined;
@@ -34,7 +39,7 @@ export function Robot({
   }, [az]);
   // Konuşma: ağız açıklığı ~9 kez/sn rastgele değişir (hece ritmi); susunca kapanır.
   useEffect(() => {
-    if (!konusuyor) {
+    if (!konusuyor || kendi) {
       setAgiz(0);
       return;
     }
@@ -43,7 +48,7 @@ export function Robot({
       110,
     );
     return () => clearInterval(t);
-  }, [konusuyor]);
+  }, [konusuyor, kendi]);
   const eyeRy = blink ? 0.8 : konusuyor ? 4.4 : 5.2;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityElementsHidden>

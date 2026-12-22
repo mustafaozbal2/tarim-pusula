@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  FadeInDown,
-  FadeOut,
   useAnimatedStyle,
   useFrameCallback,
   useSharedValue,
+  withDelay,
   withTiming,
+  ZoomIn,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,19 +14,13 @@ import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'rea
 import { fontFamily } from '@tarim/ui';
 import { useAzHareket } from '../design/Gecis';
 import { altYazi } from './altYazi';
-import { useKonusmaHarfi } from './konus';
+import { useKonusmaAni } from './konus';
 import { Robot } from './Robot';
+import { agizAcikligi, CIKIS_SN, KUCUK, ucusYeri, yumusak, type UcusAlani } from './ucus';
 
 const BOY = 96;
 const EN = 130;
 const IZ = 9;
-
-interface Kare {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-}
 
 /** İtici alevi: hızlandıkça uzar, havada dururken kısalır. */
 function Alev({ hiz, t }: { hiz: SharedValue<number>; t: SharedValue<number> }) {
@@ -78,9 +72,9 @@ function IzTanesi({ i, iz }: { i: number; iz: SharedValue<{ x: number; y: number
 }
 
 /**
- * Uçan Nuvia (tam ekran, dokunuşu engellemez). Uçuş arayüz iş parçacığında, küçük bir fizik benzetimiyle
- * hesaplanır: robot, ekranda kıvrılan bir hedefi yay ve sürtünmeyle izler; hıza göre yatar, alevi uzar.
- * Konuşurken alt yazı cümle cümle gelir, okunan kelime parlar. Konuşma bitince hızlanıp çıkar.
+ * Uçan Nuvia (tam ekran, dokunuşu engellemez). Hoparlör düğmesinden küçücük çıkar, büyüyerek ekrana süzülür,
+ * sağa sola zikzak çizer (yol ve hız: `ucus.ts`), gidiş yönüne yatar, alevi hızla uzar. Söyledikleri üstünde
+ * onunla gezen baloncukta yazar; ağzı ve baloncuk ses gerçekten çıkınca başlar. Bitince düğmesine döner.
  * "Hareketi azalt" açıksa uçmaz: ortada durur, yalnız ağzı oynar.
  */
 export function UcanNuvia({
@@ -89,7 +83,7 @@ export function UcanNuvia({
   onKapat,
 }: {
   metin: string | null;
-  /** Konuşma bitti: robot uçup gider. */
+  /** Konuşma bitti: robot düğmesine döner. */
   bitti: boolean;
   onKapat: () => void;
 }) {
@@ -101,42 +95,57 @@ function Ucus({ metin, bitti, onKapat }: { metin: string; bitti: boolean; onKapa
   const az = useAzHareket();
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const k = useSharedValue<Kare>({ x: W + 60, y: H * 0.42, vx: -520, vy: -160 });
+  const alan: UcusAlani = {
+    solX: 4,
+    sagX: W - EN - 4,
+    // Baloncuk üstüne sığsın, alt menüye girmesin.
+    ustY: insets.top + 210,
+    altY: Math.max(insets.top + 260, H * 0.6),
+    evX: W - 78 - EN / 2,
+    evY: insets.top + 28 - BOY / 2,
+  };
+  const ilk = az
+    ? { x: (W - EN) / 2, y: H * 0.36, olcek: 1 }
+    : { x: alan.evX, y: alan.evY, olcek: KUCUK };
+  const k = useSharedValue(ilk);
   const iz = useSharedValue<{ x: number; y: number }[]>([]);
   const t = useSharedValue(0);
-  const evre = useSharedValue(0);
   const hiz = useSharedValue(0);
-  const cikis = useSharedValue(0);
+  const yatis = useSharedValue(0);
+  const cikis = useSharedValue<{ t: number; x: number; y: number; olcek: number } | null>(null);
   const gorunur = useSharedValue(0);
 
   useEffect(() => {
-    gorunur.value = withTiming(1, { duration: 260 });
+    gorunur.value = withTiming(1, { duration: 180 });
   }, [gorunur]);
 
   const kareler = useFrameCallback((f) => {
     // Yavaş karede sıçrama olmasın: en çok 32 ms ilerlenir.
     const dt = Math.min(32, f.timeSincePreviousFrame ?? 16) / 1000;
     t.value += dt;
-    // Hedef kâh hızlı kâh yavaş ilerler: uçar, süzülür, yeniden uçar.
-    evre.value += dt * (0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t.value * 0.85)));
-    const e = evre.value;
-    const cx = (W - EN) / 2;
-    const hx = cikis.value ? -EN * 2.4 : cx + cx * 0.94 * Math.sin(e * 1.15 + 1.2);
-    const hy = cikis.value ? H * 0.02 : H * 0.3 + H * 0.13 * Math.sin(e * 1.9 + 0.4);
-    const yay = cikis.value ? 7 : 11;
-    const surt = cikis.value ? 2.4 : 5.2;
-    const s = k.value;
-    const vx = s.vx + (yay * (hx - s.x) - surt * s.vx) * dt;
-    const vy = s.vy + (yay * (hy - s.y) - surt * s.vy) * dt;
-    const y = { x: s.x + vx * dt, y: s.y + vy * dt, vx, vy };
+    const o = k.value;
+    const c = cikis.value;
+    let y = ucusYeri(t.value, alan);
+    if (c) {
+      const s = yumusak((t.value - c.t) / CIKIS_SN);
+      y = {
+        x: c.x + (alan.evX - c.x) * s,
+        y: c.y + (alan.evY - c.y) * s,
+        olcek: c.olcek + (KUCUK - c.olcek) * s,
+      };
+    }
     k.value = y;
-    hiz.value = Math.hypot(vx, vy);
+    const vx = (y.x - o.x) / Math.max(dt, 0.001);
+    hiz.value = Math.hypot(vx, (y.y - o.y) / Math.max(dt, 0.001));
+    // Gövde yönü hızı az gecikmeyle izler: ağırlığı varmış gibi yatar ve toparlanır.
+    const hedef = Math.max(-22, Math.min(22, vx * 0.075));
+    yatis.value += (hedef - yatis.value) * (1 - Math.exp(-dt * 7));
     const yeni: { x: number; y: number }[] = [{ x: y.x, y: y.y }];
     for (let i = 1; i < IZ; i++) {
-      const o = yeni[i - 1]!;
-      const b = iz.value[i] ?? o;
+      const on = yeni[i - 1]!;
+      const b = iz.value[i] ?? on;
       const a = 1 - Math.exp(-dt * 17);
-      yeni.push({ x: b.x + (o.x - b.x) * a, y: b.y + (o.y - b.y) * a });
+      yeni.push({ x: b.x + (on.x - b.x) * a, y: b.y + (on.y - b.y) * a });
     }
     iz.value = yeni;
   }, false);
@@ -145,32 +154,25 @@ function Ucus({ metin, bitti, onKapat }: { metin: string; bitti: boolean; onKapa
     return () => kareler.setActive(false);
   }, [az, kareler]);
 
-  // Konuşma bitince çıkış: hedef ekranın soluna taşınır, sonra kapanır.
+  // Konuşma bitince düğmesine döner, sonra kapanır.
   useEffect(() => {
     if (!bitti) return;
-    cikis.value = 1;
-    gorunur.value = withTiming(0, { duration: az ? 200 : 950 });
-    const z = setTimeout(onKapat, az ? 220 : 1000);
+    cikis.value = { t: t.value, ...k.value };
+    const sure = az ? 200 : CIKIS_SN * 1000;
+    gorunur.value = withDelay(az ? 0 : sure - 220, withTiming(0, { duration: 200 }));
+    const z = setTimeout(onKapat, sure);
     return () => clearTimeout(z);
-  }, [bitti, az, cikis, gorunur, onKapat]);
+  }, [bitti, az, cikis, gorunur, k, onKapat, t]);
 
-  const govde = useAnimatedStyle(() => {
-    if (az)
-      return {
-        opacity: gorunur.value,
-        transform: [{ translateX: (W - EN) / 2 }, { translateY: H * 0.28 }],
-      };
-    const { x, y, vx, vy } = k.value;
-    return {
-      opacity: gorunur.value,
-      transform: [
-        { translateX: x },
-        { translateY: y + 5 * Math.sin(t.value * 2.6) },
-        { rotate: `${Math.max(-24, Math.min(24, vx * 0.055))}deg` },
-        { scale: 1 + 0.07 * Math.sin(evre.value * 0.9) - Math.min(0.05, Math.abs(vy) / 9000) },
-      ],
-    };
-  });
+  const govde = useAnimatedStyle(() => ({
+    opacity: gorunur.value,
+    transform: [
+      { translateX: k.value.x },
+      { translateY: k.value.y + 5 * Math.sin(t.value * 2.6) },
+      { rotate: `${yatis.value + 2.5 * Math.sin(t.value * 1.9)}deg` },
+      { scale: k.value.olcek },
+    ],
+  }));
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="ucan-nuvia">
@@ -188,33 +190,83 @@ function Ucus({ metin, bitti, onKapat }: { metin: string; bitti: boolean; onKapa
         {az ? null : <Alev hiz={hiz} t={t} />}
         {/* Ayrı katman: hale ve alev robotun arkasında kalır. */}
         <View style={styles.robot}>
-          <Robot size={BOY} id="ucan-robot" konusuyor={!bitti} />
+          <KonusanRobot metin={metin} />
         </View>
       </Animated.View>
-      {bitti ? null : <AltYazi metin={metin} alt={insets.bottom + 112} />}
+      {bitti ? null : <Baloncuk metin={metin} k={k} t={t} W={W} />}
     </View>
   );
 }
 
-/** Alt yazı: yalnız o anki cümle, iri harfle; söylenen kelimeler parlar. */
-function AltYazi({ metin, alt }: { metin: string; alt: number }) {
-  const harf = useKonusmaHarfi();
-  const { kelimeler, okunan, sira } = altYazi(metin, harf);
+function KonusanRobot({ metin }: { metin: string }) {
+  const { cikiyor, harf } = useKonusmaAni();
+  return (
+    <Robot
+      size={BOY}
+      id="ucan-robot"
+      konusuyor={cikiyor}
+      aciklik={cikiyor ? agizAcikligi(metin, harf) : 0}
+    />
+  );
+}
+
+/** Konuşma baloncuğu: robotun üstünde onunla gezer, ekrandan taşmaz, ucu hep robotu gösterir. */
+function Baloncuk({
+  metin,
+  k,
+  t,
+  W,
+}: {
+  metin: string;
+  k: SharedValue<{ x: number; y: number; olcek: number }>;
+  t: SharedValue<number>;
+  W: number;
+}) {
+  const { cikiyor, harf } = useKonusmaAni();
+  const boy = useSharedValue(0);
+  const en = Math.min(286, W - 28);
+  const sol = (x: number) => {
+    'worklet';
+    return Math.max(14, Math.min(W - 14 - en, x + EN / 2 - en / 2));
+  };
+  const yer = useAnimatedStyle(() => ({
+    // Robot düğmeden çıkarken küçüktür; büyüyünce belirir ki onu örtmesin.
+    opacity: boy.value > 0 ? Math.max(0, Math.min(1, (k.value.olcek - 0.6) / 0.3)) : 0,
+    transform: [
+      { translateX: sol(k.value.x) },
+      { translateY: Math.max(14, k.value.y + 5 * Math.sin(t.value * 2.6) - boy.value - 12) },
+    ],
+  }));
+  const uc = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: Math.max(20, Math.min(en - 40, k.value.x + EN / 2 - sol(k.value.x) - 10)),
+      },
+      { rotate: '45deg' },
+    ],
+  }));
+  if (!cikiyor) return null;
+  const { kelimeler, okunan } = altYazi(metin, harf);
   return (
     <Animated.View
-      key={sira}
-      entering={FadeInDown.duration(260)}
-      exiting={FadeOut.duration(140)}
-      style={[styles.balon, { bottom: alt }]}
+      style={[styles.balonYer, { width: en }, yer]}
+      onLayout={(e) => {
+        boy.value = e.nativeEvent.layout.height;
+      }}
     >
-      <Text style={styles.yazi} accessibilityLiveRegion="polite">
-        {kelimeler.map((w, i) => (
-          <Text key={i} style={i <= okunan ? styles.parlak : null}>
-            {i ? ' ' : ''}
-            {w}
+      <Animated.View entering={ZoomIn.springify().damping(15).stiffness(210)}>
+        <Animated.View style={[styles.uc, uc]} />
+        <View style={styles.balon} testID="nuvia-balon">
+          <Text style={styles.yazi} accessibilityLiveRegion="polite">
+            {kelimeler.map((w, i) => (
+              <Text key={i} style={i <= okunan ? styles.parlak : null}>
+                {i ? ' ' : ''}
+                {w}
+              </Text>
+            ))}
           </Text>
-        ))}
-      </Text>
+        </View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -233,27 +285,35 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: '#5FF0B0',
   },
+  balonYer: { position: 'absolute', left: 0, top: 0 },
   balon: {
-    position: 'absolute',
-    left: 18,
-    right: 18,
-    alignSelf: 'center',
-    backgroundColor: 'rgba(9,44,42,0.92)',
-    borderRadius: 26,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
     shadowColor: '#04201E',
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  uc: {
+    position: 'absolute',
+    left: 0,
+    bottom: -8,
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    backgroundColor: '#FFFFFF',
+    elevation: 8,
   },
   yazi: {
     fontFamily: fontFamily.bold,
-    fontSize: 19,
-    lineHeight: 28,
+    fontSize: 17,
+    lineHeight: 24,
     letterSpacing: -0.2,
     textAlign: 'center',
-    color: 'rgba(214,240,234,0.55)',
+    color: '#6B8280',
   },
-  parlak: { color: '#FFFFFF' },
+  parlak: { color: '#0B4F4C' },
 });

@@ -6,9 +6,16 @@ export interface Settings {
   voiceGuide: boolean;
   /** Geliştirici modu: Ayarlar'da sürüm numarasına 7 dokunuşla açılır (sunucu adresi kartı yalnız bunda görünür). */
   devMode: boolean;
+  /** Nuvia'nın cihaz sesi (motorun ses kimliği); null: en iyi yerel Türkçe ses. */
+  ses: string | null;
 }
 
-export const DEFAULTS: Settings = { textSize: 'normal', voiceGuide: false, devMode: false };
+export const DEFAULTS: Settings = {
+  textSize: 'normal',
+  voiceGuide: false,
+  devMode: false,
+  ses: null,
+};
 
 /** Sürüm numarasına art arda dokunma sayacı (G19.8). */
 export const DEV_TAPS = 7;
@@ -33,6 +40,7 @@ export function parseSettings(raw: string | null): Settings {
       textSize: o.textSize === 'large' ? 'large' : 'normal',
       voiceGuide: o.voiceGuide === true,
       devMode: o.devMode === true,
+      ses: typeof o.ses === 'string' ? o.ses : null,
     };
   } catch {
     return DEFAULTS;

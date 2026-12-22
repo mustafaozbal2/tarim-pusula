@@ -1,7 +1,7 @@
 import { usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UcanNuvia } from '../asistan/UcanNuvia';
-import { konus, sesiOnHazirla, sustur } from '../asistan/konus';
+import { cihazSesleri, konus, sesiOnHazirla, sesTercihi, sustur } from '../asistan/konus';
 import { useSettings } from '../settings';
 import { api } from '../session';
 import { sayfaAdimlari, sayfaAnahtari } from './adimlar';
@@ -20,7 +20,7 @@ const anlatilan = new Set<string>();
 export function SayfaSesi() {
   const yol = sayfaAnahtari(usePathname());
   const ozet = SAYFA_OZETI[yol];
-  const { voiceGuide } = useSettings();
+  const { voiceGuide, ses } = useSettings();
   const [metin, setMetin] = useState<string | null>(null);
   const [bitti, setBitti] = useState(false);
   const sira = useRef(0);
@@ -29,15 +29,24 @@ export function SayfaSesi() {
     const benim = ++sira.current;
     setBitti(false);
     setMetin(m);
-    void konus(m, api, () => {
-      if (sira.current === benim) setBitti(true);
-    });
+    void konus(
+      m,
+      api,
+      () => {
+        if (sira.current === benim) setBitti(true);
+      },
+      0,
+    );
   }, []);
   const durdur = useCallback(() => {
     sira.current++;
     sustur();
     setBitti(true);
   }, []);
+
+  // Ses motoru uygulama açılınca başlar; ilk dokunuşta beklenmez.
+  useEffect(() => void cihazSesleri(), []);
+  useEffect(() => sesTercihi(ses), [ses]);
 
   // Sayfa açılınca Nuvia sesi arka planda hazırlanır: düğmeye dokununca bekleme olmaz.
   useEffect(() => {
