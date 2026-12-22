@@ -1,14 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { api, type Rol } from '../src/api';
 import { useOturum } from '../src/oturum';
-import { Alan, Dugme, Kart, Not, Sayfa, Secim, Yazi } from '../src/ui';
+import { Ikon, type IkonAdi } from '../src/Ikon';
+import { ac } from '../src/iletisim';
+import { YerSec } from '../src/Sec';
+import { Alan, Baslik, Dugme, Kart, Not, Onay, r, Sayfa, Yazi } from '../src/ui';
 
-const ROLLER = [
-  ['ciftci', 'Çiftçiyim'],
-  ['esnaf', 'Esnafım (manav, market, restoran)'],
-  ['bayi', 'Bayiyim (makine, ekipman, sulama)'],
-] as const;
+const SITE = process.env['EXPO_PUBLIC_SITE_URL'] ?? 'https://tarimpusula.onrender.com';
+
+const ROLLER: readonly (readonly [Rol, IkonAdi, string, string])[] = [
+  ['ciftci', 'mahsul', 'Çiftçiyim', 'Ürünümü ve ekipmanımı satarım'],
+  ['esnaf', 'magaza', 'Esnafım', 'Manav, market, restoran: çiftçiden ürün alırım'],
+  ['bayi', 'traktor', 'Bayiyim', 'Makine, ekipman, sulama malzemesi satarım'],
+];
 
 /** Pazar profili: hesap türü, işletme bilgisi (esnaf/bayi), il/ilçe, KVKK onayı. Ayarlardan da açılır. */
 export default function ProfilOlustur() {
@@ -28,6 +34,10 @@ export default function ProfilOlustur() {
   const kaydet = async () => {
     setHata(null);
     if (!rol) return setHata('Hesap türünü seçin');
+    if (!il) return setHata('İlinizi seçin');
+    if (rol !== 'ciftci' && isletme.trim().length < 2) return setHata('İşletme adını yazın');
+    if (rol !== 'ciftci' && vergi.replace(/\D/g, '').length !== 10)
+      return setHata('Vergi numarası 10 haneli olmalı');
     if (!kvkk) return setHata('Devam etmek için aydınlatma metnini onaylayın');
     setMesgul(true);
     try {
@@ -49,14 +59,34 @@ export default function ProfilOlustur() {
   };
 
   return (
-    <Sayfa>
-      <Kart>
-        <Yazi kalin>Hesap türü</Yazi>
-        <Secim secenekler={ROLLER} deger={rol} sec={setRol} />
-        {oneri && !mevcut ? (
-          <Yazi soluk>Tarım Pusula'daki tarlanızdan il ve ilçeyi doldurduk.</Yazi>
-        ) : null}
-      </Kart>
+    <Sayfa
+      alt={
+        <>
+          {hata ? <Not>{hata}</Not> : null}
+          <Dugme etiket="Kaydet" mesgul={mesgul} onPress={() => void kaydet()} />
+        </>
+      }
+    >
+      <Baslik>Pazarda ne yapacaksınız?</Baslik>
+      {ROLLER.map(([k, ikon, ad, alt]) => (
+        <Pressable
+          key={k}
+          accessibilityRole="radio"
+          accessibilityLabel={ad}
+          accessibilityState={{ checked: rol === k }}
+          onPress={() => setRol(k)}
+          style={[s.rol, rol === k && { borderColor: r.forest }]}
+        >
+          <View style={[s.daire, rol === k && { backgroundColor: r.forest }]}>
+            <Ikon ad={ikon} boy={24} renk={rol === k ? '#FFFFFF' : r.forest} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Yazi kalin>{ad}</Yazi>
+            <Yazi soluk>{alt}</Yazi>
+          </View>
+          {rol === k ? <Ikon ad="tamam" renk={r.forest} kalinlik={3} /> : null}
+        </Pressable>
+      ))}
       {rol && rol !== 'ciftci' ? (
         <Kart>
           <Alan
@@ -87,21 +117,54 @@ export default function ProfilOlustur() {
         </Kart>
       ) : null}
       <Kart>
-        <Alan etiket="İl" value={il} onChangeText={setIl} placeholder="Ör. İzmir" />
-        <Alan etiket="İlçe" value={ilce} onChangeText={setIlce} placeholder="Ör. Bergama" />
-        <Yazi soluk>Talepler bu bölgedeki ürün yetiştiren çiftçilere gösterilir.</Yazi>
+        <YerSec
+          il={il}
+          ilce={ilce}
+          degisti={(yeniIl, yeniIlce) => {
+            setIl(yeniIl);
+            setIlce(yeniIlce);
+          }}
+        />
+        <Yazi soluk>
+          {oneri && !mevcut ? "Tarım Pusula'daki tarlanızdan doldurduk. " : ''}
+          Talep ve ürünler bu bölgeye göre eşleşir.
+        </Yazi>
       </Kart>
-      <Secim
-        secenekler={[['evet', 'Pazar aydınlatma metnini okudum, onaylıyorum']] as const}
-        deger={kvkk ? 'evet' : null}
-        sec={() => setKvkk((v) => !v)}
-      />
-      <Yazi soluk>
-        Pusula Pazar alıcı ile satıcıyı buluşturur; ödemeye ve ürün kalitesine aracılık etmez.
-        Anlaşma ve teslimat taraflar arasındadır. Sorun yaşarsanız karşı tarafı puanlayın.
-      </Yazi>
-      {hata ? <Not>{hata}</Not> : null}
-      <Dugme etiket="Kaydet" mesgul={mesgul} onPress={() => void kaydet()} />
+      <Kart>
+        <Onay deger={kvkk} sec={setKvkk}>
+          Pazar aydınlatma metnini okudum, onaylıyorum
+        </Onay>
+        <Dugme
+          etiket="Aydınlatma metnini aç"
+          tur="yazi"
+          onPress={() => ac(`${SITE}/gizlilik.html`)}
+        />
+        <Yazi soluk>
+          Pusula Pazar alıcı ile satıcıyı buluşturur; ödemeye ve ürün kalitesine aracılık etmez.
+          Anlaşma ve teslimat taraflar arasındadır.
+        </Yazi>
+      </Kart>
     </Sayfa>
   );
 }
+
+const s = StyleSheet.create({
+  rol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: r.surface,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  daire: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    backgroundColor: r.pistachio,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

@@ -12,13 +12,16 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@expo-google-fonts/manrope": "^0.4.2",
     "@expo/metro-runtime": "^58.0.14",
     "@tarim/ui": "workspace:*",
     "expo": "~58.0.16",
     "expo-constants": "^58.0.12",
     "expo-file-system": "~58.0.11",
+    "expo-font": "~58.0.9",
     "expo-image-picker": "~58.0.10",
     "expo-intent-launcher": "~58.0.3",
+    "expo-linear-gradient": "~58.0.4",
     "expo-linking": "^58.0.13",
     "expo-notifications": "~58.1.5",
     "expo-router": "~58.0.24",
@@ -31,6 +34,7 @@
     "react-native": "^0.88.0",
     "react-native-safe-area-context": "^5.10.1",
     "react-native-screens": "^4.30.0",
+    "react-native-svg": "^15.16.0",
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {

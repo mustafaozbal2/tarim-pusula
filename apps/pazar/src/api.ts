@@ -152,6 +152,7 @@ export interface BenimTalep extends Talep {
   teklifSayisi: number;
 }
 export const KATEGORILER = [
+  ['mahsul', 'Ürün'],
   ['traktor', 'Traktör'],
   ['ekipman', 'Ekipman'],
   ['sulama', 'Sulama'],
@@ -179,6 +180,10 @@ export interface Ilan {
   ilanNo: number;
   goruntulenme: number;
   favoride: boolean;
+  /** Yalnız ürün (mahsul) ilanında: fiyat TL/kg'dır. */
+  cropId: string | null;
+  urun: string | null;
+  miktarKg: number | null;
   /** Yalnız "Sana önerilen" listesinde: neden önerildi (ör. "Zeytin araziniz için"). */
   neden?: string | null;
   /** Yalnız favoriler listesinde. */
@@ -219,6 +224,15 @@ export interface SohbetOzet {
   anlasildi: boolean;
   sonMesajAt: string;
 }
+export interface HalFiyati {
+  urunAdi: string;
+  yer: string;
+  il: string | null;
+  enAz: number;
+  enCok: number;
+  tarih: string;
+  kaynak: string;
+}
 export interface Mesaj {
   id: number;
   metin: string;
@@ -241,9 +255,19 @@ export interface Sohbet {
         sonTarih: string;
         durum: string;
       }
-    | { tur: 'ilan'; id: string; baslik: string; fiyatTl: number; aktif: boolean };
+    | {
+        tur: 'ilan';
+        id: string;
+        baslik: string;
+        fiyatTl: number;
+        aktif: boolean;
+        satildi: boolean;
+        miktarKg: number | null;
+      };
   anlasma: { fiyat: number; miktar: number | null; tarih: string } | null;
   benimPuanim: number | null;
+  /** Daha eski mesaj var, gösterilmiyor. */
+  eskiVar: boolean;
   mesajlar: Mesaj[];
 }
 
@@ -258,8 +282,12 @@ export const api = {
   sifreYenile: (b: { phone: string; code: string; password: string }) =>
     istek<{ token: string; userId: string }>('POST', '/auth/password/reset', b),
   cikis: () => istek<void>('POST', '/auth/logout'),
-  urunler: () =>
-    istek<{ id: string; nameTr: string; commonRank: number | null }[]>('GET', '/crops'),
+  iller: () => istek<string[]>('GET', '/places/provinces'),
+  ilceler: (il: string) => istek<string[]>('GET', `/places/districts?province=${q(il)}`),
+  /** Pazar ürün listesi (sade adlar). */
+  urunler: () => istek<{ id: string; ad: string }[]>('GET', '/pazar/urunler'),
+  /** Hal ve borsadaki son fiyatlar (en çok 3 yer). */
+  urunFiyat: (id: string) => istek<HalFiyati[]>('GET', `/pazar/urunler/${q(id)}/fiyat`),
 
   profil: () => istek<ProfilYanit>('GET', '/pazar/profil'),
   profilKaydet: (b: {
@@ -278,10 +306,11 @@ export const api = {
     sonTarih: string;
     fiyatTlKg?: number | null;
     aciklama?: string | null;
+    istemciNo: string;
   }) => istek<{ id: string; bildirilen: number | null }>('POST', '/pazar/talepler', b),
   talepKapat: (id: string) => istek('POST', `/pazar/talepler/${q(id)}/kapat`),
-  talepIlgi: (id: string, metin?: string) =>
-    istek<{ sohbetId: string }>('POST', `/pazar/talepler/${q(id)}/ilgi`, metin ? { metin } : {}),
+  talepIlgi: (id: string) =>
+    istek<{ sohbetId: string }>('POST', `/pazar/talepler/${q(id)}/ilgi`, {}),
 
   ilanlar: (f: IlanSuzgec) => {
     const s = Object.entries(f)
@@ -312,15 +341,26 @@ export const api = {
     fiyatTl: number;
     durumUrun: 'sifir' | 'ikinci-el';
     telefon?: string | null;
+    cropId?: string;
+    miktarKg?: number;
+    istemciNo: string;
   }) => istek<{ id: string; ilanNo: number }>('POST', '/pazar/ilanlar', b),
+  ilanDuzelt: (
+    id: string,
+    b: { baslik: string; aciklama: string; telefon: string | null; miktarKg?: number },
+  ) => istek<{ id: string }>('PUT', `/pazar/ilanlar/${q(id)}`, b),
+  ilanlarim: () => istek<Ilan[]>('GET', '/pazar/ilanlarim'),
   ilanKaldir: (id: string) => istek('POST', `/pazar/ilanlar/${q(id)}/kaldir`),
-  ilanIlgi: (id: string, metin?: string) =>
-    istek<{ sohbetId: string }>('POST', `/pazar/ilanlar/${q(id)}/ilgi`, metin ? { metin } : {}),
+  ilanIlgi: (id: string, b: { metin: string; istemciNo: string }) =>
+    istek<{ sohbetId: string }>('POST', `/pazar/ilanlar/${q(id)}/ilgi`, b),
 
   sohbetler: () => istek<SohbetOzet[]>('GET', '/pazar/sohbetler'),
   sohbet: (id: string) => istek<Sohbet>('GET', `/pazar/sohbetler/${q(id)}`),
-  mesaj: (id: string, b: { metin: string; teklifFiyat?: number; teklifMiktar?: number }) =>
-    istek<{ id: number }>('POST', `/pazar/sohbetler/${q(id)}/mesaj`, b),
+  okunmamis: () => istek<{ n: number }>('GET', '/pazar/okunmamis'),
+  mesaj: (
+    id: string,
+    b: { metin: string; teklifFiyat?: number; teklifMiktar?: number; istemciNo: string },
+  ) => istek<{ id: number }>('POST', `/pazar/sohbetler/${q(id)}/mesaj`, b),
   kabul: (id: string, mesajId: number) =>
     istek('POST', `/pazar/sohbetler/${q(id)}/kabul`, { mesajId }),
   puan: (id: string, puan: number) => istek('POST', `/pazar/sohbetler/${q(id)}/puan`, { puan }),
@@ -340,6 +380,7 @@ export const api = {
   /** Bildirim jetonu: bu uygulamaya (pazar) özel kaydedilir. */
   pushKaydet: (token: string, platform: 'ios' | 'android') =>
     istek('POST', '/me/push-token', { token, platform, uygulama: 'pazar' }),
+  pushSil: (token: string) => istek<void>('DELETE', '/me/push-token', { token }),
 };
 
 export type SikayetNeden = 'dolandiricilik' | 'uygunsuz' | 'yaniltici' | 'taciz' | 'diger';

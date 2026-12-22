@@ -1,4 +1,4 @@
-import { colors, radius } from '@tarim/ui';
+import { colors, fontFamily, radius } from '@tarim/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -165,9 +165,15 @@ const s = StyleSheet.create({
     gap: 16,
     padding: 28,
   },
-  yazi: { flexShrink: 1, flexGrow: 1, fontWeight: '700', fontSize: 15, color: colors.onForest },
+  yazi: {
+    flexShrink: 1,
+    flexGrow: 1,
+    fontFamily: fontFamily.bold,
+    fontSize: 15,
+    color: colors.onForest,
+  },
   sonra: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' },
-  sonraYazi: { fontWeight: '600', fontSize: 14, color: '#CFE7E5' },
+  sonraYazi: { fontFamily: fontFamily.semibold, fontSize: 14, color: '#CFE7E5' },
   dugme: {
     minHeight: 44,
     paddingHorizontal: 18,
@@ -175,5 +181,5 @@ const s = StyleSheet.create({
     backgroundColor: colors.wheat,
     justifyContent: 'center',
   },
-  dugmeYazi: { fontWeight: '800', fontSize: 15, color: '#2A1E00' },
+  dugmeYazi: { fontFamily: fontFamily.extrabold, fontSize: 15, color: '#2A1E00' },
 });

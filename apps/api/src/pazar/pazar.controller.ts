@@ -943,9 +943,10 @@ export class PazarController {
          LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id WHERE i.id = $1`,
         [iid, me.userId],
       );
-      if (!r || (r.sahipId !== me.userId && (!r.aktif || r.sahipDurum === 'askida')))
+      if (!r) throw new NotFoundException('İlan bulunamadı');
+      const { sahipId, favoriSayisi, sahipDurum, ...rest } = r;
+      if (!r.benim && (!r.aktif || sahipDurum === 'askida'))
         throw new NotFoundException('İlan bulunamadı');
-      const { sahipId, favoriSayisi, sahipDurum: _, ...rest } = r;
       return {
         ...rest,
         // Kaç kişinin favoriye aldığını yalnız sahibi görür.

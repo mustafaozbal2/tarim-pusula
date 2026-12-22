@@ -1,11 +1,13 @@
-import { colors } from '@tarim/ui';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, View } from 'react-native';
 import { api } from '../src/api';
 import { telefon } from '../src/bicim';
+import { ac } from '../src/iletisim';
 import { useOturum } from '../src/oturum';
-import { Alan, Dugme, Kart, Not, Sayfa, Secim, Yazi } from '../src/ui';
+import { Alan, Dugme, Kart, Not, Onay, Sayfa, Secim, Yazi } from '../src/ui';
+import { Ust } from '../src/Ust';
+
+const SITE = process.env['EXPO_PUBLIC_SITE_URL'] ?? 'https://tarimpusula.onrender.com';
 
 /** Giriş: Tarım Pusula hesabıyla (telefon + şifre). Hesabı olmayan esnaf/bayi burada SMS ile kayıt olur. */
 export default function Giris() {
@@ -73,114 +75,121 @@ export default function Giris() {
     });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <Sayfa>
-        <View style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>
-          <Text style={{ fontSize: 30, fontWeight: '800', color: colors.forest }}>
-            Pusula Pazar
-          </Text>
-          <Yazi soluk>Çiftçi, esnaf ve bayi aynı pazarda</Yazi>
-        </View>
-        <Secim
-          secenekler={[
-            ['giris', 'Giriş yap'],
-            ['kayit', 'Yeni hesap'],
-          ]}
-          deger={kip === 'sifre' ? 'giris' : kip}
-          sec={(k) => {
-            setKip(k);
-            setHata(null);
-            setKodGitti(false);
-            setKod('');
-          }}
+    <Sayfa
+      ust={
+        <Ust
+          baslik="Pusula Pazar"
+          alt="Çiftçi, esnaf ve bayi aynı pazarda"
+          sag={
+            <Image
+              // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro görseli durağan require ile paketler
+              source={require('../assets/splash.png')}
+              style={{ width: 84, height: 84 }}
+              accessibilityLabel="Pusula Pazar amblemi"
+            />
+          }
         />
-        <Kart>
-          {kip === 'giris' ? (
-            <Yazi soluk>Tarım Pusula hesabınız varsa aynı telefon ve şifreyle girin.</Yazi>
-          ) : kip === 'sifre' ? (
-            <Yazi soluk>
-              {kodGitti
-                ? 'Telefonunuza gelen kodu ve yeni şifrenizi yazın. Tarım Pusula şifreniz de değişir.'
-                : 'Telefon numaranızı yazın, şifre yenileme kodu SMS ile gelsin.'}
-            </Yazi>
-          ) : null}
+      }
+    >
+      <Secim
+        secenekler={[
+          ['giris', 'Giriş yap'],
+          ['kayit', 'Yeni hesap'],
+        ]}
+        deger={kip === 'sifre' ? 'giris' : kip}
+        sec={(k) => {
+          setKip(k);
+          setHata(null);
+          setKodGitti(false);
+          setKod('');
+        }}
+      />
+      <Kart>
+        {kip === 'giris' ? (
+          <Yazi soluk>Tarım Pusula hesabınız varsa aynı telefon ve şifreyle girin.</Yazi>
+        ) : kip === 'sifre' ? (
+          <Yazi soluk>
+            {kodGitti
+              ? 'Telefonunuza gelen kodu ve yeni şifrenizi yazın. Tarım Pusula şifreniz de değişir.'
+              : 'Telefon numaranızı yazın, şifre yenileme kodu SMS ile gelsin.'}
+          </Yazi>
+        ) : null}
+        <Alan
+          etiket="Telefon"
+          value={tel}
+          onChangeText={setTel}
+          placeholder="05XX XXX XX XX"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+        />
+        {kip !== 'giris' ? (
+          <>
+            {kip === 'kayit' ? (
+              <Alan etiket="Adınız (isteğe bağlı)" value={ad} onChangeText={setAd} />
+            ) : null}
+            {kodGitti ? (
+              <Alan etiket="SMS kodu" value={kod} onChangeText={setKod} keyboardType="number-pad" />
+            ) : null}
+          </>
+        ) : null}
+        {kip !== 'sifre' || kodGitti ? (
           <Alan
-            etiket="Telefon"
-            value={tel}
-            onChangeText={setTel}
-            placeholder="05XX XXX XX XX"
-            keyboardType="phone-pad"
-            autoComplete="tel"
+            etiket={kip === 'giris' ? 'Şifre' : 'Yeni şifre (en az 8 karakter)'}
+            value={sifre}
+            onChangeText={setSifre}
+            secureTextEntry
+            autoComplete={kip === 'giris' ? 'password' : 'new-password'}
           />
-          {kip !== 'giris' ? (
-            <>
-              {kip === 'kayit' ? (
-                <Alan etiket="Adınız (isteğe bağlı)" value={ad} onChangeText={setAd} />
-              ) : null}
-              {kodGitti ? (
-                <Alan
-                  etiket="SMS kodu"
-                  value={kod}
-                  onChangeText={setKod}
-                  keyboardType="number-pad"
-                />
-              ) : null}
-            </>
-          ) : null}
-          {kip !== 'sifre' || kodGitti ? (
-            <Alan
-              etiket={kip === 'giris' ? 'Şifre' : 'Yeni şifre (en az 8 karakter)'}
-              value={sifre}
-              onChangeText={setSifre}
-              secureTextEntry
-              autoComplete={kip === 'giris' ? 'password' : 'new-password'}
+        ) : null}
+        {kip === 'sifre' && kodGitti ? (
+          <Alan
+            etiket="Yeni şifre (tekrar)"
+            value={sifre2}
+            onChangeText={setSifre2}
+            secureTextEntry
+            autoComplete="new-password"
+          />
+        ) : null}
+        {kip === 'kayit' ? (
+          <View>
+            <Onay deger={kvkk} sec={setKvkk}>
+              Aydınlatma metnini okudum, onaylıyorum
+            </Onay>
+            <Dugme
+              etiket="Aydınlatma metnini aç"
+              tur="yazi"
+              onPress={() => ac(`${SITE}/gizlilik.html`)}
             />
-          ) : null}
-          {kip === 'sifre' && kodGitti ? (
-            <Alan
-              etiket="Yeni şifre (tekrar)"
-              value={sifre2}
-              onChangeText={setSifre2}
-              secureTextEntry
-              autoComplete="new-password"
+          </View>
+        ) : null}
+        {hata ? <Not>{hata}</Not> : null}
+        {kip === 'giris' ? (
+          <>
+            <Dugme etiket="Giriş yap" mesgul={mesgul} onPress={() => void giris()} />
+            <Dugme
+              etiket="Şifremi unuttum"
+              tur="yazi"
+              onPress={() => {
+                setKip('sifre');
+                setHata(null);
+                setKodGitti(false);
+                setKod('');
+                setSifre('');
+              }}
             />
-          ) : null}
-          {kip === 'kayit' ? (
-            <Secim
-              secenekler={[['evet', 'Aydınlatma metnini okudum, onaylıyorum']] as const}
-              deger={kvkk ? 'evet' : null}
-              sec={() => setKvkk((v) => !v)}
-            />
-          ) : null}
-          {hata ? <Not>{hata}</Not> : null}
-          {kip === 'giris' ? (
-            <>
-              <Dugme etiket="Giriş yap" mesgul={mesgul} onPress={() => void giris()} />
-              <Dugme
-                etiket="Şifremi unuttum"
-                tur="yazi"
-                onPress={() => {
-                  setKip('sifre');
-                  setHata(null);
-                  setKodGitti(false);
-                  setKod('');
-                  setSifre('');
-                }}
-              />
-            </>
-          ) : kip === 'sifre' && kodGitti ? (
-            <Dugme etiket="Şifreyi yenile ve gir" mesgul={mesgul} onPress={() => void yenile()} />
-          ) : kodGitti ? (
-            <Dugme etiket="Hesabı oluştur" mesgul={mesgul} onPress={() => void kayit()} />
-          ) : (
-            <Dugme etiket="SMS kodu gönder" mesgul={mesgul} onPress={() => void kodIste()} />
-          )}
-        </Kart>
-        <Yazi soluk>
-          Telefon numaranız diğer kullanıcılara gösterilmez. Alıcı ve satıcı uygulama içinden
-          mesajlaşır.
-        </Yazi>
-      </Sayfa>
-    </SafeAreaView>
+          </>
+        ) : kip === 'sifre' && kodGitti ? (
+          <Dugme etiket="Şifreyi yenile ve gir" mesgul={mesgul} onPress={() => void yenile()} />
+        ) : kodGitti ? (
+          <Dugme etiket="Hesabı oluştur" mesgul={mesgul} onPress={() => void kayit()} />
+        ) : (
+          <Dugme etiket="SMS kodu gönder" mesgul={mesgul} onPress={() => void kodIste()} />
+        )}
+      </Kart>
+      <Yazi soluk>
+        Telefon numaranız diğer kullanıcılara gösterilmez. Alıcı ve satıcı uygulama içinden
+        mesajlaşır.
+      </Yazi>
+    </Sayfa>
   );
 }

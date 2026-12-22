@@ -1,24 +1,29 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { api } from '../src/api';
-import { IlanKarti } from '../src/IlanKarti';
-import { Bos, Not, Sayfa, useVeri, Yazi, Yukleniyor } from '../src/ui';
+import { IlanIzgara } from '../src/IlanKarti';
+import { Bos, Hata, Sayfa, useVeri, Yukleniyor } from '../src/ui';
 
-/** Favori ilanlar: fiyat düşer, artar ya da ilan satılırsa bildirim gelir. */
+/** Favori ilanlar: fiyat değişince ve satılınca bildirim gelir. */
 export default function Favoriler() {
-  const { veri, hata, yenile } = useVeri(() => api.favoriler(), []);
+  const router = useRouter();
+  const { veri, hata, yenile } = useVeri(() => api.favoriler());
   useFocusEffect(useCallback(() => void yenile(), [yenile]));
   return (
-    <Sayfa yenile={() => void yenile()}>
-      <Yazi soluk>Favorideki ilanın fiyatı değişirse ya da satılırsa size bildirim gelir.</Yazi>
-      {hata ? <Not>{hata}</Not> : null}
-      {!veri ? (
-        <Yukleniyor />
-      ) : veri.length ? (
-        veri.map((i) => <IlanKarti key={i.id} i={i} />)
-      ) : (
-        <Bos>Henüz favori ilanınız yok. İlan sayfasında "Favoriye ekle"ye dokunun.</Bos>
-      )}
+    <Sayfa yenile={yenile}>
+      {hata ? <Hata metin={hata} yenile={yenile} /> : null}
+      {!veri && !hata ? <Yukleniyor /> : null}
+      {veri?.length ? (
+        <IlanIzgara ilanlar={veri} />
+      ) : veri ? (
+        <Bos
+          ikon="kalp"
+          baslik="Favori ilanınız yok"
+          eylem={{ etiket: 'İlanlara bak', onPress: () => router.push('/ilanlar') }}
+        >
+          Beğendiğiniz ilanda kalbe dokunun; fiyatı değişince haber verelim.
+        </Bos>
+      ) : null}
     </Sayfa>
   );
 }
