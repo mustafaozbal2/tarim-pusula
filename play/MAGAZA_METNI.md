@@ -16,6 +16,8 @@ Tarım Pusula, çiftçinin arazisine göre çalışan sade bir yardımcıdır. A
 - İş takvimi ve kendi notların: işine 2 gün, 1 gün kala ve o gün hatırlatma.
 - İl ve ilçe tarım müdürlüklerinin duyuruları (hibe, destek, eğitim, mücadele). Kaynak ve tarih her zaman yazılıdır; süresi geçen duyuru kalkar.
 - Pusula Yapay Zekâ: soru sor, bitkinin fotoğrafını gönder, sesle sor. Geçmiş sohbetlerin kayıtlıdır.
+- Mazot ve Benzin: yakınındaki petroller, bugünkü ilan edilen fiyat ve yol dahil en uygun olan; tek dokunuşla konumu açılır.
+- İlaç ve Gübre: bulunduğun yere en yakın bayiler; ara ya da konuma git.
 - Uzmana sor: sorunu ziraat uzmanına ilet.
 - Verilerin sende: Veri cüzdanından indir, hesabını tek dokunuşla sil.
 

@@ -2,6 +2,7 @@
 /**
  * Ekran galerisi (tasarım denetimi): e2e sunucusuna karşı bütün çiftçi ekranlarını çeker.
  * Önce sunucu: `pnpm exec tsx server.ts`. Kullanım: node galeri.mjs <klasör> [yol,yol] [genişlik]x[yükseklik]
+ * Mağaza görüntüsü (1080x1920): OLCEK=2.5 node galeri.mjs ../../play/ekran ana,hava,yakit 432x768
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -10,15 +11,17 @@ const [, , out, sec, boyut = '390x1500'] = process.argv;
 const [width, height] = boyut.split('x').map(Number);
 const WEB = `http://127.0.0.1:${process.env.E2E_WEB_PORT ?? 8111}`;
 const YOLLAR =
-  '/ hava takvim sulama pazar tarlalarim arazi-islemleri ikiz-tarim ne-eksem bildirimler ayarlar yapay-zeka soru-sor sorularim ndvi tasarruf verim-haritasi uretim-plani cihazlar cihaz-ekle iot-sulama hatirlaticilar veri-cuzdani kc-listesi toprak-turleri haftalik-ozet riskler maliyet-defteri resmi-kaynaklar entegrasyonlar gorsel-kaynaklari ilce-mudurlugu arazi-kirala arazime-bakan gazete tarla-ekle tarla-ekle/koy tarla-ekle/harita arazi-duzenle'.split(
+  '/ hava takvim sulama pazar tarlalarim arazi-islemleri ikiz-tarim ne-eksem bildirimler ayarlar yapay-zeka soru-sor sorularim ndvi tasarruf verim-haritasi uretim-plani cihazlar cihaz-ekle iot-sulama hatirlaticilar veri-cuzdani kc-listesi toprak-turleri haftalik-ozet riskler maliyet-defteri resmi-kaynaklar entegrasyonlar gorsel-kaynaklari ilce-mudurlugu arazi-kirala arazime-bakan yakit bayi gazete tarla-ekle tarla-ekle/koy tarla-ekle/harita arazi-duzenle'.split(
     ' ',
   );
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ channel: 'msedge' });
 const ctx = await b.newContext({
   viewport: { width, height },
-  deviceScaleFactor: 1.5,
+  deviceScaleFactor: Number(process.env.OLCEK ?? 1.5),
   locale: 'tr-TR',
+  permissions: ['geolocation'],
+  geolocation: { latitude: 37.0662, longitude: 37.3833 },
 });
 const q = ctx.request;
 const u = await (await q.get(`${WEB}/__e2e/${process.env.CIHAZLI ? 'irrigation' : 'user'}`)).json();
