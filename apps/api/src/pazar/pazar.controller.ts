@@ -556,7 +556,11 @@ export class PazarController {
 
   @Post('talepler')
   @HttpCode(201)
-  async talepAc(@Me() me: Principal, @Body() body: unknown) {
+  async talepAc(
+    @Me() me: Principal,
+    @Body() body: unknown,
+    @Headers('x-pazar-surum') surum?: string,
+  ) {
     const b = parse(talepSema, body);
     const bugun = trToday(this.now());
     const gun = (Date.parse(b.sonTarih) - Date.parse(bugun)) / 86_400_000;
@@ -642,7 +646,10 @@ export class PazarController {
         { kind: 'pazar-talep', talepId: talep.id },
       );
     // Az sayı (5'ten az) bölgedeki tek tek çiftçileri belli etmesin diye gizlenir.
-    return { id: talep.id, bildirilen: hedefler.length >= 5 ? hedefler.length : null };
+    if (hedefler.length >= 5) return { id: talep.id, bildirilen: hedefler.length };
+    // 0.2.0 null gelince formu açık bırakır (esnaf talebi yeniden gönderir). Metni cümlesine oturur:
+    // "Bölgenizde bu ürünü yetiştiren bildirimi açık çiftçiye bildirim gönderdik."
+    return { id: talep.id, bildirilen: eskiUygulama(surum) ? 'bildirimi açık' : null };
   }
 
   @Get('talepler')

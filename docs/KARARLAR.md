@@ -706,3 +706,11 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **Görünüm:** G50 dili (beyaz kart, yumuşak gölge, Manrope), amblemdeki tente imza öğe. Açılış beyaz zeminde; amblem 176 dp, Android'in 192 dp dairesine sığar (eskiden 220 dp idi, kenarları kesiliyordu).
 - **Gizlilik metni:** Uygulama "pazar aydınlatma metni" onayı alıyordu ama metinde Pazar yoktu; `site/gizlilik.html` 1.1 ve `hesap-sil.html` tamamlandı (Mustafa okuyup onaylamalı).
 - **Yayın:** Yeni yerel modüller var (svg, gradient): yeni APK gerekir, `runtimeVersion` 0.3.0. Eski uygulama ürün ilanını "32 TL" diye (kg'sız) gösterir; yayında `site/pazar-surum.json` içine `"enAz": "0.3.0"` yazılmalı.
+
+## G56 (23.12.2026) — Pusula Pazar 2. tur (dal `pazar/tur2`)
+
+- **Sayfalama:** İlan listesi 24'er gelir, "Daha fazla göster" ile sürer. Sayfa, son ilanın numarası ve fiyatından devam eder (sıra numarasıyla değil): araya yeni ilan girince tekrar ya da atlama olmaz. Sıralama artık sunucuda, bütün ilanlar üzerinde yapılır.
+- **Eski uygulama (0.2.0):** Yeni uygulama `x-pazar-surum` başlığı yollar; yollamayan eski sayılır. Eskiye kilo fiyatlı ilan listelenmez, bağlantıyla açılırsa "1 kg fiyatı" yazılır, pazarlık açılmaz ve güncelleme istenir. "Kavun ve karpuz" gibi grup adları tek ürüne çevrilmez (göç `0038_pazar_urun_gruplari.sql`). Kimliksiz tekrar gönderim 2 dakika içinde tek kayıt sayılır.
+- **0.2.0'da var olan hata:** 5'ten az çiftçiye haber gidince sunucu `null` dönüyor, uygulama formu açık bırakıyordu; esnaf ikinci talebi açabiliyordu. Eski uygulamaya sayı yerine yazı dönülür.
+- **Anlaşma güvenliği:** Satılmış ya da kaldırılmış ilanda teklif kabul edilemez. Ürün ilanında anlaşılan miktar satıştan düşer, fazlası kabul edilmez, bitince ilan satılır. Talepte kalan miktar görünür; iki sohbette eşzamanlı kabul sıraya girer. Kilolu alışverişte miktarsız teklif reddedilir.
+- **Yeni özellik, yinelenen alım:** Esnaf biten talebini "Aynısını yeniden iste" ile dolu formdan açar; o üründe daha önce anlaştığı çiftçilere bölge dışında da haber gider ve talep onların akışında görünür. Neden bu: manav aynı ürünü her hafta alır, her seferinde baştan yazmak uygulamayı bıraktırır; çiftçiye de tanıdığı alıcıyı geri getirir. Firebase beklemeden işe yarar, yeni tablo istemez. İkinci aday "arama alarmı"ydı; yalnız bildirimle işe yaradığı için sonraya kaldı.

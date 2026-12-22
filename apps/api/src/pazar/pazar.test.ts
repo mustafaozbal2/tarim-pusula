@@ -915,6 +915,8 @@ describe('G56: eski uygulama, sayfalama, kalan miktar, yinelenen alım', () => {
       await eski('POST', '/pazar/talepler', e1, b),
     ];
     expect(t2.body.id).toBe(t1.body.id);
+    // 0.2.0 null gelince "yayında" ekranını açmıyordu; sayı yine verilmez.
+    expect([t1.body.bildirilen, t2.body.bildirilen]).toEqual(['bildirimi açık', 'bildirimi açık']);
     const t3 = await eski('POST', '/pazar/talepler', e1, { ...b, miktarKg: 112 });
     expect(t3.body.id).not.toBe(t1.body.id);
     const s = (await eski('POST', `/pazar/talepler/${t1.body.id}/ilgi`, c1)).body.sohbetId;

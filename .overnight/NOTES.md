@@ -294,3 +294,7 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Yapıldı: KARARLAR G55. Testler: `apps/api/src/pazar`, `apps/pazar/src`, uçtan uca `pnpm --filter @tarim/e2e run test:pazar` (3 akış, ayrı sunucu `pazar-server.ts`). Ekran görüntüsü: `apps/e2e/pazar-galeri.mjs`.
 - Yarım: telefonda denenmedi; `google-services.json` (paket `tr.tarimpusula.pazar`) bekleniyor; APK derlenmedi; `dev`'e birleştirilmedi.
 - Yayın sırası: göç 0037 + API, sonra panel, sonra APK ve `site/pazar-surum.json` (`son` ve `enAz` 0.3.0).
+
+## G56 (2026-12-23) — Pusula Pazar 2. tur (dal `pazar/tur2`, `pazar/yenileme` üstünde)
+- Yapıldı: KARARLAR G56. Pazar e2e 4 akış; Tarım Pusula e2e 73 geçti, 3'ü yük altında zaman aşımına düştü, tek başına geçti, 2'si video kaydı (bilerek atlanır). Gerçek 0.2.0 paketi yeni sunucuyla elle denendi.
+- Yarım: telefon denemesi, APK ve Firebase dosyası. Sıradaki aday: arama alarmı (bildirim gelince).
