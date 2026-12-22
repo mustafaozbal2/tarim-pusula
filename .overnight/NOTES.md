@@ -284,3 +284,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Telefonda doğrulandı (1.1.1): Hava sayfası açılıyor, alt çubuk köşelerinde siyahlık yok.
 - Yarım: canlı sunucu yayınlanmadan iki sayfa telefonda veri göstermez (uçlar yeni). Çiftçi kart listesi çiftçi bildirimiyle dolacak.
 - Sonraki: Play Console hazırlığı (kapalı test, 12 kişi, 14 gün).
+
+## Tanıtım videosu 1.2 ve iletişim e-postası (22.12.2026)
+
+Yapılan: iletişim e-postası gizlilik ve hesap silme sayfalarına, mağaza metnine yazıldı. Masaüstüne `Tarim_Pusula_1.2_Yenilikler.mp4` (2 dk 41 sn, sesli ve altyazılı) kondu.
+Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_POLITIKASI.md` içinde veri sorumlusu adı ve adresi boş.

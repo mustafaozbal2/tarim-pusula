@@ -6,7 +6,7 @@ Son güncelleme: 2026-10-20 · Sürüm: taslak-1
 
 ## 1. Biz kimiz
 
-Veri sorumlusu: [Tüzel kişi adı, adres, KEP/e-posta]. İletişim: [gizlilik e-posta adresi].
+Veri sorumlusu: [Tüzel kişi adı, adres, KEP/e-posta]. İletişim: mustafaozbal3@gmail.com.
 
 ## 2. Hangi verileri topluyoruz, neden
 
