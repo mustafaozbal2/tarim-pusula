@@ -432,6 +432,13 @@ export class MeController {
         [me.userId],
       ),
     );
+    const yakitKartBildirimleri = await this.data.system((q) =>
+      q.query(
+        `SELECT istasyon_id AS "istasyonId", gecti, updated_at AS "updatedAt"
+           FROM yakit_kart_bildirimleri WHERE user_id = $1 ORDER BY updated_at`,
+        [me.userId],
+      ),
+    );
     await this.data.run(me, 'me.export', (q) =>
       q.query('SELECT write_audit($1, $2, $3, $4)', ['me.export', 'users', me.userId, '{}']),
     );
@@ -442,6 +449,7 @@ export class MeController {
       arazimeBakan,
       araziKiralama,
       paylasimlar,
+      yakitKartBildirimleri,
     };
   }
 

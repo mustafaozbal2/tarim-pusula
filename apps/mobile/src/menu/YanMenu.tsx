@@ -32,6 +32,8 @@ export interface MenuOgesi {
 }
 
 type IkonAdi =
+  | 'pompa'
+  | 'bayi'
   | 'ev'
   | 'hava'
   | 'takvim'
@@ -65,6 +67,9 @@ type IkonAdi =
 
 /** Çizgi ikonlar (24x24): sade, tek renk. */
 const IKON: Record<IkonAdi, string> = {
+  pompa:
+    'M5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16M3 21h13M8 7h3M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3',
+  bayi: 'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5',
   ikiz: 'M4 18V9l4-3 4 3v9M12 18V9l4-3 4 3v9M2 18h20M8 13v2M16 13v2',
   neeksem:
     'M12 21v-8M12 13c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6zM12 13c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6zM9.5 3.6a2.5 2.5 0 0 1 4.9.6c0 1.6-2.4 1.9-2.4 3.3',
@@ -121,6 +126,14 @@ function Ikon({ ad, renk = YESIL }: { ad: IkonAdi; renk?: string }) {
 
 /** Menü grupları: alt sekmeler, üst bant ikonları ve şimdiye kadar yalnız iç sayfalardan açılan ekranlar. */
 export const MENU: { baslik: string; ogeler: MenuOgesi[]; vurgulu?: boolean }[] = [
+  {
+    baslik: 'Yakınımda',
+    vurgulu: true,
+    ogeler: [
+      { ad: 'Mazot ve benzin (en uygun petrol)', rota: '/yakit', ikon: 'pompa', etiket: 'Yeni' },
+      { ad: 'İlaç ve gübre (en yakın bayi)', rota: '/bayi', ikon: 'bayi', etiket: 'Yeni' },
+    ],
+  },
   {
     baslik: 'Komşu çiftçi',
     vurgulu: true,

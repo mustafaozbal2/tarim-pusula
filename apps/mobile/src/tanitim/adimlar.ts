@@ -851,6 +851,57 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     AMPUL,
   ],
 
+  '/yakit': [
+    {
+      baslik: 'Mazot ve Benzin',
+      metin: 'Radarda çevrendeki petroller görünür. Altın nokta en uygun olandır.',
+    },
+    {
+      hedef: 'yakin.yer',
+      baslik: 'Nereye göre?',
+      metin: 'Bulunduğun yere göre arar. İstersen bir arazini seç, onun çevresine bakar.',
+    },
+    {
+      hedef: 'yakit.tur',
+      baslik: 'Ne alacaksın?',
+      metin: 'Mazot ya da benzin seç, kaç litre alacağını söyle.',
+    },
+    {
+      hedef: 'yakit.enuygun',
+      baslik: 'En uygun yer',
+      metin: 'Fiyat ve yol birlikte hesaplanır. “Konuma git” haritada yolu açar.',
+    },
+    {
+      hedef: 'yakit.liste',
+      baslik: 'Çiftçi kart geçen yerler',
+      metin: 'Kartını denedikten sonra “geçti” ya da “geçmedi” de; komşun da görsün.',
+    },
+    GERI,
+    AMPUL,
+  ],
+  '/bayi': [
+    {
+      baslik: 'İlaç ve Gübre',
+      metin: 'Radarda çevrendeki bayiler görünür. Altın nokta sana en yakın olandır.',
+    },
+    {
+      hedef: 'yakin.yer',
+      baslik: 'Nereye göre?',
+      metin: 'Bulunduğun yere göre arar. İstersen bir arazini seç, onun çevresine bakar.',
+    },
+    {
+      hedef: 'bayi.tur',
+      baslik: 'Ne arıyorsun?',
+      metin: 'İlaç, gübre ya da tohum seç.',
+    },
+    {
+      hedef: 'bayi.enyakin',
+      baslik: 'En yakın bayi',
+      metin: '“Konuma git” haritada yolu açar, “Ara” telefonla bağlar.',
+    },
+    GERI,
+    AMPUL,
+  ],
   '/arazime-bakan': [
     {
       baslik: 'Arazime Bakan',

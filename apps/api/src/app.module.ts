@@ -91,6 +91,8 @@ import { HaftalikController } from './haftalik';
 import { MaliyetController } from './maliyet';
 import { PazarController } from './pazar/pazar.controller';
 import { HizmetController } from './hizmet/hizmet.controller';
+import { YAKIN_YERLER, YakinController } from './yakin/yakin.controller';
+import { YakinYerler } from './yakin/yerler';
 import { KiralamaController } from './kiralama/kiralama.controller';
 import { PaylasController } from './paylas/paylas.controller';
 import { IotController } from './iot';
@@ -204,6 +206,7 @@ export class AppModule {
         PazarController,
         HizmetController,
         KiralamaController,
+        YakinController,
         PaylasController,
         IotController,
         CizimController,
@@ -235,6 +238,7 @@ export class AppModule {
             ...opts.auth,
           },
         },
+        { provide: YAKIN_YERLER, useFactory: () => YakinYerler.load() },
         { provide: PLACES, useFactory: () => opts.places ?? Places.load() },
         { provide: NE_EKSEM_DATA, useFactory: () => opts.neEksem ?? NeEksemData.load() },
         { provide: WEATHER, useValue: opts.weather ?? new FakeWeatherProvider() },

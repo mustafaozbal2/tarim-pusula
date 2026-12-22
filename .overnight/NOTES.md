@@ -278,3 +278,9 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Yapıldı: KARARLAR G50. Bütün çiftçi sayfaları yeni kabuğa geçti, Nuvia yeniden yazıldı, tur metinleri uyarlandı. `apps/e2e/galeri.mjs` bütün ekranların görüntüsünü alır (tasarım denetimi).
 - Yarım: tarla sınırı çizme ekranı yok, bu yüzden Bitki yeşilliği sınırsız tarlada ölçüm göstermez.
 - Sonraki: Mustafa'nın getireceği 2 yeni özellik.
+
+## G51 (2026-12-22) — Mazot ve Benzin, İlaç ve Gübre
+- Yapıldı: KARARLAR G51. Sunucu `apps/api/src/yakin/`, sayfalar `app/yakit.tsx` ve `app/bayi.tsx`, ortak radar `src/yakin/Radar.tsx`. Girişler: yan menü "Yakınımda", Arazi İşlemleri kartları, Nuvia ("en ucuz mazot nerede").
+- Telefonda doğrulandı (1.1.1): Hava sayfası açılıyor, alt çubuk köşelerinde siyahlık yok.
+- Yarım: canlı sunucu yayınlanmadan iki sayfa telefonda veri göstermez (uçlar yeni). Çiftçi kart listesi çiftçi bildirimiyle dolacak.
+- Sonraki: Play Console hazırlığı (kapalı test, 12 kişi, 14 gün).

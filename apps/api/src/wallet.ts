@@ -40,6 +40,7 @@ export const EXPORT_COVERAGE: Record<string, { key: string } | { excluded: strin
   arazi_kiralik: { key: 'araziKiralama' },
   arazi_kiralik_iletisim: { key: 'araziKiralama' },
   paylasimlar: { key: 'paylasimlar' },
+  yakit_kart_bildirimleri: { key: 'yakitKartBildirimleri' },
   teshis_kayitlari: {
     excluded:
       'radar sayacı: yalnız hastalık kodu, il/ilçe ve tarih (fotoğraf ve soru saklanmaz); hesap silmede silinir',

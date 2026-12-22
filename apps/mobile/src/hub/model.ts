@@ -53,6 +53,20 @@ const ALWAYS: HubCard[] = [
   },
   { key: 'pazar', icon: 'chart', title: 'Pazar', hint: 'Fiyat ve nerede satarım', route: '/pazar' },
   {
+    key: 'yakit',
+    icon: 'route',
+    title: 'Mazot ve benzin',
+    hint: 'Yakınındaki en uygun petrol',
+    route: '/yakit',
+  },
+  {
+    key: 'bayi',
+    icon: 'pin',
+    title: 'İlaç ve gübre',
+    hint: 'En yakın bayi',
+    route: '/bayi',
+  },
+  {
     key: 'kc',
     icon: 'drop',
     title: 'Bitkinin su ihtiyacı',

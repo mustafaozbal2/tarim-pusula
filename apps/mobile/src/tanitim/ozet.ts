@@ -38,6 +38,9 @@ export const SAYFA_OZETI: Record<string, string> = {
   '/kc-listesi': 'Bitkinin hangi dönemde ne kadar su istediğini bu kartlardan öğrenirsin.',
   '/toprak-turleri':
     'Toprağının kumlu, tınlı ya da killi olduğunu elle tutarak bu kartlardan anlarsın.',
+  '/yakit':
+    'Yakınındaki petrollerin bugünkü fiyatını gör, yol dahil en uygun olana tek dokunuşla git.',
+  '/bayi': 'Bulunduğun yere en yakın ilaç, gübre ve tohum satan yeri bul, ara ya da git.',
   '/arazime-bakan': 'Traktör, ekipman ve işçilik hizmeti verenleri yakınında bul, ara ve puan ver.',
   '/arazi-kirala': 'Boş arazini kiraya ver ya da yakınındaki kiralık araziyi bul ve doğrudan ara.',
   '/ilce-mudurlugu': 'İlçendeki Tarım ve Orman Müdürlüğünün telefonu, adresi ve e-postası burada.',

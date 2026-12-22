@@ -723,6 +723,48 @@ export interface HizmetBenimDto {
   yorumlar: { puan: number; yorum: string | null; tarih: string }[];
   arayanSayisi: number;
 }
+export interface YakinYerDto {
+  id: string;
+  ad: string;
+  lat: number;
+  lon: number;
+  il: string;
+  ilce: string;
+  /** Başında 0 olmadan 10 hane ya da 7 haneli 444 hattı. */
+  telefon: string | null;
+  adres: string | null;
+  mesafeKm: number;
+}
+export interface KartOyuDto {
+  gecti: number;
+  gecmedi: number;
+  benim: boolean | null;
+}
+export interface IstasyonDto extends YakinYerDto {
+  marka: string | null;
+  fiyat: {
+    benzin: number | null;
+    motorin: number | null;
+    duzey: 'ilce' | 'il';
+    alindi: string;
+  } | null;
+  kart: KartOyuDto;
+}
+export type SatisDto = 'ilac' | 'gubre' | 'tohum';
+export interface BayiDto extends YakinYerDto {
+  satis: SatisDto[];
+}
+export interface YakinKunyeDto {
+  kaynak: string;
+  lisans: string;
+  tarih: string;
+}
+export interface AkaryakitDto {
+  istasyonlar: IstasyonDto[];
+  fiyatKaynaklari: { marka: string; ad: string; sayfa: string; ulasildi: boolean }[];
+  kunye: YakinKunyeDto;
+}
+
 export interface HizmetKisiDto {
   userId: string;
   ad: string;
@@ -1298,6 +1340,15 @@ export function createApi(opts: ApiOptions) {
       request<IotOzetDto>(
         'GET',
         `/fields/${q(fieldId)}/iot${toprak ? `?toprak=${q(toprak)}` : ''}`,
+      ),
+    yakinAkaryakit: (lat: number, lon: number) =>
+      request<AkaryakitDto>('GET', `/yakin/akaryakit?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`),
+    yakitKartBildir: (id: string, gecti: boolean) =>
+      request<KartOyuDto>('PUT', `/yakin/akaryakit/${q(id)}/kart`, { gecti }),
+    yakinBayi: (lat: number, lon: number, satis?: SatisDto) =>
+      request<{ bayiler: BayiDto[]; kunye: YakinKunyeDto }>(
+        'GET',
+        `/yakin/bayi?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}${satis ? `&satis=${satis}` : ''}`,
       ),
     hizmetBenim: () => request<HizmetBenimDto>('GET', '/hizmet/benim'),
     hizmetKaydet: (b: HizmetKartGirdiDto) => request<HizmetBenimDto>('PUT', '/hizmet/benim', b),

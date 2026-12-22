@@ -251,6 +251,10 @@ describe('veri cüzdanı: dışa aktarma tüm kullanıcı verisini içerir', () 
       [ali.userId],
     );
     await sql(
+      `INSERT INTO yakit_kart_bildirimleri(user_id, istasyon_id, gecti) VALUES ($1,'ist-1',true)`,
+      [ali.userId],
+    );
+    await sql(
       `INSERT INTO irrigation_commands(device_id, field_id, user_id, action, minutes, idempotency_key,
          created_at, expires_at) VALUES ($1,$2,$3,'open',10,'idem-12345678', now(), now() + interval '1 minute')`,
       [dev.id, aliField, ali.userId],

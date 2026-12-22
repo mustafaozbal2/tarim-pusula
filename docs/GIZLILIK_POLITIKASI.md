@@ -13,6 +13,7 @@ Veri sorumlusu: [Tüzel kişi adı, adres, KEP/e-posta]. İletişim: [gizlilik e
 | Veri                                    | Neden                                                    | Dayanak                          |
 | --------------------------------------- | -------------------------------------------------------- | -------------------------------- |
 | Telefon numarası                        | SMS ile giriş (şifre yok)                                | Sözleşmenin kurulması            |
+| Çiftçi kart bildirimi (istasyon, geçti/geçmedi) | Kartın geçtiği petrolleri diğer çiftçilere sayı olarak göstermek | Açık rıza |
 | Tarla konumu, sınırı, ürünü, alanı      | Hava, su ihtiyacı, don uyarısı, duyuru ve uydu yeşilliği | Açık rıza                        |
 | Cihaz bildirim kodu                     | Don ve duyuru bildirimi göndermek                        | Açık rıza                        |
 | Sulama komutları ve vana durumu         | Vanayı güvenle açıp kapatmak, kayıt tutmak               | Sözleşme / meşru menfaat         |
@@ -21,7 +22,7 @@ Veri sorumlusu: [Tüzel kişi adı, adres, KEP/e-posta]. İletişim: [gizlilik e
 
 ## 3. Toplamadıklarımız
 
-T.C. kimlik numarası, kişi rehberi, SMS kutusu, mikrofon kaydı (ses girişi tarayıcıda cihazınızda işlenir), arka planda sürekli konum. Konum yalnız "Tarladayım" dediğinizde bir kez alınır.
+T.C. kimlik numarası, kişi rehberi, SMS kutusu, mikrofon kaydı (ses girişi tarayıcıda cihazınızda işlenir), arka planda sürekli konum. Konum yalnız "Tarladayım" dediğinizde ve "Mazot ve Benzin" ya da "İlaç ve Gübre" sayfasını açtığınızda bir kez alınır. Bu iki sayfada yaklaşık 100 metreye yuvarlanmış konum yalnız arama için sunucuya gider, saklanmaz.
 
 ## 4. Kimlerle paylaşırız
 

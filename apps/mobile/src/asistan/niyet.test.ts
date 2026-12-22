@@ -34,6 +34,15 @@ describe('asistan niyet eşleyici', () => {
     expect(k('yazı boyutunu büyüt')).toBe('ayarlar');
   });
 
+  it('yakınımdakiler: mazot ve bayi; ürün fiyatı pazarda, hastalık uzmanda kalır', () => {
+    expect(k('en ucuz mazot nerede')).toBe('yakit');
+    expect(k('benzin fiyatı kaç lira')).toBe('yakit');
+    expect(k('ilaç alacağım')).toBe('bayi');
+    expect(k('en yakın gübre satan yer')).toBe('bayi');
+    expect(k('arpa fiyatı')).toBe('pazar');
+    expect(k('yaprakta hastalık var ne yapayım')).toBe('uzmana-sor');
+  });
+
   it('ikiz tarım: senaryo cümleleri', () => {
     expect(niyetBul('Sulamayı 3 gün ertelesem ne olur?')?.key).toBe('ikiz');
     expect(niyetBul('10 gün sulamazsam ne olur')?.key).toBe('ikiz');

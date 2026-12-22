@@ -42,6 +42,26 @@ const MIME: Record<string, string> = {
 // (apps/api/src/onay.ts). Kapalı kipin davranışı apps/api/src/onay.test.ts içinde sınanır.
 process.env['UZMAN_ONAYI'] ??= '1';
 
+/** Akaryakıt fiyat sayfalarının sahtesi (22.12.2026 Gaziantep değerleri). */
+function yakitSayfasi(url: string): string | null {
+  const tablo = (benzin: string, motorin: string) =>
+    `<table><tr><th>Şehir</th><th>Kurşunsuz Benzin</th><th>Motorin</th></tr><tr><td>GAZIANTEP</td><td>${benzin}</td><td>${motorin}</td></tr></table>`;
+  if (url.includes('petrolofisi')) return tablo('76.90', '91.20');
+  if (url.includes('tppd')) return tablo('76,87', '91,12');
+  if (url.includes('aytemiz')) return tablo('76,80', '91,10').replace('GAZIANTEP', 'Gaziantep');
+  if (url.includes('api.opet'))
+    return JSON.stringify([
+      {
+        districtName: 'ŞEHİTKAMİL',
+        prices: [
+          { productCode: 'A100', amount: 77.02 },
+          { productCode: 'A121', amount: 91.22 },
+        ],
+      },
+    ]);
+  return null;
+}
+
 async function main() {
   const db = new PgliteDb();
   const sms = new FakeSmsProvider();
@@ -78,7 +98,7 @@ async function main() {
     return {
       ok: !isRobots,
       status: isRobots ? 404 : 200,
-      text: async () => (isRobots ? '' : bulletin),
+      text: async () => (isRobots ? '' : (yakitSayfasi(url) ?? bulletin)),
     };
   }) as unknown as typeof fetch;
   const app = await NestFactory.create<NestExpressApplication>(

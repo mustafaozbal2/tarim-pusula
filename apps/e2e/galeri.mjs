@@ -1,3 +1,4 @@
+/* global console, localStorage, process */
 /**
  * Ekran galerisi (tasarım denetimi): e2e sunucusuna karşı bütün çiftçi ekranlarını çeker.
  * Önce sunucu: `pnpm exec tsx server.ts`. Kullanım: node galeri.mjs <klasör> [yol,yol] [genişlik]x[yükseklik]

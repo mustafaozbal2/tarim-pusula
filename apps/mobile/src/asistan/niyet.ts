@@ -15,7 +15,9 @@ export type EylemKey =
   | 'bildirimler'
   | 'ikiz'
   | 'neeksem'
-  | 'ayarlar';
+  | 'ayarlar'
+  | 'yakit'
+  | 'bayi';
 
 export interface Eylem {
   key: EylemKey;
@@ -86,6 +88,18 @@ export const EYLEMLER: Record<EylemKey, Eylem> = {
     route: '/ne-eksem',
     say: 'Ne Eksem ekranını açıyorum: ülke dengesine göre açığı en yüksek görünen ürünleri bölgen için görürsün.',
   },
+  yakit: {
+    key: 'yakit',
+    label: 'Mazot ve benzin',
+    route: '/yakit',
+    say: 'Yakınındaki petrolleri tarıyorum. Yol dahil en uygun olanı gösteriyorum.',
+  },
+  bayi: {
+    key: 'bayi',
+    label: 'İlaç ve gübre',
+    route: '/bayi',
+    say: 'Sana en yakın ilaç, gübre ve tohum satan yerleri açıyorum.',
+  },
   bildirimler: {
     key: 'bildirimler',
     label: 'Bildirimler',
@@ -119,6 +133,8 @@ const KURALLAR: [EylemKey, RegExp][] = [
     'tarla-ekle',
     /\b(tarla|arazi|bahce|parsel)\w* (ekle|kaydet|olustur|ac)|\byeni (tarla|arazi|bahce|parsel)|\b(ekle|kaydet)\w* (tarla|arazi|bahce)/,
   ],
+  ['yakit', /\bmazot|\bbenzin|\bmotorin|\bpetrol|\bakaryakit/],
+  ['bayi', /\bbayi|\bilacci|\b(ilac|gubre|tohum)\w* (al|sat|nere)/],
   ['sorularim', /\bsorularim|\bsordugum|\buzman\w* cevab|\bcevap geldi/],
   [
     'uzmana-sor',
