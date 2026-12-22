@@ -21,6 +21,7 @@ import { useOturum } from '../../src/oturum';
 import { Sikayet } from '../../src/Sikayet';
 import {
   Alan,
+  Dugme,
   Hata,
   Kart,
   Not,
@@ -142,9 +143,10 @@ export default function SohbetEkrani() {
     });
 
   // Kabul edilebilecek teklif: karşı tarafın en son teklifi.
-  const sonKarsiTeklif = s.anlasma
-    ? undefined
-    : [...s.mesajlar].reverse().find((x) => !x.benim && x.teklifFiyat);
+  const sonKarsiTeklif =
+    s.anlasma || s.kapali
+      ? undefined
+      : [...s.mesajlar].reverse().find((x) => !x.benim && x.teklifFiyat);
   const teklifYazisi = (x: { teklifFiyat: number | null; teklifMiktar: number | null }) =>
     `${tl(x.teklifFiyat)}${kilo ? '/kg' : ''}${x.teklifMiktar ? `, ${kg(x.teklifMiktar)}` : ''}`;
 
@@ -237,75 +239,108 @@ export default function SohbetEkrani() {
             </Kart>
           ) : null}
           <Sikayet hedefTur="sohbet" hedefId={s.id} />
+          {!s.engelledim ? (
+            <OnayliDugme
+              etiket="Bu kişiyi engelle"
+              tur="yazi"
+              soru="Engellerseniz birbirinize yazamaz, ilan ve taleplerinizi göremezsiniz."
+              evet="Engelle"
+              mesgul={mesgul}
+              onPress={() => void calistir(() => api.engelle(s.id))}
+            />
+          ) : null}
         </ScrollView>
 
         <View style={[st.yaz, { paddingBottom: 10 + bottom }]}>
           {islemHata ? <Not>{islemHata}</Not> : null}
-          {teklifAcik && !s.anlasma ? (
-            <View style={{ gap: 6 }}>
-              <Yanyana>
-                {[
-                  <Alan
-                    key="f"
-                    etiket={kilo ? 'Kilo fiyatı' : 'Teklifiniz'}
-                    ek="TL"
-                    value={fiyat}
-                    onChangeText={setFiyat}
-                    keyboardType="decimal-pad"
-                  />,
-                  kilo ? (
-                    <Alan
-                      key="m"
-                      etiket="Miktar"
-                      ek="kg"
-                      value={miktar}
-                      onChangeText={setMiktar}
-                      keyboardType="decimal-pad"
-                    />
-                  ) : null,
-                ]}
-              </Yanyana>
-              {kilo && f && m ? <Yazi soluk>Toplam {tl(f * m)}</Yazi> : null}
-            </View>
-          ) : null}
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-            {!s.anlasma ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={teklifAcik ? 'Tekliften vazgeç' : 'Teklif ver'}
-                accessibilityState={{ expanded: teklifAcik }}
-                onPress={() => setTeklifAcik(!teklifAcik)}
-                style={[st.teklif, teklifAcik && { backgroundColor: r.wheat }]}
-              >
-                <Ikon ad={teklifAcik ? 'kapat' : 'tl'} boy={19} renk={r.ink} />
-                {teklifAcik ? null : <Text style={st.teklifYazi}>Teklif</Text>}
-              </Pressable>
-            ) : null}
-            <TextInput
-              accessibilityLabel="Mesaj"
-              value={metin}
-              onChangeText={setMetin}
-              multiline
-              rows={1}
-              maxLength={1000}
-              placeholder={teklifAcik ? 'Not (isteğe bağlı)' : 'Mesaj yazın'}
-              placeholderTextColor="#6F8180"
-              style={st.kutu}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Gönder"
-              disabled={mesgul || (!teklifAcik && !metin.trim())}
-              onPress={() => void gonder()}
-              style={[st.gonder, (mesgul || (!teklifAcik && !metin.trim())) && { opacity: 0.45 }]}
-            >
-              {mesgul ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Ikon ad="gonder" boy={21} renk="#FFFFFF" />
-              )}
-            </Pressable>
-          </View>
+          {s.kapali ? (
+            <>
+              <Not ton="bilgi">
+                {s.engelledim
+                  ? 'Bu kişiyi engellediniz.'
+                  : 'Bu görüşme kapalı; mesaj gönderilemez.'}
+              </Not>
+              {s.engelledim ? (
+                <Dugme
+                  etiket="Engeli kaldır"
+                  tur="ikinci"
+                  mesgul={mesgul}
+                  onPress={() => void calistir(() => api.engelKaldir(s.id))}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              {teklifAcik && !s.anlasma ? (
+                <View style={{ gap: 6 }}>
+                  <Yanyana>
+                    {[
+                      <Alan
+                        key="f"
+                        etiket={kilo ? 'Kilo fiyatı' : 'Teklifiniz'}
+                        ek="TL"
+                        value={fiyat}
+                        onChangeText={setFiyat}
+                        keyboardType="decimal-pad"
+                      />,
+                      kilo ? (
+                        <Alan
+                          key="m"
+                          etiket="Miktar"
+                          ek="kg"
+                          value={miktar}
+                          onChangeText={setMiktar}
+                          keyboardType="decimal-pad"
+                        />
+                      ) : null,
+                    ]}
+                  </Yanyana>
+                  {kilo && f && m ? <Yazi soluk>Toplam {tl(f * m)}</Yazi> : null}
+                </View>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+                {!s.anlasma ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={teklifAcik ? 'Tekliften vazgeç' : 'Teklif ver'}
+                    accessibilityState={{ expanded: teklifAcik }}
+                    onPress={() => setTeklifAcik(!teklifAcik)}
+                    style={[st.teklif, teklifAcik && { backgroundColor: r.wheat }]}
+                  >
+                    <Ikon ad={teklifAcik ? 'kapat' : 'tl'} boy={19} renk={r.ink} />
+                    {teklifAcik ? null : <Text style={st.teklifYazi}>Teklif</Text>}
+                  </Pressable>
+                ) : null}
+                <TextInput
+                  accessibilityLabel="Mesaj"
+                  value={metin}
+                  onChangeText={setMetin}
+                  multiline
+                  rows={1}
+                  maxLength={1000}
+                  placeholder={teklifAcik ? 'Not (isteğe bağlı)' : 'Mesaj yazın'}
+                  placeholderTextColor="#6F8180"
+                  style={st.kutu}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Gönder"
+                  disabled={mesgul || (!teklifAcik && !metin.trim())}
+                  onPress={() => void gonder()}
+                  style={[
+                    st.gonder,
+                    (mesgul || (!teklifAcik && !metin.trim())) && { opacity: 0.45 },
+                  ]}
+                >
+                  {mesgul ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Ikon ad="gonder" boy={21} renk="#FFFFFF" />
+                  )}
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
       </View>
     </Klavye>

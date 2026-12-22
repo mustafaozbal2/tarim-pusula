@@ -1,5 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { api, kategoriAdi } from '../../src/api';
 import { bugunTr, gun, gunTr, kg, puanYazi, sayi, tl } from '../../src/bicim';
@@ -23,6 +23,7 @@ import {
   Rozet,
   Sayfa,
   Sayi,
+  useOdak,
   useVeri,
   Yanyana,
   yazi,
@@ -35,7 +36,7 @@ export default function IlanAyrintiSayfasi() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { veri: i, hata, yenile } = useVeri(() => api.ilan(id), [id]);
-  useFocusEffect(useCallback(() => void yenile(), [yenile]));
+  useOdak(yenile);
   const [metin, setMetin] = useState('Merhaba, ilan hâlâ geçerli mi?');
   const [yaziyor, setYaziyor] = useState(false);
   const [mesgul, setMesgul] = useState(false);
@@ -195,6 +196,23 @@ export default function IlanAyrintiSayfasi() {
           {i.miktarKg ? ' Bu ürünü arayan bölge esnafına haber verdik.' : ''}
           {eksik ? ` ${eksik} fotoğraf yüklenemedi; "Düzelt" ile yeniden ekleyin.` : ''}
         </Not>
+      ) : null}
+      {i.benim && yayinda && i.suresiDoldu ? (
+        <Kart>
+          <Yazi kalin>İlanınızın süresi doldu</Yazi>
+          <Yazi soluk>Hâlâ satılıksa yenileyin; listede yeniden görünür.</Yazi>
+          <Dugme
+            etiket="İlanı yenile"
+            mesgul={mesgul}
+            onPress={() =>
+              void calistir(async () => {
+                await api.ilanYenile(i.id);
+                await yenile();
+                setBilgi('İlanınız yeniden listede.');
+              })
+            }
+          />
+        </Kart>
       ) : null}
       {i.satildiAt ? <Not ton="bilgi">Bu ilan satıldı.</Not> : null}
       {!i.aktif ? <Not ton="bilgi">Bu ilan yayından kaldırıldı.</Not> : null}

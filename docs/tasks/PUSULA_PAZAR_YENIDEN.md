@@ -1,5 +1,8 @@
 # Pusula Pazar: yeniden ele alma notu (Mustafa, 13.12.2026)
 
+> **Durum 22.12.2026 (G55):** 1-5 yapıldı; 6. maddede kişiye özel öneri var, dış site yönlendirmesi ve 7. madde hoca
+> onayı bekliyor.
+
 Tarım Pusula işleri bitince yapılacak. Mustafa'nın gözünde kalite şu an 10 üzerinden 2; hedef Tarım Pusula
 düzeyi (9+).
 

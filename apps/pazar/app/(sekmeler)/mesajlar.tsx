@@ -1,11 +1,11 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, type SohbetOzet } from '../../src/api';
 import { zaman } from '../../src/bicim';
 import { Harf } from '../../src/Harf';
 import { useOturum } from '../../src/oturum';
-import { Bos, Hata, r, Rozet, Sayfa, useVeri, yazi, Yukleniyor } from '../../src/ui';
+import { Bos, Hata, r, Rozet, Sayfa, useOdak, useVeri, yazi, Yukleniyor } from '../../src/ui';
 import { Ust } from '../../src/Ust';
 
 export default function Mesajlar() {
@@ -16,7 +16,7 @@ export default function Mesajlar() {
     () => Promise.all([yenile(), okunmamisYenile()]),
     [yenile, okunmamisYenile],
   );
-  useFocusEffect(useCallback(() => void hepsi(), [hepsi]));
+  useOdak(hepsi);
   return (
     <Sayfa yenile={hepsi} ust={<Ust baslik="Mesajlar" />}>
       {hata ? <Hata metin={hata} yenile={yenile} /> : null}

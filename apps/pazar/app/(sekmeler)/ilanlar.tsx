@@ -1,5 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, KATEGORILER, type IlanSuzgec, type Kategori, type Sure } from '../../src/api';
 import { sayi, tl } from '../../src/bicim';
@@ -18,6 +18,7 @@ import {
   r,
   Sayfa,
   Secim,
+  useOdak,
   useVeri,
   Yanyana,
   Yazi,
@@ -91,7 +92,7 @@ export default function Ilanlar() {
     [kategori, suzgec],
   );
   const oneri = useVeri(() => api.ilanOneri().catch(() => []));
-  useFocusEffect(useCallback(() => void yenile(), [yenile]));
+  useOdak(yenile);
   const verebilir = profil?.profil?.rol !== 'esnaf' && profil?.profil?.durum === 'onayli';
   const { q: aranan, ...digerleri } = suzgec;
   const suzgecSayisi = Object.values(digerleri).filter((v) => v !== undefined).length;

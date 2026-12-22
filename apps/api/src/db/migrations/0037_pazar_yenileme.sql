@@ -89,3 +89,15 @@ INSERT INTO pazar_urunler(id, ad, cropler, sira, gizli)
   ON CONFLICT (id) DO NOTHING;
 ALTER TABLE pazar_urunler ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON pazar_urunler FROM tp_app;
+
+--  4) Engelleme: engellenen ile engelleyen birbirine yazamaz, birbirinin ilan ve talebini görmez.
+CREATE TABLE pazar_engeller (
+  engelleyen  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  engellenen  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (engelleyen, engellenen),
+  CHECK (engelleyen <> engellenen)
+);
+CREATE INDEX pazar_engeller_ters_idx ON pazar_engeller(engellenen);
+ALTER TABLE pazar_engeller ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON pazar_engeller FROM tp_app;

@@ -289,3 +289,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 
 Yapılan: iletişim e-postası gizlilik ve hesap silme sayfalarına, mağaza metnine yazıldı. Masaüstüne `Tarim_Pusula_1.2_Yenilikler.mp4` (2 dk 41 sn, sesli ve altyazılı) kondu.
 Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_POLITIKASI.md` içinde veri sorumlusu adı ve adresi boş.
+
+## G55 (2026-12-22) — Pusula Pazar yenileme (dal `pazar/yenileme`)
+- Yapıldı: KARARLAR G55. Testler: `apps/api/src/pazar`, `apps/pazar/src`, uçtan uca `pnpm --filter @tarim/e2e run test:pazar` (3 akış, ayrı sunucu `pazar-server.ts`). Ekran görüntüsü: `apps/e2e/pazar-galeri.mjs`.
+- Yarım: telefonda denenmedi; `google-services.json` (paket `tr.tarimpusula.pazar`) bekleniyor; APK derlenmedi; `dev`'e birleştirilmedi.
+- Yayın sırası: göç 0037 + API, sonra panel, sonra APK ve `site/pazar-surum.json` (`son` ve `enAz` 0.3.0).

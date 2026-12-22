@@ -1,9 +1,9 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { api } from '../src/api';
 import { IlanIzgara } from '../src/IlanKarti';
 import { useOturum } from '../src/oturum';
-import { Bos, Dugme, Hata, Sayfa, Secim, useVeri, Yukleniyor } from '../src/ui';
+import { Bos, Dugme, Hata, Sayfa, Secim, useOdak, useVeri, Yukleniyor } from '../src/ui';
 
 /** Kendi ilanlarım: yayında olanlar ve bitenler (satılan, kaldırılan). */
 export default function Ilanlarim() {
@@ -11,7 +11,7 @@ export default function Ilanlarim() {
   const { profil } = useOturum();
   const { veri, hata, yenile } = useVeri(() => api.ilanlarim());
   const [sekme, setSekme] = useState<'yayinda' | 'biten'>('yayinda');
-  useFocusEffect(useCallback(() => void yenile(), [yenile]));
+  useOdak(yenile);
   const yayinda = veri?.filter((i) => i.aktif && !i.satildi) ?? [];
   const biten = veri?.filter((i) => !i.aktif || i.satildi) ?? [];
   const liste = sekme === 'yayinda' ? yayinda : biten;

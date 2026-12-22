@@ -723,6 +723,69 @@ describe('G55: yenileme', () => {
     expect(g.body.message).toContain('satıldı');
   });
 
+  it('engelleme: iki yönde mesaj, liste ve talep kapanır; engel kalkınca açılır', async () => {
+    const s = (await call('GET', '/pazar/sohbetler', egirdir.token)).body[0].id;
+    const yaz = (k: Kisi) =>
+      call('POST', `/pazar/sohbetler/${s}/mesaj`, k.token, { metin: 'orada mısın' });
+    const ilanSayisi = async () =>
+      (await call('GET', '/pazar/ilanlar?q=sandigi', manav.token)).body.length;
+    expect(await ilanSayisi()).toBe(1);
+    expect((await call('POST', `/pazar/sohbetler/${s}/engel`, yabanci.token)).status).toBe(404);
+    expect((await call('POST', `/pazar/sohbetler/${s}/engel`, egirdir.token)).status).toBe(200);
+    expect([(await yaz(manav)).status, (await yaz(egirdir)).status]).toEqual([403, 403]);
+    expect(await ilanSayisi()).toBe(0);
+    expect((await call('GET', '/pazar/talepler', egirdir.token)).body.bolge).toEqual([]);
+    // Karşı taraf görüşmenin kapandığını görür ama kimin engellediği söylenmez.
+    expect((await call('GET', `/pazar/sohbetler/${s}`, manav.token)).body).toMatchObject({
+      engelledim: false,
+      kapali: true,
+    });
+    // Engellenen kişi engeli kaldıramaz.
+    await call('DELETE', `/pazar/sohbetler/${s}/engel`, manav.token);
+    expect((await yaz(manav)).status).toBe(403);
+    await call('DELETE', `/pazar/sohbetler/${s}/engel`, egirdir.token);
+    expect((await yaz(manav)).status).toBe(201);
+    expect(await ilanSayisi()).toBe(1);
+  });
+
+  it('yenilenmeyen ilan listeden düşer; yalnız sahibi yeniler', async () => {
+    const i = (await call('GET', '/pazar/ilanlarim', egirdir.token)).body.find(
+      (x: any) => x.kategori === 'ekipman',
+    );
+    expect(i.suresiDoldu).toBe(false);
+    const bul = async () =>
+      (await call('GET', '/pazar/ilanlar?q=sandigi', manav.token)).body.length;
+    await sql(`UPDATE pazar_ilanlar SET updated_at = now() - interval '91 days' WHERE id = $1`, [
+      i.id,
+    ]);
+    expect(await bul()).toBe(0);
+    expect((await call('GET', `/pazar/ilanlar/${i.id}`, egirdir.token)).body.suresiDoldu).toBe(
+      true,
+    );
+    expect((await call('POST', `/pazar/ilanlar/${i.id}/yenile`, manav.token)).status).toBe(404);
+    expect((await call('POST', `/pazar/ilanlar/${i.id}/yenile`, egirdir.token)).status).toBe(200);
+    expect(await bul()).toBe(1);
+  });
+
+  it('yeni başvuru ve şikâyet yöneticiye haber verir; aynı bilgi yeniden kaydedilince vermez', async () => {
+    const yeni = await login('+905321390013');
+    const p = {
+      rol: 'esnaf',
+      isletmeAdi: 'Deneme Market',
+      vergiNo: '7778889990',
+      province: 'Uşak',
+      kvkk: true,
+    };
+    jobs.length = 0;
+    await call('PUT', '/pazar/profil', yeni.token, p);
+    expect(jobs.map((j) => j.userId).sort()).toEqual([admin.userId, adminMfasiz.userId].sort());
+    // Bildirimde kişi ya da işletme bilgisi yok.
+    expect(JSON.stringify(jobs)).not.toMatch(/Deneme Market|7778889990|90532/);
+    jobs.length = 0;
+    await call('PUT', '/pazar/profil', yeni.token, p);
+    expect(jobs).toEqual([]);
+  });
+
   it('yönetici talebi kaldırır; süresi geçen ve askıdaki esnafın talebi kapanır', async () => {
     const ac = async (n: number) =>
       (await call('POST', '/pazar/talepler', manav.token, { ...talep, istemciNo: kimlik(n) })).body

@@ -17,7 +17,13 @@ export const yer = (i: { province: string; district: string | null }) =>
 /** İlan kartı: fotoğraf, fiyat, başlık, yer. İki sütunlu ızgarada ve yana kayan şeritte kullanılır. */
 export function IlanKarti({ i, genislik }: { i: Ilan; genislik?: number }) {
   const router = useRouter();
-  const durum = i.satildi ? 'Satıldı' : i.aktif === false ? 'Yayından kalktı' : null;
+  const durum = i.satildi
+    ? 'Satıldı'
+    : i.aktif === false
+      ? 'Yayından kalktı'
+      : i.suresiDoldu
+        ? 'Süresi doldu'
+        : null;
   return (
     <Pressable
       onPress={() => router.push(`/ilan/${i.id}`)}

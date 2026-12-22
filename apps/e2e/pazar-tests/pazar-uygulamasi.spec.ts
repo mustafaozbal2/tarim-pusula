@@ -217,4 +217,12 @@ test('zayıf internet: yanıtı kaybolan gönderim tek kayıt olur; talep şikâ
   await expect(c.getByRole('textbox', { name: 'Mesaj' })).toHaveValue('');
   expect(mesaj).toBe(2);
   await expect(c.getByText('Tek mesaj')).toHaveCount(1);
+
+  // Engelleme: yazma kutusu kapanır, geri alınabilir.
+  await dugme(c, 'Bu kişiyi engelle').click();
+  await dugme(c, 'Engelle').click();
+  await expect(c.getByText('Bu kişiyi engellediniz.')).toBeVisible();
+  await expect(c.getByRole('textbox', { name: 'Mesaj' })).toHaveCount(0);
+  await dugme(c, 'Engeli kaldır').click();
+  await expect(c.getByRole('textbox', { name: 'Mesaj' })).toBeVisible();
 });

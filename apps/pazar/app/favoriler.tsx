@@ -1,14 +1,13 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useRouter } from 'expo-router';
 import { api } from '../src/api';
 import { IlanIzgara } from '../src/IlanKarti';
-import { Bos, Hata, Sayfa, useVeri, Yukleniyor } from '../src/ui';
+import { Bos, Hata, Sayfa, useOdak, useVeri, Yukleniyor } from '../src/ui';
 
 /** Favori ilanlar: fiyat değişince ve satılınca bildirim gelir. */
 export default function Favoriler() {
   const router = useRouter();
   const { veri, hata, yenile } = useVeri(() => api.favoriler());
-  useFocusEffect(useCallback(() => void yenile(), [yenile]));
+  useOdak(yenile);
   return (
     <Sayfa yenile={yenile}>
       {hata ? <Hata metin={hata} yenile={yenile} /> : null}

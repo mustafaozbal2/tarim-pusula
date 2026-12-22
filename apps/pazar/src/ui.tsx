@@ -1,4 +1,5 @@
 import { colors, elevation, fontFamily, fontSize, MIN_TOUCH_TARGET, radius } from '@tarim/ui';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -429,27 +430,44 @@ export function useVeri<T>(yukle: () => Promise<T>, bag: unknown[] = []) {
   const [veri, setVeri] = useState<T | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(true);
-  const sira = useRef(0);
+  const sira = useRef({ istek: 0, gelen: 0 });
   // Bağımlılıklar çağırandan gelir (`bag`).
   const cek = useCallback(yukle, bag);
   const yenile = useCallback(async () => {
-    const no = ++sira.current;
+    const no = ++sira.current.istek;
+    const yeniMi = () => no > sira.current.gelen;
     setYukleniyor(true);
     try {
       const v = await cek();
-      if (no !== sira.current) return;
+      if (!yeniMi()) return;
+      sira.current.gelen = no;
       setVeri(v);
       setHata(null);
     } catch (e) {
-      if (no === sira.current) setHata((e as Error).message);
+      if (yeniMi()) setHata((e as Error).message);
     } finally {
-      if (no === sira.current) setYukleniyor(false);
+      if (no === sira.current.istek) setYukleniyor(false);
     }
   }, [cek]);
   useEffect(() => {
     void yenile();
   }, [yenile]);
   return { veri, hata, yukleniyor, yenile };
+}
+
+/** Sayfaya geri dönünce yeniler. İlk açılışta `useVeri` zaten çektiği için ikinci istek atılmaz. */
+export function useOdak(yenile: () => unknown) {
+  const son = useRef(yenile);
+  const ilk = useRef(true);
+  useEffect(() => {
+    son.current = yenile;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      if (ilk.current) ilk.current = false;
+      else void son.current();
+    }, []),
+  );
 }
 
 /** Yüklenirken içeriğin yerini tutan gri kartlar. */

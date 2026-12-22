@@ -1,3 +1,4 @@
+/* global process, fetch, console, URL, localStorage, document, getComputedStyle -- Node ve tarayıcı betiği */
 // Pusula Pazar ekran görüntüleri. Kullanım (önce `pnpm exec tsx pazar-server.ts` açık olmalı):
 //   node pazar-galeri.mjs <çıktı klasörü> [web portu] [api portu]
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -144,7 +145,9 @@ async function gez(k, sayfalar) {
   p.on('console', (m) => m.type() === 'error' && hatalar.push(m.text().slice(0, 300)));
   for (const [ad, yol, tam] of sayfalar) {
     await p.goto(W + yol);
-    await p.waitForTimeout(1600);
+    await p.waitForTimeout(800);
+    await p.getByLabel('Yükleniyor').first().waitFor({ state: 'detached', timeout: 20_000 });
+    await p.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); // sohbet uzun yoklar
     if (tam) {
       const boy = await p.evaluate(() =>
         Math.max(
@@ -183,7 +186,10 @@ await Promise.all([
     ['11-talep-ac', '/talep-ac'],
     ['12-profil-duzenle', '/profil-olustur', true],
   ]),
-  gez(komsu, [['13-kendi-ilanim', `/ilan/${ilanlar[2]?.id}`, true]]),
+  gez(komsu, [
+    ['13-kendi-ilanim', `/ilan/${ilanlar[2]?.id}`, true],
+    ['15-ilanlarim', '/ilanlarim'],
+  ]),
   gez(yalniz, [['14-pazar-bos', '/', true]]),
 ]);
 await b.close();

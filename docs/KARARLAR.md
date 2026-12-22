@@ -686,3 +686,22 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Bulgu:** Mustafa'nın telefonunda Android animasyon ölçeklerinin üçü de 0. Uygulama bunu "hareketi azalt" sayıp Nuvia'yı uçurmuyor, üstüne düğmedeki küçücük başlangıç boyunda bırakıyordu; radar ve bütün geçişler de duruyordu.
 - **Karar:** Telefonu hızlandırmak için animasyonu kapatan kullanıcı çok; bu yüzden hareketler Ayarlar > "Canlı hareketler" ile yönetilir, açık gelir. Hareketten rahatsız olan tek dokunuşla kapatır; o zaman Nuvia ortada, tam boyda durur, yalnız ağzı oynar.
 - Nuvia 96'dan 116 noktaya büyüdü.
+
+## G55 (22.12.2026) — Pusula Pazar yenileme (0.3.0, dal `pazar/yenileme`)
+
+Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye bulsun, kapatsın." Göç `0037_pazar_yenileme.sql` yalnız ekleme yapar.
+
+- **Harf eşleşmesi:** Isparta ve Iğdır çiftçisi kendi ilinin talebini göremiyordu: JS `I` harfini `ı`, veritabanı `i` yapıyordu. Yer adı ve arama artık iki tarafta aynı katlamayla karşılaştırılır (`katla` SQL, `foldTr` JS; eşitliği testle korunur). İl listeden seçilir, sunucu listede olmayan ili reddeder.
+- **Çift kayıt:** Mesaj, talep ve ilan `istemciNo` (UUID) taşır. Yanıtı kaybolan istek yeniden gelirse sunucu ikinci kez yazmaz, ilk kaydı döner.
+- **500 mesaj:** Sohbette en yeni 500 mesaj döner (eskiden ilk 500'dü; yenisi hiç görünmüyordu).
+- **Askıya alma:** Askıdaki kişinin talebi, ilanı ve fotoğrafı kapanır; teklif kabul edemez.
+- **Ondalık nokta:** "18.5" yazınca 185 okunuyordu. Nokta ancak ardında tam üç hane varsa binlik ayırıcıdır.
+- **Ürün listesi:** Esnaf, sulama katalogunun "Elma, kiraz, armut (örtüsüz; öldüren don olur)" gibi adlarını görüyordu. `pazar_urunler` sade ad taşır (54 ürün) ve katalogdaki bütün çeşitlere bağlanır; eski uygulamanın gönderdiği katalog kimliği de tanınır.
+- **Ürün satışı (yeni):** Çiftçi yalnız talep bekliyordu, elindeki ürünü satışa koyamıyordu. `mahsul` ilanı kg ve TL/kg ile açılır; son 60 günde o ürünü arayan bölge esnafına (en çok 50) haber gider.
+- **Hal fiyatı (yeni):** Fiyat yazılan her yerde hal ve borsadaki son fiyatlar görünür (kaynağın yazdığı aralık, yer ve gün; 14 günden eskisi gösterilmez). Öneri fiyat üretilmez (kural 1).
+- **Engelleme (yeni):** Google Play, kullanıcıların yazıştığı uygulamada şikâyetin yanında engelleme de ister. İki yönde yazışma, ilan ve talep kapanır; kimin engellediği söylenmez.
+- **İlan ömrü (yeni):** Ürün ilanı 30, ötekiler 90 gün yenilenmezse listeden düşer; sahibi tek dokunuşla yeniler. Satılmış ama açık kalan ilanlar pazarın güvenini bozuyordu.
+- **Yönetici:** Talep kaldırma, doğru hedef etiketi, yeni başvuru ve şikâyette yöneticiye bildirim (kişi bilgisi yazılmaz).
+- **Bildirim:** Kayıt hatası Hesabım sayfasında görünür. `apps/pazar/app.config.js`, `google-services.json` olmadan EAS derlemesini durdurur (0.2.0 APK'sı Firebase'siz çıkmıştı). Çıkışta telefonun jetonu silinir.
+- **Görünüm:** G50 dili (beyaz kart, yumuşak gölge, Manrope), amblemdeki tente imza öğe. Açılış beyaz zeminde; amblem 176 dp, Android'in 192 dp dairesine sığar (eskiden 220 dp idi, kenarları kesiliyordu).
+- **Yayın:** Yeni yerel modüller var (svg, gradient): yeni APK gerekir, `runtimeVersion` 0.3.0. Eski uygulama ürün ilanını "32 TL" diye (kg'sız) gösterir; yayında `site/pazar-surum.json` içine `"enAz": "0.3.0"` yazılmalı.

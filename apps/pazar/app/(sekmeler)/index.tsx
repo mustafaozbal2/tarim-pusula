@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, type BenimTalep, type BolgeTalep } from '../../src/api';
@@ -20,6 +20,7 @@ import {
   Rozet,
   Sayfa,
   Sayi,
+  useOdak,
   useVeri,
   Yanyana,
   yazi,
@@ -50,7 +51,7 @@ export default function Pazar() {
     () => Promise.all([yenile(), urunler.yenile(), okunmamisYenile()]),
     [yenile, urunler.yenile, okunmamisYenile],
   );
-  useFocusEffect(useCallback(() => void hepsi(), [hepsi]));
+  useOdak(hepsi);
   const ad = p?.isletmeAdi;
   const urun = profil?.urunlerim[0];
 

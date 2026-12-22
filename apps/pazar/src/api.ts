@@ -186,6 +186,8 @@ export interface Ilan {
   miktarKg: number | null;
   /** Yalnız "Sana önerilen" listesinde: neden önerildi (ör. "Zeytin araziniz için"). */
   neden?: string | null;
+  /** Yalnız kendi ilanlarımda ve ayrıntıda: yenilenmediği için listeden düştü. */
+  suresiDoldu?: boolean;
   /** Yalnız favoriler listesinde. */
   satildi?: boolean;
   aktif?: boolean;
@@ -266,6 +268,9 @@ export interface Sohbet {
       };
   anlasma: { fiyat: number; miktar: number | null; tarih: string } | null;
   benimPuanim: number | null;
+  engelledim: boolean;
+  /** İki taraftan biri engelledi: yazışma kapalı. */
+  kapali: boolean;
   /** Daha eski mesaj var, gösterilmiyor. */
   eskiVar: boolean;
   mesajlar: Mesaj[];
@@ -349,6 +354,7 @@ export const api = {
     id: string,
     b: { baslik: string; aciklama: string; telefon: string | null; miktarKg?: number },
   ) => istek<{ id: string }>('PUT', `/pazar/ilanlar/${q(id)}`, b),
+  ilanYenile: (id: string) => istek('POST', `/pazar/ilanlar/${q(id)}/yenile`),
   ilanlarim: () => istek<Ilan[]>('GET', '/pazar/ilanlarim'),
   ilanKaldir: (id: string) => istek('POST', `/pazar/ilanlar/${q(id)}/kaldir`),
   ilanIlgi: (id: string, b: { metin: string; istemciNo: string }) =>
@@ -356,6 +362,8 @@ export const api = {
 
   sohbetler: () => istek<SohbetOzet[]>('GET', '/pazar/sohbetler'),
   sohbet: (id: string) => istek<Sohbet>('GET', `/pazar/sohbetler/${q(id)}`),
+  engelle: (sohbetId: string) => istek('POST', `/pazar/sohbetler/${q(sohbetId)}/engel`),
+  engelKaldir: (sohbetId: string) => istek('DELETE', `/pazar/sohbetler/${q(sohbetId)}/engel`),
   okunmamis: () => istek<{ n: number }>('GET', '/pazar/okunmamis'),
   mesaj: (
     id: string,

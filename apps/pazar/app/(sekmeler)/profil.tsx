@@ -1,6 +1,5 @@
 import Constants from 'expo-constants';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
 import { Ikon, type IkonAdi } from '../../src/Ikon';
@@ -9,7 +8,7 @@ import { yer } from '../../src/IlanKarti';
 import { OnayliDugme } from '../../src/OnayliDugme';
 import { useOturum } from '../../src/oturum';
 import { ayarlariAc, bildirimYazisi } from '../../src/push';
-import { Hata, Not, r, Rozet, Sayfa, useVeri, yazi } from '../../src/ui';
+import { Hata, Not, r, Rozet, Sayfa, useOdak, useVeri, yazi } from '../../src/ui';
 import { Ust } from '../../src/Ust';
 import { Harf } from '../../src/Harf';
 
@@ -29,12 +28,7 @@ export default function Hesabim() {
     const [ilan, fav] = await Promise.all([api.ilanlarim(), api.favoriler()]);
     return { ilan: ilan.filter((i) => i.aktif && !i.satildi).length, fav: fav.length };
   });
-  useFocusEffect(
-    useCallback(() => {
-      void profilYenile();
-      void sayilar.yenile();
-    }, [profilYenile, sayilar.yenile]),
-  );
+  useOdak(() => Promise.all([profilYenile(), sayilar.yenile()]));
   const ad = p?.isletmeAdi ?? (p ? ROL[p.rol] : 'Hesabım');
 
   return (
