@@ -93,7 +93,7 @@ export default function Hesabim() {
         <Satir
           ikon="kalkan"
           ad="Gizlilik ve KVKK metni"
-          onPress={() => ac(`${SITE}/gizlilik.html`)}
+          onPress={() => ac(`${SITE}/gizlilik.html#pazar`)}
         />
         <Satir
           ikon="cop"

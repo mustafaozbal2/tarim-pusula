@@ -704,4 +704,5 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **Yönetici:** Talep kaldırma, doğru hedef etiketi, yeni başvuru ve şikâyette yöneticiye bildirim (kişi bilgisi yazılmaz).
 - **Bildirim:** Kayıt hatası Hesabım sayfasında görünür. `apps/pazar/app.config.js`, `google-services.json` olmadan EAS derlemesini durdurur (0.2.0 APK'sı Firebase'siz çıkmıştı). Çıkışta telefonun jetonu silinir.
 - **Görünüm:** G50 dili (beyaz kart, yumuşak gölge, Manrope), amblemdeki tente imza öğe. Açılış beyaz zeminde; amblem 176 dp, Android'in 192 dp dairesine sığar (eskiden 220 dp idi, kenarları kesiliyordu).
+- **Gizlilik metni:** Uygulama "pazar aydınlatma metni" onayı alıyordu ama metinde Pazar yoktu; `site/gizlilik.html` 1.1 ve `hesap-sil.html` tamamlandı (Mustafa okuyup onaylamalı).
 - **Yayın:** Yeni yerel modüller var (svg, gradient): yeni APK gerekir, `runtimeVersion` 0.3.0. Eski uygulama ürün ilanını "32 TL" diye (kg'sız) gösterir; yayında `site/pazar-surum.json` içine `"enAz": "0.3.0"` yazılmalı.

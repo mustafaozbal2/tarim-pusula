@@ -137,7 +137,7 @@ export default function ProfilOlustur() {
         <Dugme
           etiket="Aydınlatma metnini aç"
           tur="yazi"
-          onPress={() => ac(`${SITE}/gizlilik.html`)}
+          onPress={() => ac(`${SITE}/gizlilik.html#pazar`)}
         />
         <Yazi soluk>
           Pusula Pazar alıcı ile satıcıyı buluşturur; ödemeye ve ürün kalitesine aracılık etmez.
