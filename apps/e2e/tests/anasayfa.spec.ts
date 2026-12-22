@@ -81,6 +81,7 @@ for (const size of [
 }
 
 test('ana sayfa: her ikon doğru sayfaya gider', async ({ browser }) => {
+  test.setTimeout(120_000); // 9 tam sayfa açılışı; yüklü makinede 60 sn yetmiyor (adım sınırları aynı)
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await prepare(page);

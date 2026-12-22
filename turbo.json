@@ -4,6 +4,18 @@
     "lint": {},
     "typecheck": {},
     "test": {},
+    "@tarim/api#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/data/**"]
+    },
+    "@tarim/e2e#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/data/**",
+        "$TURBO_ROOT$/apps/api/src/**",
+        "$TURBO_ROOT$/apps/mobile/{app,src,assets}/**",
+        "$TURBO_ROOT$/apps/panel/{app,src}/**"
+      ]
+    },
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**"] }
   }
 }

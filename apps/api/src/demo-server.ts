@@ -158,13 +158,30 @@ function serveStatic(dir: string): Server {
   });
 }
 
+/** Kalıcı veritabanında kalan demo yetkililerinin (şifresi herkesçe bilinir) şifresini siler, oturumlarını kapatır. */
+export async function demoYetkilileriKapat(db: Db): Promise<void> {
+  await systemTx(db, async (q) => {
+    for (const { phone } of DEMO_STAFF) {
+      await q.query('UPDATE users SET password_hash = NULL WHERE phone = $1', [phone]);
+      await q.query(
+        `UPDATE sessions SET revoked_at = now()
+         WHERE revoked_at IS NULL AND user_id IN (SELECT id FROM users WHERE phone = $1)`,
+        [phone],
+      );
+    }
+  });
+}
+
 /**
  * Demo: süreç içi Postgres + sahte SMS/hava/uydu/LLM; Docker ve dış ağ gerekmez.
  * Yalnız `DEMO_MODE=1` iken çalışır.
  */
 export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
-  const info = demoInfo();
-  if (!info) throw new Error('Demo yalnız DEMO_MODE=1 ve üretim dışı ortamda çalışır.');
+  const demo0 = demoInfo();
+  if (!demo0) throw new Error('Demo yalnız DEMO_MODE=1 ve üretim dışı ortamda çalışır.');
+  // DEMO_STAFF_KAPALI=1: canlıda yönetici/uzman demo hesapları sabit kodla açılmaz, /demo/info de onları listelemez.
+  const staffKapali = process.env['DEMO_STAFF_KAPALI'] === '1';
+  const info = staffKapali ? { ...demo0, staff: [] } : demo0;
   // Küçük Postgres bellek ayarları: varsayılanla gömülü veritabanı ~500 MB'a büyüyor, bununla ~200 MB
   // (Render ücretsiz plan 512 MB). Demo verisi küçük olduğundan hız farkı yok.
   // Bulutta gerçek Postgres (DATABASE_URL): veri kalıcıdır; tohum yalnız ilk açılışta yazılır.
@@ -195,6 +212,7 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
     // Kalıcı veritabanında sonradan eklenen örnek duyurular (yalnız eksikler yazılır).
     else await systemTx(db, (q) => seedKurumOrnek(q, new Date()));
   }
+  if (staffKapali) await demoYetkilileriKapat(db);
   // G36: uzman onayı aşaması kapalıyken bekleyen bütün kaynaklı kayıtlar (haber, katsayı, toprak, destek) yayına alınır.
   await bekleyenleriYayinla(db);
   const broker = new InMemoryBroker();
@@ -210,7 +228,13 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
       sms,
       push,
       demo: isRealSms(sms)
-        ? { ...info, codeOnlyFor: [...DEMO_PHONES, ...playIncelemeTelefonu()] }
+        ? {
+            ...info,
+            codeOnlyFor: [
+              ...(staffKapali ? [DEMO_FARMER_PHONE] : DEMO_PHONES),
+              ...playIncelemeTelefonu(),
+            ],
+          }
         : info,
       broker,
       ...(ornekTohum ? { market: demoMarket() } : {}),
@@ -284,7 +308,7 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
       'Demo Çiftçi',
     ]),
   );
-  for (const s of DEMO_STAFF) {
+  for (const s of staffKapali ? [] : DEMO_STAFF) {
     const u = await login(s.phone);
     await systemTx(db, async (q) => {
       await q.query('UPDATE users SET password_hash = $2, display_name = $3 WHERE id = $1', [

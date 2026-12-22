@@ -268,3 +268,8 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 - Yapıldı: KARARLAR G48. Boş ekran kartları, tur/ses sırası, sunucu ısıtma, x86_64 APK ayarı, ÇKS araştırması ve sayfa metni, sade dil, gazete hafta sayısı, Ne Eksem ağaç notu, ilçe müdürlüğü tekrarı, haber geri bağlantısı.
 - Yarım: APK derlemesi (EAS yüklemesi ağ hatasıyla düştü, yeniden denenecek); NDVI sınırsız arazi; bildirim/Pazar/Tarla ekle iyileştirmeleri.
 - Sonraki: ÇKS belge yükleme (örnek PDF gerek), telefon günü.
+
+## G49 (2026-12-22) — Sabah raporu bulguları
+- Yapıldı: ilçe takma ad sistemi (`data/ilce_takma_adlar.csv`, `NeEksemData.canon`), merkez ilçe birleşmesi, CSV otomatik testi, ilçe müdürlüğü telefon düzeltmeleri + test, MFA sabit kod sertleştirmesi, `DEMO_STAFF_KAPALI`, `pnpm audit` sonucu KARARLAR G49.
+- Yarım: havza tablosunda hiç olmayan ilçeler (Karar metninden tamamlanmalı); 38 ilin ilçe müdürlüğü verisi; gerçek çiftçi denemesi; telefon testi.
+- Sonraki: canlıda `DEMO_STAFF_KAPALI=1` açılsın mı (Mustafa karar verecek); DEVIR.md güvenlik maddesi o zamana kadar AÇIK. Tek harfli ilçe eşlemeleri Karar metninden doğrulanmalı.

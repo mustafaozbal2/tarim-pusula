@@ -6,9 +6,16 @@ import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from './app.module';
 import { FakeSmsProvider } from './auth/sms';
-import { PgliteDb, migrate } from './db/db';
-import { DEMO_QUESTIONS, demoInfo } from './demo';
-import { demoSampleWeather, startDemo, type DemoHandle } from './demo-server';
+import { hashPassword } from './auth/password';
+import { PgliteDb, migrate, systemTx } from './db/db';
+import {
+  DEMO_FARMER_PHONE,
+  DEMO_PASSWORD,
+  DEMO_QUESTIONS,
+  DEMO_STAFF_PHONE,
+  demoInfo,
+} from './demo';
+import { demoSampleWeather, demoYetkilileriKapat, startDemo, type DemoHandle } from './demo-server';
 
 describe('demoInfo: demo kodu yalnız DEMO_MODE=1 iken', () => {
   it('ortam değişkeni yoksa kapalı', () => {
@@ -49,6 +56,66 @@ describe('demo kapalıyken', () => {
         });
         expect(r.status).toBe(401);
       }
+    } finally {
+      await app.close();
+    }
+  }, 60_000);
+});
+
+describe('DEMO_STAFF_KAPALI=1', () => {
+  it('/demo/info yönetici ve uzman demo hesaplarını listelemez', async () => {
+    vi.stubEnv('DEMO_MODE', '1');
+    vi.stubEnv('DEMO_STAFF_KAPALI', '1');
+    const dir = mkdtempSync(join(tmpdir(), 'demo-web-'));
+    writeFileSync(join(dir, 'index.html'), '<html>demo</html>');
+    const k = await startDemo({
+      apiPort: 18211,
+      webPort: 18201,
+      webDir: dir,
+      weather: demoSampleWeather(),
+    });
+    try {
+      const info = (await (await fetch('http://127.0.0.1:18211/demo/info')).json()) as {
+        staff: unknown[];
+      };
+      expect(info.staff).toEqual([]);
+    } finally {
+      await k.close();
+      vi.unstubAllEnvs();
+    }
+  }, 120_000);
+});
+
+describe('demoYetkilileriKapat', () => {
+  it('eski demo yöneticisi bilinen şifreyle giremez, açık oturumu düşer; çiftçi etkilenmez', async () => {
+    const db = new PgliteDb();
+    await migrate(db);
+    const hash = await hashPassword(DEMO_PASSWORD);
+    await systemTx(db, async (q) => {
+      for (const p of [DEMO_STAFF_PHONE, DEMO_FARMER_PHONE])
+        await q.query('INSERT INTO users(phone, password_hash) VALUES ($1, $2)', [p, hash]);
+    });
+    const app = await NestFactory.create(AppModule.register({ db, sms: new FakeSmsProvider() }), {
+      logger: false,
+    });
+    await app.listen(18231);
+    const giris = (phone: string) =>
+      fetch('http://127.0.0.1:18231/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone, password: DEMO_PASSWORD }),
+      });
+    try {
+      const once = await giris(DEMO_STAFF_PHONE);
+      expect(once.ok).toBe(true);
+      const { token } = (await once.json()) as { token: string };
+      await demoYetkilileriKapat(db);
+      expect((await giris(DEMO_STAFF_PHONE)).status).toBe(401);
+      const eski = await fetch('http://127.0.0.1:18231/fields', {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(eski.status).toBe(401);
+      expect((await giris(DEMO_FARMER_PHONE)).ok).toBe(true);
     } finally {
       await app.close();
     }

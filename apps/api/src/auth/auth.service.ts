@@ -553,8 +553,15 @@ export class AuthService {
         throw new HttpException('Çok fazla deneme. Biraz bekleyip tekrar deneyin.', 429);
       }
       // Demo modunda sabit kod kabul edilir; adım yine ilerler (aynı adım tekrar kullanılamaz).
+      // Gerçek SMS açıkken (demoPhones) yalnız demo numaralarında: gerçek yetkili sabit kodla geçemez.
+      const [u] = await q.query<{ phone: string | null }>('SELECT phone FROM users WHERE id = $1', [
+        p.userId,
+      ]);
+      const sabitKod =
+        !!this.cfg.demoCode &&
+        (!this.cfg.demoPhones || (!!u?.phone && this.cfg.demoPhones.includes(u.phone)));
       const step =
-        this.cfg.demoCode && code === this.cfg.demoCode
+        sabitKod && code === this.cfg.demoCode
           ? Math.max(Number(m.last_step) + 1, totpStep(now))
           : verifyTotp(open(this.cfg.encKey, m.secret), code, now, Number(m.last_step));
       await q.query('SELECT set_config($1, $2, true)', ['app.user_id', p.userId]);
