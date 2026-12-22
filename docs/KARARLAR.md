@@ -674,3 +674,4 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Uçuş:** her parça en az sarsıntı eğrisiyle (Flash ve Hogan 1985; s = 10u^3 - 15u^4 + 6u^5) geçilir: uçlarda hız sıfır, ortada ortalamanın 1,875 katı. Robot hoparlör düğmesinden çıkar, zikzak çizer, bitince düğmesine döner.
 - **Yazı** alt şerit yerine robotla gezen baloncukta. Ayarlar > "Nuvia'nın sesi" telefondaki Türkçe sesler arasında gezdirir.
 - **Sürüm:** 1.2.1.
+- **Derleme paketi:** EAS'a gönderim `EAS_NO_VCS=1 EAS_PROJECT_ROOT=<depo kökü>` ile yapılır: 88 MB yerine 23 MB (git geçmişindeki site APK'ları gönderilmez). Yavaş bağlantıda yükleme ancak böyle bitti; gizli dosya olmadığı `eas build:inspect` ile denetlendi.
