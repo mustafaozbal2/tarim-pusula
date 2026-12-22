@@ -680,3 +680,9 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 
 - Yakıt türü ve litre seçimi kalktı: her istasyonda mazot ve benzin litre fiyatı yan yana durur. "En uygun" sırası arka planda 50 litre alım ve 100 km'de 8 litre tüketimle hesaplanır; varsayım sayfadaki kapalı açıklamada yazar (G51'deki seçimli hesabın yerine geçer).
 - Sunucuya ulaşılamayınca radarın altında "0 bayi bulundu" değil "Bilgi alınamadı" yazar.
+
+## G54 (2026-12-22) — Hareketler uygulamanın kendi ayarında
+
+- **Bulgu:** Mustafa'nın telefonunda Android animasyon ölçeklerinin üçü de 0. Uygulama bunu "hareketi azalt" sayıp Nuvia'yı uçurmuyor, üstüne düğmedeki küçücük başlangıç boyunda bırakıyordu; radar ve bütün geçişler de duruyordu.
+- **Karar:** Telefonu hızlandırmak için animasyonu kapatan kullanıcı çok; bu yüzden hareketler Ayarlar > "Canlı hareketler" ile yönetilir, açık gelir. Hareketten rahatsız olan tek dokunuşla kapatır; o zaman Nuvia ortada, tam boyda durur, yalnız ağzı oynar.
+- Nuvia 96'dan 116 noktaya büyüdü.

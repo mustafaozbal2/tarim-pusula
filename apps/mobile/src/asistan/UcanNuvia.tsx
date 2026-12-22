@@ -18,8 +18,8 @@ import { useKonusmaAni } from './konus';
 import { Robot } from './Robot';
 import { agizAcikligi, CIKIS_SN, KUCUK, ucusYeri, yumusak, type UcusAlani } from './ucus';
 
-const BOY = 96;
-const EN = 130;
+const BOY = 116;
+const EN = 150;
 const IZ = 9;
 
 /** İtici alevi: hızlandıkça uzar, havada dururken kısalır. */
@@ -75,7 +75,7 @@ function IzTanesi({ i, iz }: { i: number; iz: SharedValue<{ x: number; y: number
  * Uçan Nuvia (tam ekran, dokunuşu engellemez). Hoparlör düğmesinden küçücük çıkar, büyüyerek ekrana süzülür,
  * sağa sola zikzak çizer (yol ve hız: `ucus.ts`), gidiş yönüne yatar, alevi hızla uzar. Söyledikleri üstünde
  * onunla gezen baloncukta yazar; ağzı ve baloncuk ses gerçekten çıkınca başlar. Bitince düğmesine döner.
- * "Hareketi azalt" açıksa uçmaz: ortada durur, yalnız ağzı oynar.
+ * "Canlı hareketler" kapalıysa uçmaz: ortada durur, yalnız ağzı oynar.
  */
 export function UcanNuvia({
   metin,
@@ -99,8 +99,8 @@ function Ucus({ metin, bitti, onKapat }: { metin: string; bitti: boolean; onKapa
     solX: 4,
     sagX: W - EN - 4,
     // Baloncuk üstüne sığsın, alt menüye girmesin.
-    ustY: insets.top + 210,
-    altY: Math.max(insets.top + 260, H * 0.6),
+    ustY: insets.top + 200,
+    altY: Math.max(insets.top + 250, H * 0.58),
     evX: W - 78 - EN / 2,
     evY: insets.top + 28 - BOY / 2,
   };
@@ -150,9 +150,11 @@ function Ucus({ metin, bitti, onKapat }: { metin: string; bitti: boolean; onKapa
     iz.value = yeni;
   }, false);
   useEffect(() => {
+    // Uçmuyorsa düğmede küçücük kalmasın: ortada, tam boyda durur.
+    if (az) k.value = { x: (W - EN) / 2, y: H * 0.36, olcek: 1 };
     kareler.setActive(!az);
     return () => kareler.setActive(false);
-  }, [az, kareler]);
+  }, [az, kareler, k, W, H]);
 
   // Konuşma bitince düğmesine döner, sonra kapanır.
   useEffect(() => {
@@ -178,14 +180,14 @@ function Ucus({ metin, bitti, onKapat }: { metin: string; bitti: boolean; onKapa
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="ucan-nuvia">
       {az ? null : Array.from({ length: IZ - 1 }, (_, i) => <IzTanesi key={i} i={i + 1} iz={iz} />)}
       <Animated.View style={[styles.govde, govde]}>
-        <Svg width={190} height={190} style={styles.hale}>
+        <Svg width={220} height={220} style={styles.hale}>
           <Defs>
             <RadialGradient id="nuvia-hale" cx="50%" cy="50%" r="50%">
               <Stop offset="0" stopColor="#7CFFC4" stopOpacity={0.5} />
               <Stop offset="1" stopColor="#7CFFC4" stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Rect width={190} height={190} fill="url(#nuvia-hale)" />
+          <Rect width={220} height={220} fill="url(#nuvia-hale)" />
         </Svg>
         {az ? null : <Alev hiz={hiz} t={t} />}
         {/* Ayrı katman: hale ve alev robotun arkasında kalır. */}
@@ -274,7 +276,7 @@ function Baloncuk({
 const styles = StyleSheet.create({
   govde: { position: 'absolute', left: 0, top: 0, width: EN, alignItems: 'center' },
   robot: { zIndex: 1 },
-  hale: { position: 'absolute', left: (EN - 190) / 2, top: (BOY - 190) / 2 },
+  hale: { position: 'absolute', left: (EN - 220) / 2, top: (BOY - 220) / 2 },
   alev: { position: 'absolute', top: BOY - 12, transformOrigin: 'top' },
   iz: {
     position: 'absolute',

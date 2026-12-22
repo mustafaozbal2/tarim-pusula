@@ -148,7 +148,10 @@ export function Chip(props: {
         { minHeight: s.minHeight, backgroundColor: s.backgroundColor, borderColor: s.borderColor },
       ]}
     >
-      <Text style={[styles.chipText, { color: s.textColor }]}>{props.label}</Text>
+      {/* Bazı Android'lerde satır kırma hesabı son kelimeyi yutuyordu; basit kırma doğru ölçer. */}
+      <Text textBreakStrategy="simple" style={[styles.chipText, { color: s.textColor }]}>
+        {`${props.label} `}
+      </Text>
     </Yayli>
   );
 }

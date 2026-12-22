@@ -1,32 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSettings } from '../settings';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 /**
  * G26 tasarım yardımcıları: yumuşak geçişler (SVG degrade), ışık halesi ve hafif hareketler. Hareketler
- * yerel sürücüyle (useNativeDriver) çalışır; telefonda "hareketi azalt" açıksa hiç oynamaz.
+ * yerel sürücüyle (useNativeDriver) çalışır; "Canlı hareketler" kapalıysa hiç oynamaz.
  */
 
-/** Telefonun "hareketi azalt" ayarı (erişilebilirlik). */
+/**
+ * Hareketler kapalı mı: yalnız uygulamanın kendi ayarı (Ayarlar > Canlı hareketler). Telefonun ayarına bağlı
+ * değildir: telefonu hızlandırmak için animasyon ölçeğini 0 yapan çiftçide Nuvia hiç uçmuyordu (KARARLAR G54).
+ */
 export function useAzHareket(): boolean {
-  const [az, setAz] = useState(false);
-  useEffect(() => {
-    let on = true;
-    void AccessibilityInfo.isReduceMotionEnabled?.().then((v) => on && setAz(!!v));
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v) => setAz(!!v));
-    return () => {
-      on = false;
-      sub?.remove?.();
-    };
-  }, []);
-  return az;
+  return !useSettings().hareket;
 }
 
 export type Durak = { at: number; color: string; opacity: number };

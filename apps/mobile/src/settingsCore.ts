@@ -8,6 +8,8 @@ export interface Settings {
   devMode: boolean;
   /** Nuvia'nın cihaz sesi (motorun ses kimliği); null: en iyi yerel Türkçe ses. */
   ses: string | null;
+  /** Canlı hareketler (Nuvia'nın uçuşu, radar, geçişler). Telefonun animasyon ayarından bağımsızdır. */
+  hareket: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -15,6 +17,7 @@ export const DEFAULTS: Settings = {
   voiceGuide: false,
   devMode: false,
   ses: null,
+  hareket: true,
 };
 
 /** Sürüm numarasına art arda dokunma sayacı (G19.8). */
@@ -41,6 +44,7 @@ export function parseSettings(raw: string | null): Settings {
       voiceGuide: o.voiceGuide === true,
       devMode: o.devMode === true,
       ses: typeof o.ses === 'string' ? o.ses : null,
+      hareket: o.hareket !== false,
     };
   } catch {
     return DEFAULTS;

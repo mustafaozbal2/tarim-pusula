@@ -15,18 +15,21 @@ describe('ayarlar', () => {
       voiceGuide: false,
       devMode: false,
       ses: null,
+      hareket: true,
     });
     expect(parseSettings('{bozuk')).toEqual({
       textSize: 'normal',
       voiceGuide: false,
       devMode: false,
       ses: null,
+      hareket: true,
     });
     expect(parseSettings('{"textSize":"huge","voiceGuide":"evet"}')).toEqual({
       textSize: 'normal',
       voiceGuide: false,
       devMode: false,
       ses: null,
+      hareket: true,
     });
   });
   it('geçerli kayıt okunur', () => {
@@ -35,6 +38,7 @@ describe('ayarlar', () => {
       voiceGuide: true,
       devMode: false,
       ses: null,
+      hareket: true,
     });
   });
   it('Büyük mod: 15 px gövde 18 px olur, satır yüksekliği de ölçeklenir', () => {

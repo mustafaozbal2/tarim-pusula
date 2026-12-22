@@ -126,6 +126,19 @@ export default function SettingsScreen() {
             />
           }
         />
+        <ListeSatiri
+          icon="spark"
+          title="Canlı hareketler"
+          alt="Nuvia uçar, radar döner"
+          testID="ayar-hareket"
+          sag={
+            <Anahtar
+              ad="Canlı hareketler"
+              acik={s.hareket}
+              degistir={(v) => void updateSettings({ hareket: v })}
+            />
+          }
+        />
         {sesler.length > 1 ? (
           <ListeSatiri
             icon="people"

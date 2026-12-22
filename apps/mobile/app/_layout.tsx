@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { colors, setTitresim } from '@tarim/ui';
 import { Acilis } from '../src/components/Acilis';
 import { AltCubuk } from '../src/components/AltCubuk';
@@ -115,7 +116,7 @@ export default function RootLayout() {
   useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   useSessionGate();
   // Yazı boyutu değişince ağaç yeniden kurulur (Text sarmalayıcısı yeni ölçeği okur).
-  const { textSize } = useSettings();
+  const { textSize, hareket } = useSettings();
   const { width } = useWindowDimensions();
   const wide = (useSegments()[0] as string | undefined) === 'yetkili';
   const token = useToken();
@@ -123,6 +124,8 @@ export default function RootLayout() {
   return (
     <I18nextProvider i18n={i18n}>
       <StatusBar style="dark" />
+      {/* Telefonun animasyon ölçeği değil, uygulamanın kendi ayarı geçerli (KARARLAR G54). */}
+      <ReducedMotionConfig mode={hareket ? ReduceMotion.Never : ReduceMotion.Always} />
       <View key={textSize} style={webFrame(width, wide)}>
         <Stack
           screenOptions={{

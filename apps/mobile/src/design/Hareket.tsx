@@ -22,7 +22,7 @@ import { Icon } from '../components/Icon';
 
 /**
  * Ortak hareket dili (Reanimated, arayüz iş parçacığında): sırayla belirme, sayan rakam, yumuşak açılır bölüm.
- * Telefonda "hareketi azalt" açıksa Reanimated bunları kendiliğinden atlar.
+ * Ayarlar > "Canlı hareketler" kapalıysa Reanimated bunları atlar (app/_layout.tsx).
  */
 export const YAY = { stiffness: 220, damping: 24, mass: 0.9 } as const;
 
