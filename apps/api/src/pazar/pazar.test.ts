@@ -25,12 +25,20 @@ const queue: NotificationQueue = {
 let app: INestApplication;
 let base: string;
 
-async function call(method: string, path: string, token?: string, body?: unknown) {
+async function call(
+  method: string,
+  path: string,
+  token?: string,
+  body?: unknown,
+  /** null: sürüm yollamayan 0.2.0 uygulaması. */
+  surum: string | null = '0.3.0',
+) {
   const res = await fetch(base + path, {
     method,
     headers: {
       'content-type': 'application/json',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(surum ? { 'x-pazar-surum': surum } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -814,5 +822,225 @@ describe('G55: yenileme', () => {
     await call('POST', `/pazar/yonetim/${egirdir.userId}/durum`, admin.token, { durum: 'askida' });
     expect((await call('GET', `/pazar/ilanlar/${ilan.id}`, bayi.token)).status).toBe(404);
     expect((await call('POST', `/pazar/ilanlar/${ilan.id}/ilgi`, bayi.token)).status).toBe(404);
+  });
+});
+
+describe('G56: eski uygulama, sayfalama, kalan miktar, yinelenen alım', () => {
+  let c1: Kisi;
+  let c2: Kisi;
+  let uzakta: Kisi; // Hatay; tarlası kayıtlı değil
+  let e1: Kisi;
+  const eski = (m: string, p: string, k: Kisi, b?: unknown) => call(m, p, k.token, b, null);
+  const talep = { cropId: 'nar', miktarKg: 300, sonTarih: gunSonra(4) };
+  const teklif = async (sohbet: string, k: Kisi, kg: number, fiyat = 20) =>
+    (
+      await call('POST', `/pazar/sohbetler/${sohbet}/mesaj`, k.token, {
+        metin: `${kg} kg`,
+        teklifFiyat: fiyat,
+        teklifMiktar: kg,
+      })
+    ).body.id as number;
+  const mahsulAc = async (kg: number, ek = {}) =>
+    (
+      await call('POST', '/pazar/ilanlar', c1.token, {
+        kategori: 'mahsul',
+        cropId: 'nar',
+        miktarKg: kg,
+        baslik: 'Hicaz narı',
+        aciklama: 'Elle toplandı.',
+        fiyatTl: 32,
+        durumUrun: 'sifir',
+        ...ek,
+      })
+    ).body.id as string;
+
+  beforeAll(async () => {
+    [c1, c2, uzakta, e1] = (await Promise.all(
+      [21, 22, 23, 24].map((n) => login(`+9053213900${n}`)),
+    )) as [Kisi, Kisi, Kisi, Kisi];
+    for (const [k, il] of [
+      [c1, 'Antalya'],
+      [c2, 'Antalya'],
+      [uzakta, 'Hatay'],
+    ] as const)
+      await call('PUT', '/pazar/profil', k.token, { rol: 'ciftci', province: il, kvkk: true });
+    await call('PUT', '/pazar/profil', e1.token, {
+      rol: 'esnaf',
+      isletmeAdi: 'Akdeniz Manav',
+      vergiNo: '3332221110',
+      province: 'Antalya',
+      kvkk: true,
+    });
+    await call('POST', `/pazar/yonetim/${e1.userId}/durum`, admin.token, { durum: 'onayli' });
+  });
+
+  it('eski uygulamaya kilo fiyatlı ilan listelenmez, bağlantıda fiyat açıklanır, pazarlık açılmaz', async () => {
+    const id = await mahsulAc(500);
+    expect((await call('GET', '/pazar/ilanlar?q=hicaz', e1.token)).body).toHaveLength(1);
+    expect((await eski('GET', '/pazar/ilanlar?q=hicaz', e1)).body).toEqual([]);
+    expect((await eski('GET', '/pazar/ilanlar-oneri', c2)).body.some((x: any) => x.miktarKg)).toBe(
+      false,
+    );
+    const d = (await eski('GET', `/pazar/ilanlar/${id}`, e1)).body;
+    expect(d.baslik).toBe('Hicaz narı (1 kg fiyatı)');
+    expect(d.aciklama).toContain('Yazan fiyat 1 kilo içindir. Satılan miktar: 500 kg.');
+    const i = await eski('POST', `/pazar/ilanlar/${id}/ilgi`, e1, { metin: 'selam' });
+    expect(i.status).toBe(400);
+    expect(i.body.message).toContain('güncelleyin');
+    // Yeni uygulamada başlık değişmez.
+    expect((await call('GET', `/pazar/ilanlar/${id}`, e1.token)).body.baslik).toBe('Hicaz narı');
+    await call('POST', `/pazar/ilanlar/${id}/kaldir`, c1.token);
+  });
+
+  it('eski uygulamanın birden çok ürünü anlatan kaydı tek ürüne çevrilmez', async () => {
+    const t = await eski('POST', '/pazar/talepler', e1, { ...talep, cropId: 'kavun-karpuz' });
+    expect(t.status).toBe(201);
+    const l = (await call('GET', '/pazar/talepler', c1.token)).body.bolge;
+    expect(l.find((x: any) => x.id === t.body.id).urun).toBe('Kavun ve karpuz');
+    const y = await eski('POST', '/pazar/talepler', e1, { ...talep, cropId: 'bugday-yazlik' });
+    expect(
+      (await call('GET', '/pazar/talepler', c1.token)).body.bolge.find(
+        (x: any) => x.id === y.body.id,
+      ).urun,
+    ).toBe('Buğday');
+    // Yeni uygulamanın seçim listesinde grup adı çıkmaz.
+    const ad = (await call('GET', '/pazar/urunler', e1.token)).body.map((u: any) => u.ad);
+    expect(ad).not.toContain('Kavun ve karpuz');
+  });
+
+  it('eski uygulamanın yeniden denemesi (kimliksiz) ikinci kayıt açmaz; farklı kayıt açılır', async () => {
+    const b = { ...talep, miktarKg: 111 };
+    const [t1, t2] = [
+      await eski('POST', '/pazar/talepler', e1, b),
+      await eski('POST', '/pazar/talepler', e1, b),
+    ];
+    expect(t2.body.id).toBe(t1.body.id);
+    const t3 = await eski('POST', '/pazar/talepler', e1, { ...b, miktarKg: 112 });
+    expect(t3.body.id).not.toBe(t1.body.id);
+    const s = (await eski('POST', `/pazar/talepler/${t1.body.id}/ilgi`, c1)).body.sohbetId;
+    const yaz = (metin: string) => eski('POST', `/pazar/sohbetler/${s}/mesaj`, c1, { metin });
+    const m1 = await yaz('evet');
+    expect((await yaz('evet')).body.id).toBe(m1.body.id);
+    expect((await yaz('hayır')).body.id).not.toBe(m1.body.id);
+    expect((await yaz('evet')).body.id).not.toBe(m1.body.id); // araya başka mesaj girdi
+  });
+
+  it('kilolu alışverişte miktarsız teklif reddedilir', async () => {
+    const t = (await call('POST', '/pazar/talepler', e1.token, talep)).body.id;
+    const s = (await call('POST', `/pazar/talepler/${t}/ilgi`, c1.token)).body.sohbetId;
+    const r = await call('POST', `/pazar/sohbetler/${s}/mesaj`, c1.token, {
+      metin: '20 olur',
+      teklifFiyat: 20,
+    });
+    expect(r.status).toBe(400);
+    expect(r.body.message).toContain('kg');
+    await call('POST', `/pazar/talepler/${t}/kapat`, e1.token);
+  });
+
+  it('sayfalama: üç sıralamada da her ilan bir kez gelir; arada yeni ilan girse de kaymaz', async () => {
+    await sql(
+      `INSERT INTO pazar_ilanlar(sahip_id, kategori, baslik, aciklama, fiyat_tl, durum_urun, province)
+       SELECT $1, 'diger', 'Sayfa ' || n, 'deneme', 100 + n % 7, 'sifir', 'Antalya' FROM generate_series(1, 53) n`,
+      [bayi.userId],
+    );
+    const sirali: Record<string, (a: any, b: any) => boolean> = {
+      yeni: (a, b) => a.ilanNo > b.ilanNo,
+      ucuz: (a, b) => a.fiyatTl < b.fiyatTl || (a.fiyatTl === b.fiyatTl && a.ilanNo < b.ilanNo),
+      pahali: (a, b) => a.fiyatTl > b.fiyatTl || (a.fiyatTl === b.fiyatTl && a.ilanNo > b.ilanNo),
+    };
+    for (const sira of ['yeni', 'ucuz', 'pahali']) {
+      const hepsi: any[] = [];
+      let devam = '';
+      for (let n = 0; n < 5; n++) {
+        const l = (
+          await call('GET', `/pazar/ilanlar?q=sayfa&adet=20&sira=${sira}${devam}`, c1.token)
+        ).body;
+        hepsi.push(...l);
+        if (l.length < 20) break;
+        devam = `&sonNo=${l.at(-1).ilanNo}&sonFiyat=${l.at(-1).fiyatTl}`;
+        if (sira === 'yeni' && n === 0)
+          await sql(
+            `INSERT INTO pazar_ilanlar(sahip_id, kategori, baslik, aciklama, fiyat_tl, durum_urun, province)
+             VALUES ($1, 'diger', 'Sayfa araya', 'deneme', 5, 'sifir', 'Antalya')`,
+            [bayi.userId],
+          );
+      }
+      expect(hepsi.length, sira).toBe(sira === 'yeni' ? 53 : 54);
+      expect(new Set(hepsi.map((x) => x.id)).size).toBe(hepsi.length);
+      expect(
+        hepsi.every((x, n) => !n || sirali[sira]!(hepsi[n - 1], x)),
+        sira,
+      ).toBe(true);
+    }
+    expect((await call('GET', '/pazar/ilanlar?sira=ucuz&sonNo=5', c1.token)).status).toBe(400);
+    expect((await call('GET', '/pazar/ilanlar?adet=101', c1.token)).status).toBe(400);
+    await sql(`UPDATE pazar_ilanlar SET aktif = false WHERE baslik LIKE 'Sayfa %'`);
+  });
+
+  it('satıştaki miktar anlaştıkça düşer; fazlası ve satılmış ilan kabul edilmez', async () => {
+    const id = await mahsulAc(500, { baslik: 'Kalan denemesi' });
+    const ac = async (k: Kisi) =>
+      (await call('POST', `/pazar/ilanlar/${id}/ilgi`, k.token, { metin: 'selam' })).body
+        .sohbetId as string;
+    const [s1, s2] = [await ac(e1), await ac(bayi)];
+    const kabul = (s: string, mesajId: number) =>
+      call('POST', `/pazar/sohbetler/${s}/kabul`, c1.token, { mesajId });
+    expect((await kabul(s1, await teklif(s1, e1, 200))).status).toBe(200);
+    const kalan = async () => (await call('GET', `/pazar/ilanlar/${id}`, c1.token)).body;
+    expect((await kalan()).miktarKg).toBe(300);
+    const fazla = await kabul(s2, await teklif(s2, bayi, 400));
+    expect(fazla.status).toBe(400);
+    expect(fazla.body.message).toContain('300 kg');
+    expect((await kabul(s2, await teklif(s2, bayi, 300))).status).toBe(200);
+    expect((await kalan()).satildiAt).not.toBeNull();
+  });
+
+  it('talepte kalan miktar görünür; iki sohbette eşzamanlı kabul talebi kapatır', async () => {
+    const t = (await call('POST', '/pazar/talepler', e1.token, { ...talep, miktarKg: 301 })).body
+      .id;
+    const s = await Promise.all(
+      [c1, c2].map(
+        async (k) =>
+          (await call('POST', `/pazar/talepler/${t}/ilgi`, k.token)).body.sohbetId as string,
+      ),
+    );
+    const s3 = (await call('POST', `/pazar/talepler/${t}/ilgi`, uzakta.token)).body.sohbetId;
+    const kabul = (x: string, mesajId: number) =>
+      call('POST', `/pazar/sohbetler/${x}/kabul`, e1.token, { mesajId });
+    await kabul(s3, await teklif(s3, uzakta, 101));
+    const benim = async () =>
+      (await call('GET', '/pazar/talepler', e1.token)).body.benim.find((x: any) => x.id === t);
+    expect(await benim()).toMatchObject({ kalanKg: 200, durum: 'acik' });
+    const m = [await teklif(s[0]!, c1, 100), await teklif(s[1]!, c2, 100)];
+    const r = await Promise.all([kabul(s[0]!, m[0]!), kabul(s[1]!, m[1]!)]);
+    expect(r.map((x) => x.status)).toEqual([200, 200]);
+    expect(await benim()).toMatchObject({ kalanKg: 0, durum: 'anlasildi' });
+  });
+
+  it('yinelenen alım: daha önce anlaşılan çiftçiye bölge dışında da haber gider; engelliye gitmez', async () => {
+    jobs.length = 0;
+    await call('POST', '/pazar/talepler', e1.token, { ...talep, miktarKg: 302 });
+    // Üçünün de tarlası kayıtlı değil; yalnız önceki anlaşma sayesinde bulunurlar.
+    expect(new Set(jobs.map((j) => j.userId))).toEqual(
+      new Set([c1.userId, c2.userId, uzakta.userId]),
+    );
+    expect(jobs).toHaveLength(3);
+    expect(jobs[0]!.title).toBe('Tanıdığınız esnaf Nar arıyor');
+    // Haber giden çiftçi talebi kendi akışında da görür (Hatay'dan Antalya'nın talebi).
+    const akis = (await call('GET', '/pazar/talepler', uzakta.token)).body.bolge;
+    expect(akis.find((x: any) => x.miktarKg === 302)).toMatchObject({
+      tanidik: true,
+      komsu: false,
+    });
+    expect(akis.some((x: any) => x.urun !== 'Nar')).toBe(false);
+    const s = (await call('GET', '/pazar/sohbetler', uzakta.token)).body[0].id;
+    await call('POST', `/pazar/sohbetler/${s}/engel`, uzakta.token);
+    jobs.length = 0;
+    await call('POST', '/pazar/talepler', e1.token, { ...talep, miktarKg: 303 });
+    expect(jobs.map((j) => j.userId)).not.toContain(uzakta.userId);
+    // Başka ürün için haber gitmez.
+    jobs.length = 0;
+    await call('POST', '/pazar/talepler', e1.token, { ...talep, cropId: 'limon' });
+    expect(jobs).toEqual([]);
   });
 });

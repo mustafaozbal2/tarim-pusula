@@ -245,6 +245,9 @@ function BenimKart({ t, yenile }: { t: BenimTalep; yenile: () => Promise<void> }
       <Yazi soluk>
         Son tarih {gun(t.sonTarih, bugunTr())}
         {t.fiyatTlKg ? ` · beklenen ${tl(t.fiyatTlKg)}/kg` : ''}
+        {t.kalanKg < t.miktarKg
+          ? ` · ${kg(t.miktarKg - t.kalanKg)} için anlaştınız, kalan ${kg(t.kalanKg)}`
+          : ''}
       </Yazi>
       {t.teklifSayisi ? (
         <Dugme
@@ -256,6 +259,23 @@ function BenimKart({ t, yenile }: { t: BenimTalep; yenile: () => Promise<void> }
         <Yazi soluk>Henüz yazan yok.</Yazi>
       )}
       {hata ? <Not>{hata}</Not> : null}
+      {!acik ? (
+        <Dugme
+          etiket="Aynısını yeniden iste"
+          tur="ikinci"
+          onPress={() =>
+            router.push({
+              pathname: '/talep-ac',
+              params: {
+                urun: t.cropId,
+                miktar: String(t.miktarKg),
+                fiyat: t.fiyatTlKg ? String(t.fiyatTlKg) : '',
+                not: t.aciklama ?? '',
+              },
+            })
+          }
+        />
+      ) : null}
       {acik ? (
         <OnayliDugme
           etiket="Talebi kapat"
@@ -291,6 +311,7 @@ function BolgeKart({ t }: { t: BolgeTalep }) {
         {t.fiyatTlKg ? <Sayi boy={16}>{tl(t.fiyatTlKg)}/kg</Sayi> : null}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {t.tanidik ? <Rozet>Daha önce anlaştınız</Rozet> : null}
         {t.benimUrunum ? <Rozet>Sizin ürününüz</Rozet> : null}
         {t.ayniIlce ? (
           <Rozet ton="bugday">İlçenizde</Rozet>
@@ -299,6 +320,7 @@ function BolgeKart({ t }: { t: BolgeTalep }) {
         ) : null}
         <Rozet ton="gri">Son tarih {gun(t.sonTarih, bugunTr())}</Rozet>
       </View>
+      {t.kalanKg < t.miktarKg ? <Yazi soluk>Kalan: {kg(t.kalanKg)}</Yazi> : null}
       <Yazi>
         {t.esnafAdi} · {yer(t)}
       </Yazi>

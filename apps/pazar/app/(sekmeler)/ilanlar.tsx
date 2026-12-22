@@ -1,7 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { api, KATEGORILER, type IlanSuzgec, type Kategori, type Sure } from '../../src/api';
+import {
+  api,
+  KATEGORILER,
+  type IlanSuzgec,
+  type Ilan,
+  type Kategori,
+  type Sira,
+  type Sure,
+} from '../../src/api';
 import { sayi, tl } from '../../src/bicim';
 import { Ikon } from '../../src/Ikon';
 import { IlanIzgara, IlanSeridi } from '../../src/IlanKarti';
@@ -15,6 +23,7 @@ import {
   Dugme,
   Hata,
   Kart,
+  Not,
   r,
   Sayfa,
   Secim,
@@ -44,6 +53,8 @@ const SIRALAR = [
   ['pahali', 'Pahalıdan ucuza'],
 ] as const;
 
+/** Bir sayfadaki ilan sayısı (iki sütun). */
+const SAYFA = 24;
 const BOS = { il: '', ilce: '', min: '', max: '', sure: '' as Sure | '', durum: '' as const };
 
 /**
@@ -59,7 +70,7 @@ export default function Ilanlar() {
   const [f, setF] = useState<Omit<typeof BOS, 'durum'> & { durum: '' | 'sifir' | 'ikinci-el' }>(
     BOS,
   );
-  const [sira, setSira] = useState<(typeof SIRALAR)[number][0]>('yeni');
+  const [sira, setSira] = useState<Sira>('yeni');
   const [acik, setAcik] = useState(false);
   const [suzgec, setSuzgec] = useState<IlanSuzgec>({});
 
@@ -87,20 +98,47 @@ export default function Ilanlar() {
     setKategori('');
     setAcik(false);
   };
-  const { veri, hata, yukleniyor, yenile } = useVeri(
-    () => api.ilanlar({ ...suzgec, kategori: kategori || undefined }),
-    [kategori, suzgec],
-  );
+  const cek = (son?: Ilan) =>
+    api.ilanlar({
+      ...suzgec,
+      kategori: kategori || undefined,
+      sira,
+      adet: SAYFA,
+      ...(son ? { sonNo: son.ilanNo, sonFiyat: son.fiyatTl } : {}),
+    });
+  const { veri: ilk, hata, yukleniyor, yenile } = useVeri(() => cek(), [kategori, suzgec, sira]);
+  // Sonraki sayfalar ilk sayfaya bağlıdır: süzgeç, sıra ya da ilk sayfa değişince eskisi kendiliğinden düşer.
+  const [ek, setEk] = useState<{ ilk: Ilan[]; ilanlar: Ilan[]; bitti: boolean } | null>(null);
+  const [ekleniyor, setEkleniyor] = useState(false);
+  const [ekHata, setEkHata] = useState<string | null>(null);
+  const gecerliEk = ek && ek.ilk === ilk ? ek : null;
+  const liste = ilk && gecerliEk ? [...ilk, ...gecerliEk.ilanlar] : ilk;
+  const devamVar = !!ilk && (gecerliEk ? !gecerliEk.bitti : ilk.length === SAYFA);
+  const dahaFazla = async () => {
+    if (!ilk || !liste?.length) return;
+    setEkleniyor(true);
+    setEkHata(null);
+    try {
+      const yeni = await cek(liste.at(-1));
+      // Sayfa beklenirken fiyatı değişen ilan ikinci kez gelmesin.
+      const var_ = new Set(liste.map((i) => i.id));
+      setEk({
+        ilk,
+        ilanlar: [...(gecerliEk?.ilanlar ?? []), ...yeni.filter((i) => !var_.has(i.id))],
+        bitti: yeni.length < SAYFA,
+      });
+    } catch (e) {
+      setEkHata((e as Error).message);
+    } finally {
+      setEkleniyor(false);
+    }
+  };
   const oneri = useVeri(() => api.ilanOneri().catch(() => []));
   useOdak(yenile);
   const verebilir = profil?.profil?.rol !== 'esnaf' && profil?.profil?.durum === 'onayli';
   const { q: aranan, ...digerleri } = suzgec;
   const suzgecSayisi = Object.values(digerleri).filter((v) => v !== undefined).length;
   const suzgecVar = !!aranan || suzgecSayisi > 0 || !!kategori;
-  const liste =
-    sira === 'yeni'
-      ? veri
-      : [...(veri ?? [])].sort((a, b) => (a.fiyatTl - b.fiyatTl) * (sira === 'ucuz' ? 1 : -1));
   const ozet = [
     aranan && `"${aranan}"`,
     [suzgec.ilce, suzgec.il].filter(Boolean).join(', '),
@@ -277,21 +315,32 @@ export default function Ilanlar() {
             {kategori ? KATEGORILER.find(([k]) => k === kategori)![1] : 'Tüm ilanlar'}
           </Baslik>
           <Yazi soluk>
-            {veri ? `${veri.length === 100 ? '100+' : veri.length} ilan` : ' '}
+            {liste ? `${liste.length}${devamVar ? '+' : ''} ilan` : ' '}
             {ozet ? ` · ${ozet}` : ''}
           </Yazi>
         </View>
         {suzgecVar ? <Dugme etiket="Temizle" tur="yazi" onPress={temizle} /> : null}
       </View>
-      {(veri?.length ?? 0) > 1 ? (
+      {(liste?.length ?? 0) > 1 ? (
         <Secim kaydir secenekler={SIRALAR} deger={sira} sec={setSira} />
       ) : null}
       {hata ? (
         <Hata metin={hata} yenile={yenile} />
-      ) : !veri && yukleniyor ? (
+      ) : !liste && yukleniyor ? (
         <Yukleniyor />
       ) : liste?.length ? (
-        <IlanIzgara ilanlar={liste} />
+        <>
+          <IlanIzgara ilanlar={liste} />
+          {ekHata ? <Not>{ekHata}</Not> : null}
+          {devamVar ? (
+            <Dugme
+              etiket="Daha fazla göster"
+              tur="ikinci"
+              mesgul={ekleniyor}
+              onPress={() => void dahaFazla()}
+            />
+          ) : null}
+        </>
       ) : (
         <Bos
           ikon="etiket"

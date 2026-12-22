@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Headers,
   HttpCode,
   Inject,
   NotFoundException,
@@ -143,11 +144,20 @@ const ilanListeSema = z.object({
   il: il.optional(),
   ilce: il.optional(),
   q: z.string().trim().max(60).optional(),
+  sira: z.enum(['yeni', 'ucuz', 'pahali']).default('yeni'),
+  /** Sayfalama: önceki sayfanın son ilanının numarası ve fiyatı. Araya yeni ilan girse de tekrar ya da atlama olmaz. */
+  sonNo: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  sonFiyat: sayiSorgu,
+  adet: z.coerce.number().int().min(1).max(100).default(100),
   durumUrun: z.enum(['sifir', 'ikinci-el']).optional(),
   fiyatMin: sayiSorgu,
   fiyatMax: sayiSorgu,
   sure: z.enum(Object.keys(SURELER) as [keyof typeof SURELER]).optional(),
 });
+const ilanSayfaSema = ilanListeSema.refine(
+  (f) => f.sira === 'yeni' || (f.sonNo === undefined) === (f.sonFiyat === undefined),
+  { message: 'Sayfa bilgisi eksik', path: ['sonFiyat'] },
+);
 const fiyatSema = z.object({ fiyatTl: z.number().positive().max(999_999_999) });
 
 const mesajSema = z
@@ -211,8 +221,37 @@ const GORUNEN_AD = adSql('p', 'u');
 const engelSql = (a: string, b: string) =>
   `EXISTS (SELECT 1 FROM pazar_engeller e WHERE (e.engelleyen = ${a} AND e.engellenen = ${b})
      OR (e.engelleyen = ${b} AND e.engellenen = ${a}))`;
+/**
+ * 0.2.0 ve öncesi sürüm numarası yollamaz ve ürün satışını bilmez: kilo fiyatını toplam fiyat gibi gösterir ("32 TL").
+ * Onlara ürün ilanı listelenmez, pazarlığı açılmaz; bağlantıyla açılan ilanda fiyatın kilo için olduğu yazıya eklenir.
+ */
+const eskiUygulama = (surum: string | undefined) => !surum;
+const GUNCELLE =
+  'Bu ürün kilo ile satılıyor. Teklif vermek için Pusula Pazar uygulamasını güncelleyin.';
+/** Eski uygulama yeniden denemede gönderim kimliği yollamaz; bu süre içinde gelen birebir aynı kayıt tekrar sayılır. */
+const TEKRAR = "interval '2 minutes'";
+
+/** Çiftçi ($1) bu esnafla aynı ürün için daha önce anlaşmış: talep bölge dışında da olsa görünür. */
+const TANIDIK = `EXISTS (SELECT 1 FROM pazar_sohbetler ts JOIN pazar_talepler tt ON tt.id = ts.talep_id
+  WHERE ts.satici_id = $1 AND ts.alici_id = t.esnaf_id AND ts.anlasma_at IS NOT NULL AND tt.crop_id = t.crop_id)`;
+
+/** Talepte henüz anlaşılmamış miktar (kg). */
+const KALAN = `greatest(0, t.miktar_kg - (SELECT coalesce(sum(s.anlasma_miktar), 0) FROM pazar_sohbetler s WHERE s.talep_id = t.id))::float8`;
+
 /** Yenilenmeyen ilan listeden düşer: ürün 30, ötekiler 90 gün. Sahibi "Yenile" ile öne alır. */
 const TAZE = `i.updated_at > now() - CASE WHEN i.kategori = 'mahsul' THEN interval '30 days' ELSE interval '90 days' END`;
+/** Liste sırası ve sayfa devamı ($12 = son ilan no, $13 = son fiyat). İlan no veriliş sırasıdır ve tektir. */
+const SIRA = {
+  yeni: { sirala: 'i.ilan_no DESC', sonra: '($13::numeric IS NULL OR true) AND i.ilan_no < $12' },
+  ucuz: {
+    sirala: 'i.fiyat_tl, i.ilan_no',
+    sonra: '(i.fiyat_tl, i.ilan_no) > ($13::numeric, $12::bigint)',
+  },
+  pahali: {
+    sirala: 'i.fiyat_tl DESC, i.ilan_no DESC',
+    sonra: '(i.fiyat_tl, i.ilan_no) < ($13::numeric, $12::bigint)',
+  },
+} as const;
 /** Liste kartı sütunları ($1 = bakan kişi). */
 const ILAN_OZET = `i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.fiyat_tl::float8 AS "fiyatTl",
   i.durum_urun AS "durumUrun", i.province, i.district, i.created_at AS "createdAt", i.ilan_no::int AS "ilanNo",
@@ -296,13 +335,22 @@ export class PazarController {
     sahip: 'esnaf_id' | 'sahip_id',
     userId: string,
     no: string | null | undefined,
+    /** Kimlik yoksa (eski uygulama) aynı sayılacak sütunlar. Sütun adları yalnız koddan gelir. */
+    ayni: Record<string, string>,
   ): Promise<string | null> {
     await q.query('SELECT 1 FROM pazar_profiller WHERE user_id = $1 FOR UPDATE', [userId]);
-    if (!no) return null;
-    const [r] = await q.query<{ id: string }>(
-      `SELECT id FROM ${tablo} WHERE ${sahip} = $1 AND istemci_no = $2`,
-      [userId, no],
-    );
+    const [r] = no
+      ? await q.query<{ id: string }>(
+          `SELECT id FROM ${tablo} WHERE ${sahip} = $1 AND istemci_no = $2`,
+          [userId, no],
+        )
+      : await q.query<{ id: string }>(
+          `SELECT id FROM ${tablo} WHERE ${sahip} = $1 AND istemci_no IS NULL AND created_at > now() - ${TEKRAR}
+             AND ${Object.keys(ayni)
+               .map((k, n) => `${k}::text = $${n + 2}`)
+               .join(' AND ')} ORDER BY created_at DESC LIMIT 1`,
+          [userId, ...Object.values(ayni)],
+        );
     return r?.id ?? null;
   }
 
@@ -379,7 +427,7 @@ export class PazarController {
     const b = parse(profilSema, body);
     // Yer adı listedeki yazılışıyla saklanır; eşleşme ve gösterim bu ada dayanır.
     const resmiIl = this.places.provinces().find((x) => foldTr(x) === foldTr(b.province));
-    if (!resmiIl) throw new BadRequestException('İl bulunamadı; listeden seçin');
+    if (!resmiIl) throw new BadRequestException('İl bulunamadı; il adını tam yazın (ör. Isparta)');
     b.province = resmiIl;
     if (b.district) {
       const ilce = foldTr(b.district);
@@ -514,10 +562,15 @@ export class PazarController {
     const gun = (Date.parse(b.sonTarih) - Date.parse(bugun)) / 86_400_000;
     if (!(gun >= 0 && gun <= 60))
       throw new BadRequestException('Son tarih bugünden en fazla 60 gün sonrası olabilir');
-    const { talep, hedefler, urun } = await this.sys(async (q) => {
+    const { talep, hedefler, tanidik, urun } = await this.sys(async (q) => {
       const p = await this.onayliProfil(q, me, ['esnaf']);
-      const eski = await this.oncekiKayit(q, 'pazar_talepler', 'esnaf_id', me.userId, b.istemciNo);
-      if (eski) return { talep: { id: eski }, hedefler: [], urun: '' };
+      const c = await this.urunBul(q, b.cropId);
+      const eski = await this.oncekiKayit(q, 'pazar_talepler', 'esnaf_id', me.userId, b.istemciNo, {
+        crop_id: c.id,
+        miktar_kg: String(b.miktarKg),
+        son_tarih: b.sonTarih,
+      });
+      if (eski) return { talep: { id: eski }, hedefler: [], tanidik: new Set<string>(), urun: '' };
       await this.sinir(
         q,
         `SELECT count(*)::int AS n FROM pazar_talepler WHERE esnaf_id = $1 AND created_at > now() - interval '1 day'`,
@@ -525,7 +578,6 @@ export class PazarController {
         10,
         'Günde en çok 10 talep açabilirsiniz',
       );
-      const c = await this.urunBul(q, b.cropId);
       const [t] = await q.query<{ id: string }>(
         `INSERT INTO pazar_talepler(esnaf_id, crop_id, miktar_kg, son_tarih, fiyat_tl_kg, aciklama, province, district, istemci_no)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
@@ -551,6 +603,7 @@ export class PazarController {
              OR (${katla('f.province')}, ${katla("coalesce(f.district, '')")}) IN
                 (SELECT a, b FROM unnest($5::text[], $6::text[]) AS x(a, b)))
            AND EXISTS (SELECT 1 FROM push_tokens t WHERE t.user_id = f.owner_id)
+           AND NOT ${engelSql('$3::uuid', 'f.owner_id')}
          GROUP BY f.owner_id
          ORDER BY bool_or(${katla('f.province')} = $1 AND ${katla("coalesce(f.district, '')")} = $4) DESC,
                   bool_or(${katla('f.province')} = $1) DESC
@@ -564,12 +617,26 @@ export class PazarController {
           k.map((x) => foldTr(x.ilce)),
         ],
       );
-      return { talep: t!, hedefler: h.map((r) => r.u), urun: c.ad };
+      // Esnafın bu üründe daha önce anlaştığı çiftçiler: bölge dışında olsa ya da tarlası kayıtlı olmasa da haber gider.
+      const tanidik = await q.query<{ u: string }>(
+        `SELECT DISTINCT s.satici_id AS u FROM pazar_sohbetler s JOIN pazar_talepler o ON o.id = s.talep_id
+         JOIN pazar_profiller p ON p.user_id = s.satici_id
+         WHERE s.alici_id = $1 AND s.anlasma_at IS NOT NULL AND o.crop_id = $2 AND p.durum = 'onayli'
+           AND NOT ${engelSql('$1::uuid', 's.satici_id')} LIMIT 50`,
+        [me.userId, c.id],
+      );
+      const bolge = h.map((r) => r.u);
+      return {
+        talep: t!,
+        hedefler: [...new Set([...tanidik.map((r) => r.u), ...bolge])],
+        tanidik: new Set(tanidik.map((r) => r.u)),
+        urun: c.ad,
+      };
     });
     for (const u of hedefler)
       await this.bildir(
         u,
-        `Bölgenizde ${urun} talebi`,
+        tanidik.has(u) ? `Tanıdığınız esnaf ${urun} arıyor` : `Bölgenizde ${urun} talebi`,
         `${Math.round(b.miktarKg).toLocaleString('tr-TR')} kg ${urun} aranıyor. Pusula Pazar'da teklif verin.`,
         `pazar-talep:${talep.id}`,
         { kind: 'pazar-talep', talepId: talep.id },
@@ -584,7 +651,7 @@ export class PazarController {
     return this.sys(async (q) => {
       const p = await profilOku(q, me.userId);
       const benim = await q.query(
-        `SELECT t.id, t.crop_id AS "cropId", c.ad AS "urun", t.miktar_kg AS "miktarKg",
+        `SELECT t.id, t.crop_id AS "cropId", c.ad AS "urun", t.miktar_kg AS "miktarKg", ${KALAN} AS "kalanKg",
                 t.son_tarih::text AS "sonTarih", t.fiyat_tl_kg::float8 AS "fiyatTlKg", t.aciklama,
                 t.province, t.district, t.durum, t.created_at AS "createdAt",
                 (SELECT count(*)::int FROM pazar_sohbetler s WHERE s.talep_id = t.id) AS "teklifSayisi"
@@ -611,10 +678,11 @@ export class PazarController {
         ...(p ? [{ il: p.province, ilce: p.district }] : []),
         ...tarlalar.filter((t) => t.province).map((t) => ({ il: t.province!, ilce: t.district })),
       ]);
-      const satirlar = iller.length
-        ? await q.query<TalepSatiri & { esnafId: string; province: string }>(
-            `SELECT t.id, t.esnaf_id AS "esnafId", t.crop_id AS "cropId", c.ad AS "urun",
-                    t.miktar_kg AS "miktarKg", t.son_tarih::text AS "sonTarih",
+      const satirlar = await q.query<
+        TalepSatiri & { esnafId: string; province: string; tanidik: boolean }
+      >(
+        `SELECT t.id, t.esnaf_id AS "esnafId", t.crop_id AS "cropId", c.ad AS "urun",
+                    t.miktar_kg AS "miktarKg", ${KALAN} AS "kalanKg", ${TANIDIK} AS "tanidik", t.son_tarih::text AS "sonTarih",
                     t.fiyat_tl_kg::float8 AS "fiyatTlKg", t.aciklama, t.province, t.district,
                     t.created_at AS "createdAt", ${GORUNEN_AD} AS "esnafAdi",
                     (SELECT s.id FROM pazar_sohbetler s WHERE s.talep_id = t.id AND s.satici_id = $1) AS "sohbetId"
@@ -622,19 +690,12 @@ export class PazarController {
              JOIN users u ON u.id = t.esnaf_id LEFT JOIN pazar_profiller p ON p.user_id = t.esnaf_id
              WHERE t.durum = 'acik' AND t.son_tarih >= $2::date AND t.esnaf_id <> $1
                AND coalesce(p.durum, 'onayli') <> 'askida' AND NOT ${engelSql('$1', 't.esnaf_id')}
-               AND (${katla('t.province')} = ANY($3::text[])
+               AND (${TANIDIK} OR ${katla('t.province')} = ANY($3::text[])
                  OR (${katla('t.province')}, ${katla("coalesce(t.district, '')")}) IN
                     (SELECT a, b FROM unnest($4::text[], $5::text[]) AS x(a, b)))
              ORDER BY t.created_at DESC LIMIT 200`,
-            [
-              me.userId,
-              bugun,
-              iller,
-              komsu.map((x) => foldTr(x.il)),
-              komsu.map((x) => foldTr(x.ilce)),
-            ],
-          )
-        : [];
+        [me.userId, bugun, iller, komsu.map((x) => foldTr(x.il)), komsu.map((x) => foldTr(x.ilce))],
+      );
       const p2 = await puanlar(q, [...new Set(satirlar.map((s) => s.esnafId))]);
       const benimUrunler = await q.query<{ id: string }>(
         'SELECT id FROM pazar_urunler WHERE cropler && $1::text[]',
@@ -650,7 +711,7 @@ export class PazarController {
       }).map(({ esnafId, ...s }) => ({
         ...s,
         esnafPuan: puanOf(p2, esnafId),
-        komsu: !iller.includes(foldTr(s.province)),
+        komsu: !s.tanidik && !iller.includes(foldTr(s.province)),
       }));
       return { benim, bolge };
     });
@@ -720,7 +781,11 @@ export class PazarController {
     const { ilan, alicilar, urun } = await this.sys(async (q) => {
       const p = await this.onayliProfil(q, me, ['ciftci', 'bayi']);
       // Profil satırı kilitlenir: eşzamanlı ilan vermede sınır aşılmaz, aynı gönderim iki kez yazılmaz.
-      const eski = await this.oncekiKayit(q, 'pazar_ilanlar', 'sahip_id', me.userId, b.istemciNo);
+      const eski = await this.oncekiKayit(q, 'pazar_ilanlar', 'sahip_id', me.userId, b.istemciNo, {
+        baslik: b.baslik,
+        aciklama: b.aciklama,
+        kategori: b.kategori,
+      });
       if (eski) {
         const [e] = await q.query<{ id: string; ilanNo: number }>(
           'SELECT id, ilan_no::int AS "ilanNo" FROM pazar_ilanlar WHERE id = $1',
@@ -848,8 +913,12 @@ export class PazarController {
   }
 
   @Get('ilanlar')
-  async ilanlar(@Me() me: Principal, @Query() query: unknown) {
-    const f = parse(ilanListeSema, query);
+  async ilanlar(
+    @Me() me: Principal,
+    @Query() query: unknown,
+    @Headers('x-pazar-surum') surum?: string,
+  ) {
+    const f = parse(ilanSayfaSema, query);
     const { ilanNo, kelime } = aramaCoz(f.q);
     return this.sys(async (q) => {
       const rows = await q.query<{ sahipId: string }>(
@@ -867,7 +936,9 @@ export class PazarController {
            AND ($8::numeric IS NULL OR i.fiyat_tl <= $8)
            AND ($9::timestamptz IS NULL OR i.created_at >= $9)
            AND ($10::bigint IS NULL OR i.ilan_no = $10)
-         ORDER BY i.created_at DESC LIMIT 100`,
+           AND NOT ($11::boolean AND i.kategori = 'mahsul')
+           AND ($12::bigint IS NULL OR ${SIRA[f.sira].sonra})
+         ORDER BY ${SIRA[f.sira].sirala} LIMIT $14`,
         [
           me.userId,
           f.kategori ?? null,
@@ -879,6 +950,10 @@ export class PazarController {
           f.fiyatMax ?? null,
           sureBaslangic(f.sure, this.now()),
           ilanNo,
+          eskiUygulama(surum),
+          f.sonNo ?? null,
+          f.sonFiyat ?? null,
+          f.adet,
         ],
       );
       return this.puanEkle(q, rows);
@@ -895,7 +970,7 @@ export class PazarController {
    * Tüm ilanlar listesi bundan etkilenmez (çiftçi her ilde her ilana bakabilir).
    */
   @Get('ilanlar-oneri')
-  async ilanOneri(@Me() me: Principal) {
+  async ilanOneri(@Me() me: Principal, @Headers('x-pazar-surum') surum?: string) {
     return this.sys(async (q) => {
       const tarlalar = await q.query<{
         cropId: string | null;
@@ -929,8 +1004,9 @@ export class PazarController {
          LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
          WHERE i.aktif AND i.satildi_at IS NULL AND coalesce(p.durum, 'onayli') <> 'askida' AND ${TAZE}
            AND NOT ${engelSql('$1', 'i.sahip_id')} AND i.sahip_id <> $1
+         AND NOT ($2::boolean AND i.kategori = 'mahsul')
          ORDER BY i.created_at DESC LIMIT 400`,
-        [me.userId],
+        [me.userId, eskiUygulama(surum)],
       );
       const secilen = rows
         .map((r) => ({ r, o: oneriPuani(r, ben) }))
@@ -962,7 +1038,11 @@ export class PazarController {
   }
 
   @Get('ilanlar/:id')
-  async ilan(@Me() me: Principal, @Param('id') id: string) {
+  async ilan(
+    @Me() me: Principal,
+    @Param('id') id: string,
+    @Headers('x-pazar-surum') surum?: string,
+  ) {
     const iid = parse(uuid, id);
     return this.sys(async (q) => {
       // Görüntülenme: kişi başına günde bir; sahibin kendi bakışı sayılmaz.
@@ -980,6 +1060,9 @@ export class PazarController {
         benim: boolean;
         favoriSayisi?: number;
         sahipDurum: string | null;
+        miktarKg: number | null;
+        baslik: string;
+        aciklama: string;
       }>(
         `SELECT i.id, i.sahip_id AS "sahipId", i.kategori, i.baslik, i.aciklama, i.fiyat_tl::float8 AS "fiyatTl",
                 i.durum_urun AS "durumUrun", i.province, i.district, i.aktif, i.created_at AS "createdAt",
@@ -1001,6 +1084,10 @@ export class PazarController {
       const { sahipId, favoriSayisi, sahipDurum, ...rest } = r;
       if (!r.benim && (!r.aktif || sahipDurum === 'askida'))
         throw new NotFoundException('İlan bulunamadı');
+      if (rest.miktarKg && eskiUygulama(surum)) {
+        rest.baslik = `${rest.baslik} (1 kg fiyatı)`;
+        rest.aciklama = `Yazan fiyat 1 kilo içindir. Satılan miktar: ${rest.miktarKg.toLocaleString('tr-TR')} kg.\n${rest.aciklama}`;
+      }
       return {
         ...rest,
         // Kaç kişinin favoriye aldığını yalnız sahibi görür.
@@ -1132,19 +1219,30 @@ export class PazarController {
 
   @Post('ilanlar/:id/ilgi')
   @HttpCode(200)
-  async ilanIlgi(@Me() me: Principal, @Param('id') id: string, @Body() body: unknown) {
+  async ilanIlgi(
+    @Me() me: Principal,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Headers('x-pazar-surum') surum?: string,
+  ) {
     const iid = parse(uuid, id);
     const b = parse(ilgiSema, body ?? {});
     const sohbetId = await this.sys(async (q) => {
       await this.onayliProfil(q, me);
-      const [i] = await q.query<{ sahipId: string; aktif: boolean; satildi: boolean }>(
+      const [i] = await q.query<{
+        sahipId: string;
+        aktif: boolean;
+        satildi: boolean;
+        mahsul: boolean;
+      }>(
         `SELECT i.sahip_id AS "sahipId", (i.aktif AND coalesce(p.durum, 'onayli') <> 'askida') AS aktif,
-                (i.satildi_at IS NOT NULL) AS satildi
+                (i.satildi_at IS NOT NULL) AS satildi, (i.kategori = 'mahsul') AS mahsul
          FROM pazar_ilanlar i LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id WHERE i.id = $1`,
         [iid],
       );
       if (!i || !i.aktif) throw new NotFoundException('İlan bulunamadı');
       if (i.satildi) throw new BadRequestException('Bu ilan satıldı; yeni mesaj gönderilemez');
+      if (i.mahsul && eskiUygulama(surum)) throw new BadRequestException(GUNCELLE);
       await this.engelYok(q, me.userId, i.sahipId);
       if (i.sahipId === me.userId)
         throw new BadRequestException('Kendi ilanınıza mesaj atamazsınız');
@@ -1330,6 +1428,24 @@ export class PazarController {
         20,
         'Çok hızlı mesaj gönderiyorsunuz; biraz bekleyin',
       );
+      if (!m.istemciNo) {
+        const [e] = await q.query<{ id: number }>(
+          `SELECT id::int AS id FROM (SELECT * FROM pazar_mesajlar WHERE sohbet_id = $1 ORDER BY id DESC LIMIT 1) x
+           WHERE gonderen_id = $2 AND metin = $3 AND created_at > now() - ${TEKRAR}
+             AND teklif_fiyat IS NOT DISTINCT FROM $4::numeric AND teklif_miktar IS NOT DISTINCT FROM $5::float8`,
+          [sid, me.userId, m.metin, m.teklifFiyat ?? null, m.teklifMiktar ?? null],
+        );
+        if (e) return { mesajId: e.id, karsiId, tekrar: true };
+      }
+      if (m.teklifFiyat && !m.teklifMiktar) {
+        const [k] = await q.query(
+          `SELECT 1 FROM pazar_ilanlar WHERE id = $1 AND kategori = 'mahsul'`,
+          [s.ilanId],
+        );
+        // Miktarsız teklif, kilo fiyatı mı toplam mı belli olmadığı için anlaşmazlık çıkarır.
+        if (k || s.talepId)
+          throw new BadRequestException('Teklifte kilo fiyatını ve miktarı (kg) birlikte yazın');
+      }
       if (s.anlasmaAt && m.teklifFiyat)
         throw new BadRequestException('Bu sohbette anlaşma yapıldı; yeni teklif verilemez');
       const [r] = await q.query<{ id: number }>(
@@ -1411,6 +1527,29 @@ export class PazarController {
       const karar = teklifKabulEdilebilir(teklifler, b.mesajId, me.userId, !!s.anlasmaAt);
       if (!karar.ok) throw new BadRequestException(karar.neden);
       const t = karar.teklif;
+      // Aynı ilan ya da talep için iki ayrı sohbette eşzamanlı kabul sıraya girer.
+      if (s.talepId)
+        await q.query('SELECT 1 FROM pazar_talepler WHERE id = $1 FOR UPDATE', [s.talepId]);
+      if (s.ilanId) {
+        const [i] = await q.query<{ acik: boolean; kalan: number | null }>(
+          `SELECT (aktif AND satildi_at IS NULL) AS acik, miktar_kg AS kalan FROM pazar_ilanlar WHERE id = $1 FOR UPDATE`,
+          [s.ilanId],
+        );
+        if (!i?.acik) throw new BadRequestException('Bu ilan artık satışta değil');
+        if (i.kalan !== null) {
+          if (!t.miktar || t.miktar > i.kalan)
+            throw new BadRequestException(
+              `Satışta ${i.kalan.toLocaleString('tr-TR')} kg kaldı; miktarı buna göre yeniden teklif edin`,
+            );
+          // Anlaşılan miktar satıştan düşer; biterse ilan satıldı olur.
+          await q.query(
+            t.miktar === i.kalan
+              ? 'UPDATE pazar_ilanlar SET satildi_at = now() WHERE id = $1 AND $2::float8 > 0'
+              : 'UPDATE pazar_ilanlar SET miktar_kg = miktar_kg - $2::float8 WHERE id = $1',
+            [s.ilanId, t.miktar],
+          );
+        }
+      }
       const yazildi = await q.query(
         `UPDATE pazar_sohbetler SET anlasma_fiyat = $2, anlasma_miktar = $3, anlasma_at = now()
          WHERE id = $1 AND anlasma_at IS NULL RETURNING id`,

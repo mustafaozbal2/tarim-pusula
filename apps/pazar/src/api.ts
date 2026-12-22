@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { BEKLEMELER, hataMetni, yenidenDenenir } from './yeniden';
@@ -9,6 +10,9 @@ import { BEKLEMELER, hataMetni, yenidenDenenir } from './yeniden';
 export const API_URL = (
   process.env['EXPO_PUBLIC_API_URL'] || 'https://tarim-pusula-api.onrender.com'
 ).replace(/\/+$/, '');
+
+/** Sunucu sürüm yollamayan eski uygulamaya kilo fiyatlı ilanı göstermez; değer yalnız varlığıyla önemlidir. */
+const SURUM = Constants.expoConfig?.version ?? '0.3.0';
 
 const TOKEN_KEY = 'pazar.token';
 
@@ -64,6 +68,7 @@ async function dene(method: string, path: string, gonderilen: string | null, bod
       signal: iptal.signal,
       headers: {
         'content-type': 'application/json',
+        'x-pazar-surum': SURUM,
         ...(gonderilen ? { authorization: `Bearer ${gonderilen}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -131,6 +136,8 @@ export interface Talep {
   cropId: string;
   urun: string;
   miktarKg: number;
+  /** Henüz anlaşılmamış miktar. */
+  kalanKg: number;
   sonTarih: string;
   fiyatTlKg: number | null;
   aciklama: string | null;
@@ -144,6 +151,8 @@ export interface BolgeTalep extends Talep {
   sohbetId: string | null;
   benimUrunum: boolean;
   ayniIlce: boolean;
+  /** Bu esnafla aynı ürün için daha önce anlaştınız. */
+  tanidik: boolean;
   /** Başka ilçeden (komşu ilçe genişlemesi). */
   komsu: boolean;
 }
@@ -203,6 +212,7 @@ export interface IlanAyrinti extends Ilan {
   /** Yalnız sahibi görür. */
   favoriSayisi: number | null;
 }
+export type Sira = 'yeni' | 'ucuz' | 'pahali';
 export type Sure = '48s' | '1h' | '1a';
 export interface IlanSuzgec {
   kategori?: string;
@@ -213,6 +223,10 @@ export interface IlanSuzgec {
   fiyatMin?: number;
   fiyatMax?: number;
   sure?: Sure;
+  sira?: Sira;
+  sonNo?: number;
+  sonFiyat?: number;
+  adet?: number;
 }
 export interface SohbetOzet {
   id: string;

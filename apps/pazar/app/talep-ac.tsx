@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { api } from '../src/api';
 import { bugunTr, gun, gunEkle, kg, sayi, tl } from '../src/bicim';
@@ -15,15 +15,26 @@ const SURELER = [
   ['30', '1 ay'],
 ] as const;
 
+/** Adresteki sayıyı kullanıcının yazdığı biçime çevirir (1234.5 → "1234,5"). */
+const yazilan = (x: string | undefined) => (x && Number(x) > 0 ? x.replace('.', ',') : '');
+
 /** Esnaf ürün talebi: ürün, miktar, son tarih, isteğe bağlı fiyat beklentisi. */
 export default function TalepAc() {
   const router = useRouter();
   const urunler = useVeri(() => api.urunler());
-  const [urun, setUrun] = useState<{ id: string; ad: string } | null>(null);
-  const [miktar, setMiktar] = useState('');
+  // "Aynısını yeniden iste": eski talebin bilgileri dolu gelir, esnaf bakıp yayınlar.
+  const p = useLocalSearchParams<{
+    urun?: string;
+    miktar?: string;
+    fiyat?: string;
+    not?: string;
+  }>();
+  const [secilen, setUrun] = useState<{ id: string; ad: string } | null>(null);
+  const urun = secilen ?? urunler.veri?.find((u) => u.id === p.urun) ?? null;
+  const [miktar, setMiktar] = useState(yazilan(p.miktar));
   const [sure, setSure] = useState<(typeof SURELER)[number][0]>('3');
-  const [fiyat, setFiyat] = useState('');
-  const [aciklama, setAciklama] = useState('');
+  const [fiyat, setFiyat] = useState(yazilan(p.fiyat));
+  const [aciklama, setAciklama] = useState(p.not ?? '');
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [bitti, setBitti] = useState<{ bildirilen: number | null } | null>(null);

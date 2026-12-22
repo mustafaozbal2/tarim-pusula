@@ -226,3 +226,57 @@ test('zayıf internet: yanıtı kaybolan gönderim tek kayıt olur; talep şikâ
   await dugme(c, 'Engeli kaldır').click();
   await expect(c.getByRole('textbox', { name: 'Mesaj' })).toBeVisible();
 });
+
+test('esnaf biten talebini yeniden ister; uzun ilan listesi sayfa sayfa gelir', async ({
+  page,
+  browser,
+}) => {
+  const API = `http://127.0.0.1:${process.env['PAZAR_API_PORT'] ?? 3121}`;
+  const esnaf = await kisi(page, { rol: 'esnaf', il: 'Rize', ad: 'Rize Manav' });
+  const e = await telefon(browser, esnaf);
+  await e.goto('/talep-ac');
+  await listeden(e, 'Ürün', 'kivi', 'Kivi');
+  await e.getByRole('textbox', { name: 'Miktar' }).fill('62,5');
+  await e.getByRole('textbox', { name: 'Kilo fiyatı' }).fill('41,5');
+  await dugme(e, 'Talebi yayınla').click();
+  await dugme(e, 'Taleplerime dön').click();
+  await dugme(e, 'Talebi kapat').click();
+  await dugme(e, 'Kapat').click();
+  await dugme(e, 'Aynısını yeniden iste').click();
+  await expect(e.getByRole('button', { name: 'Ürün: Kivi' })).toBeVisible();
+  await expect(e.getByRole('textbox', { name: 'Miktar' })).toHaveValue('62,5');
+  await expect(e.getByRole('textbox', { name: 'Kilo fiyatı' })).toHaveValue('41,5');
+  await dugme(e, 'Talebi yayınla').click();
+  await dugme(e, 'Taleplerime dön').click();
+  await expect(e.getByText('62,5 kg Kivi')).toHaveCount(2);
+
+  const bayi = await kisi(page, { rol: 'bayi', il: 'Rize', ad: 'Rize Makine' });
+  for (let n = 1; n <= 30; n++)
+    expect(
+      (
+        await page.request.post(`${API}/pazar/ilanlar`, {
+          headers: { authorization: `Bearer ${bayi.token}` },
+          data: {
+            kategori: 'diger',
+            baslik: `Çay makası ${n}`,
+            aciklama: 'Yeni',
+            fiyatTl: 1000 - n,
+            durumUrun: 'sifir',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+  await e.goto('/ilanlar');
+  await e.getByRole('textbox', { name: 'İlan ara' }).fill('cay makasi');
+  await e.keyboard.press('Enter');
+  const kart = e.getByTestId('ilan-karti');
+  await expect(e.getByText(/^24\+ ilan/)).toBeVisible();
+  await expect(kart).toHaveCount(24);
+  await dugme(e, 'Daha fazla göster').click();
+  await expect(kart).toHaveCount(30);
+  await expect(dugme(e, 'Daha fazla göster')).toHaveCount(0);
+  // Sıralama bütün ilanlar üzerinde yapılır, yalnız ekrandakiler üzerinde değil.
+  await dugme(e, 'Ucuzdan pahalıya').click();
+  await expect(kart.first()).toContainText('970 TL');
+  await expect(kart).toHaveCount(24);
+});
