@@ -279,5 +279,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   yazi: { fontFamily: fontFamily.semibold, fontSize: 12 },
-  yaziOrta: { fontFamily: fontFamily.extrabold, color: '#FFFFFF' },
+  // Robot ortada geniş durur: ad kısalmadan sığsın.
+  yaziOrta: { width: 92, textAlign: 'center', fontFamily: fontFamily.extrabold, color: '#FFFFFF' },
 });

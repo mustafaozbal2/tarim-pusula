@@ -107,7 +107,7 @@ export default function HaftalikOzet() {
             ))}
           </View>
 
-          <Text style={styles.baslik}>Geçen haftanın uyarıları</Text>
+          <Text style={styles.baslik}>Uyarılar</Text>
           <View style={styles.liste} ref={hedefRef('haftalik.uyari')}>
             {o.uyarilar.length === 0 ? (
               <Text style={styles.yok}>Sakin bir haftaydı, uyarı yok</Text>

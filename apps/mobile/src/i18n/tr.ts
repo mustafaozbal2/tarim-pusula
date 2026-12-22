@@ -708,7 +708,7 @@ export const tr = {
     intro: 'Önümüzdeki aylarda ürününe göre yapılacak işler.',
     nowTitle: 'Şimdi',
     soonTitle: 'Yaklaşan',
-    empty: 'Bu ürünün iş takvimi uzman onayıyla yayınlanır',
+    empty: 'Bu ürün için hazır iş takvimi yok',
     emptyHint:
       'Ekim, budama, gübreleme gibi tarihler her yıl iklime göre değiştiği için takvim yalnız uzman onaylıysa gösterilir; tahmin yazmıyoruz. Bu arada şunlar çalışıyor:',
     askExpert: 'Uzmana sor',

@@ -650,3 +650,4 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Sulama güvenliği değişmedi:** onay penceresi, 30 dk azami süre, kayıt ve sunucu yetki kontrolü aynı.
 - **Düzeltilen yanlış yazılar:** "Tam sınırı sonra da çizebilirsin" (uygulamada sınır çizme ekranı yok); Ne Eksem sesli özetindeki "daha çok kazandıracağını sıralarım" (sıralama kazanç değil ülke açığına göredir); tanıtım turunda çubuğun yönü ters anlatılıyordu.
 - **EAS yüklemesi:** kök `.easignore` ile site, docs ve benzeri klasörler pakete girmez.
+- **Telefon denemesi (1.1.0):** Hava sayfası uygulamayı boş ekrana düşürdü. Neden: R8, `expo-gl` GLView kurucusunu sildi (expo-modules-core kuralı yalnız ExpoView'ları korur). `plugins/with-gl-koruma.js` koruma kuralını ekler; 1.1.1 (versionCode 8) ile derlendi. Aynı sürümde çevrimdışı şeridi başlıktan alt çubuğun üstüne alındı ve 3 sn gecikmeyle çıkar.

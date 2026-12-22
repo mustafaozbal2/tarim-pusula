@@ -93,7 +93,8 @@ function useSessionGate() {
  * geniş ekranda çizilir: telefon tarayıcısında içerik 2 px daralıp ölçüler kaymasın (G22).
  */
 function webFrame(windowWidth: number, wide = false) {
-  if (Platform.OS !== 'web') return { flex: 1 } as const;
+  // Zemin: alt çubuğun yuvarlak köşelerinin arkasında pencerenin siyahı görünmesin.
+  if (Platform.OS !== 'web') return { flex: 1, backgroundColor: colors.background } as const;
   // G24: yetkili ekranları web'de masaüstü genişliğinde (en çok 1040 px) açılır.
   const max = wide ? 1040 : 430;
   const framed = windowWidth > max;

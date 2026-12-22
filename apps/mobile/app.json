@@ -3,7 +3,7 @@
     "name": "Tarım Pusula",
     "slug": "tarim-pusula",
     "scheme": "tarimpusula",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "plugins": [
@@ -21,6 +21,7 @@
       "expo-secure-store",
       "./plugins/with-cleartext",
       "./plugins/with-play",
+      "./plugins/with-gl-koruma",
       "expo-sharing",
       [
         "expo-calendar",
@@ -92,7 +93,7 @@
         "REQUEST_INSTALL_PACKAGES"
       ],
       "blockedPermissions": ["READ_CONTACTS", "READ_SMS", "SYSTEM_ALERT_WINDOW"],
-      "versionCode": 7
+      "versionCode": 8
     },
     "extra": {
       "router": {

@@ -936,7 +936,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     },
     {
       hedef: 'haftalik.uyari',
-      baslik: 'Geçen haftanın uyarıları',
+      baslik: 'Uyarılar',
       metin: 'Son 7 günde arazilerin için gönderilen don, kar, rüzgâr ve yağış uyarıları.',
     },
     {
