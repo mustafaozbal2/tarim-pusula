@@ -233,9 +233,10 @@ export class PaylasController {
           ilce: string | null;
           no: number;
           durum: string;
+          miktar: number | null;
         }>(
           `SELECT baslik, fiyat_tl::float8 AS fiyat, province AS il, district AS ilce, ilan_no::int AS no,
-                  durum_urun AS durum
+                  durum_urun AS durum, miktar_kg AS miktar
            FROM pazar_ilanlar WHERE id = $1 AND aktif AND satildi_at IS NULL`,
           [b.id],
         );
@@ -244,7 +245,7 @@ export class PaylasController {
           tur: 'ilan',
           hedef: b.id,
           baslik: i.baslik,
-          metin: `${tl(i.fiyat)} · ${i.durum === 'sifir' ? 'Sıfır' : 'İkinci el'} · ${[i.ilce, i.il].filter(Boolean).join(', ')}\nİlan no: ${i.no}`,
+          metin: `${i.miktar ? `${tl(i.fiyat)}/kg · ${i.miktar.toLocaleString('tr-TR')} kg` : `${tl(i.fiyat)} · ${i.durum === 'sifir' ? 'Sıfır' : 'İkinci el'}`} · ${[i.ilce, i.il].filter(Boolean).join(', ')}\nİlan no: ${i.no}`,
           kaynak: null,
         };
       } else if (b.tur === 'kiralik') {

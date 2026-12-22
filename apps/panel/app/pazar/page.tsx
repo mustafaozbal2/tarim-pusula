@@ -40,6 +40,13 @@ const NEDEN: Record<string, string> = {
   taciz: 'Taciz',
   diger: 'Diğer',
 };
+const HEDEF: Record<string, string> = {
+  ilan: 'İlan',
+  talep: 'Talep',
+  sohbet: 'Sohbet',
+  hizmet: 'Arazime Bakan',
+  kiralik: 'Kiralık arazi',
+};
 const DURUM: Record<string, string> = {
   'onay-bekliyor': 'Onay bekliyor',
   onayli: 'Onaylı',
@@ -172,7 +179,7 @@ export default function PazarYonetim() {
           rows={sikayetler.map((s) => ({
             id: s.id,
             tarih: new Date(s.createdAt).toLocaleDateString('tr-TR'),
-            tur: s.hedefTur === 'ilan' ? 'İlan' : s.hedefTur === 'talep' ? 'Talep' : 'Sohbet',
+            tur: HEDEF[s.hedefTur] ?? s.hedefTur,
             konu: s.konu ?? '-',
             kisi: `${s.hedefAd ?? '-'}${s.hedefPazarDurum === 'askida' ? ' (askıda)' : ''}`,
             neden: `${NEDEN[s.neden] ?? s.neden}${s.aciklama ? `: ${s.aciklama}` : ''}`,
@@ -209,6 +216,21 @@ export default function PazarYonetim() {
                     }
                   >
                     İlanı kaldır
+                  </Button>
+                ) : null}{' '}
+                {s.hedefTur === 'talep' ? (
+                  <Button
+                    small
+                    variant="secondary"
+                    testId="pazar-talep-kaldir"
+                    onClick={() =>
+                      void calistir(
+                        () => api('POST', `/pazar/yonetim/talepler/${s.hedefId}/kaldir`),
+                        'Talep yayından kaldırıldı',
+                      )
+                    }
+                  >
+                    Talebi kaldır
                   </Button>
                 ) : null}{' '}
                 {s.hedefKullanici ? (

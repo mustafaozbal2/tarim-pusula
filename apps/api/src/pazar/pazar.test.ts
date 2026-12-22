@@ -10,8 +10,8 @@ import { base32Decode, hotp, totpStep } from '../auth/totp';
 import { importCropCatalog } from '../crops';
 import { migrate, systemTx } from '../db/db';
 import { createTestDb } from '../db/testdb';
-import { Places } from '../places';
-import { siralaTalepler, teklifKabulEdilebilir } from './kurallar';
+import { foldTr, Places } from '../places';
+import { katla, siralaTalepler, teklifKabulEdilebilir } from './kurallar';
 
 /** G39: Pusula Pazar — Yerel Ürün Köprüsü (talep, eşleşme, mesaj, teklif, puan) ve İlan Pazarı. */
 
@@ -493,5 +493,263 @@ describe('İlan Pazarı', () => {
       (await call('POST', `/pazar/sohbetler/${s.id}/mesaj`, ciftci.token, { metin: 'selam' }))
         .status,
     ).toBe(403);
+  });
+});
+
+describe('G55: yenileme', () => {
+  let egirdir: Kisi; // Isparta çiftçisi
+  let manav: Kisi; // Isparta esnafı
+  const kimlik = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const talep = { cropId: 'elma', miktarKg: 300, sonTarih: gunSonra(5), fiyatTlKg: 30 };
+
+  beforeAll(async () => {
+    egirdir = await login('+905321390011');
+    manav = await login('+905321390012');
+    await tarla(egirdir, 'Isparta', 'Eğirdir', 'elma-kiraz-armut-ortulu');
+    // Klavyede Türkçe harf olmadan yazılan il adı listedeki yazılışa çevrilir.
+    const p = await call('PUT', '/pazar/profil', egirdir.token, {
+      rol: 'ciftci',
+      province: 'isparta',
+      district: 'egirdir',
+      kvkk: true,
+    });
+    expect(p.body).toMatchObject({ province: 'Isparta', district: 'Eğirdir' });
+    await call('PUT', '/pazar/profil', manav.token, {
+      rol: 'esnaf',
+      isletmeAdi: 'Göller Manav',
+      vergiNo: '5554443332',
+      province: 'Isparta',
+      // İlçe yok: komşu ilçe eşleşmesi devreye girmez, yalnız il adı karşılaştırılır.
+      kvkk: true,
+    });
+    await call('POST', `/pazar/yonetim/${manav.userId}/durum`, admin.token, { durum: 'onayli' });
+  });
+
+  it('listede olmayan il reddedilir', async () => {
+    const r = await call('PUT', '/pazar/profil', yabanci.token, {
+      rol: 'ciftci',
+      province: 'Atlantis',
+      kvkk: true,
+    });
+    expect(r.status).toBe(400);
+  });
+
+  it('veritabanındaki ve koddaki harf katlaması aynı sonucu verir', async () => {
+    for (const ad of ['Isparta', 'Iğdır', 'İzmir', 'IĞDIR', 'Şanlıurfa', 'ÇANAKKALE', 'Muğla'])
+      expect((await sql<{ k: string }>(`SELECT ${katla('$1::text')} AS k`, [ad]))[0]!.k, ad).toBe(
+        foldTr(ad),
+      );
+  });
+
+  it('ürün listesi sade adlarla gelir; eski katalog kimliği de tanınır', async () => {
+    const l = (await call('GET', '/pazar/urunler', manav.token)).body;
+    expect(l.map((u: any) => u.ad)).toEqual(expect.arrayContaining(['Elma', 'Kiraz', 'Marul']));
+    expect(l.some((u: any) => /[(%]/.test(u.ad))).toBe(false);
+    // Listedeki her karşılık sulama katalogunda gerçekten vardır; katalogdaki her ürün listede bir karşılık bulur.
+    expect(
+      await sql(
+        `SELECT x FROM pazar_urunler u, unnest(u.cropler) x WHERE x NOT IN (SELECT id FROM crops)`,
+      ),
+    ).toEqual([]);
+    expect(
+      await sql(
+        `SELECT id FROM crops c WHERE NOT EXISTS (SELECT 1 FROM pazar_urunler u WHERE c.id = ANY(u.cropler))`,
+      ),
+    ).toEqual([]);
+    expect(
+      (await call('GET', '/pazar/profil', egirdir.token)).body.urunlerim.map((u: any) => u.ad),
+    ).toEqual(['Elma', 'Kiraz', 'Armut']);
+    expect((await call('GET', '/pazar/urunler/yok-boyle/fiyat', manav.token)).status).toBe(400);
+  });
+
+  it('ürün fiyatı: kaynaklı, en yeni gün, kendi ili önce; eski fiyat ve başka ürün çıkmaz', async () => {
+    await sql(
+      `INSERT INTO market_sources(id, name, url, license_note) VALUES ('t-hal', 'Test Hal', 'https://x.test', 't')`,
+    );
+    await sql(
+      `INSERT INTO market_places(id, source_id, name, province) VALUES ('h-ist', 't-hal', 'İstanbul Hali', 'İstanbul'), ('h-isp', 't-hal', 'Isparta Hali', 'Isparta')`,
+    );
+    const ekle = (yer: string, ad: string, crop: string | null, en: number, gun: number) =>
+      sql(
+        `INSERT INTO market_prices(source_id, place_id, crop_id, product_name, price_min, price_max, price_date, fetched_at, source_version, source_url, raw_sha256)
+         VALUES ('t-hal', $1, $2, $3, $4::numeric, $4::numeric + 5, $5::date, now(), 'v1', 'https://x.test', repeat('a', 64))`,
+        [yer, crop, ad, en, gunSonra(-gun)],
+      );
+    await ekle('h-ist', 'ELMA (STARKING)', null, 30, 1);
+    await ekle('h-isp', 'Elma', null, 25, 2);
+    await ekle('h-isp', 'Elma', null, 10, 9);
+    await ekle('h-isp', 'Elmalı turta', null, 99, 0);
+    await ekle('h-ist', 'Domates', 'domates', 40, 20);
+    const f = await call('GET', '/pazar/urunler/elma/fiyat', manav.token);
+    expect(f.body.map((x: any) => [x.yer, x.urunAdi, x.enAz, x.enCok])).toEqual([
+      ['Isparta Hali', 'Elma', 25, 30],
+      ['İstanbul Hali', 'ELMA (STARKING)', 30, 35],
+    ]);
+    expect((await call('GET', '/pazar/urunler/domates/fiyat', manav.token)).body).toEqual([]);
+  });
+
+  it('Isparta: çiftçi kendi ilinin talebini görür; aynı gönderim iki kez talep açmaz', async () => {
+    const b = { ...talep, istemciNo: kimlik(1) };
+    const [a, c] = await Promise.all([
+      call('POST', '/pazar/talepler', manav.token, b),
+      call('POST', '/pazar/talepler', manav.token, b),
+    ]);
+    expect([a.status, c.status]).toEqual([201, 201]);
+    expect(a.body.id).toBe(c.body.id);
+    const l = await call('GET', '/pazar/talepler', egirdir.token);
+    expect(l.body.bolge).toHaveLength(1);
+    expect(l.body.bolge[0]).toMatchObject({ id: a.body.id, komsu: false, benimUrunum: true });
+  });
+
+  it('aynı mesaj ve ilan yeniden gelirse tek kayıt; başkasının aynı kimliği etkilenmez', async () => {
+    const t = (await call('GET', '/pazar/talepler', egirdir.token)).body.bolge[0].id;
+    const i = { metin: 'Elmam hazır', istemciNo: kimlik(2) };
+    const s1 = await call('POST', `/pazar/talepler/${t}/ilgi`, egirdir.token, i);
+    const s2 = await call('POST', `/pazar/talepler/${t}/ilgi`, egirdir.token, i);
+    expect(s2.body.sohbetId).toBe(s1.body.sohbetId);
+    jobs.length = 0;
+    const yol = `/pazar/sohbetler/${s1.body.sohbetId}/mesaj`;
+    const m = { metin: 'Kaç kasa?', istemciNo: kimlik(3) };
+    const r1 = await call('POST', yol, manav.token, m);
+    const r2 = await call('POST', yol, manav.token, m);
+    expect(r2.body.id).toBe(r1.body.id);
+    expect(jobs).toHaveLength(1);
+    // Kimlik kişiye özeldir.
+    expect((await call('POST', yol, egirdir.token, m)).body.id).not.toBe(r1.body.id);
+    const d = await call('GET', `/pazar/sohbetler/${s1.body.sohbetId}`, egirdir.token);
+    expect(d.body.mesajlar.map((x: any) => x.metin)).toEqual([
+      'Elmam hazır',
+      'Kaç kasa?',
+      'Kaç kasa?',
+    ]);
+
+    const ilan = {
+      kategori: 'ekipman',
+      baslik: 'Elma sandığı',
+      aciklama: '50 adet',
+      fiyatTl: 2500,
+      durumUrun: 'ikinci-el',
+      istemciNo: kimlik(4),
+    };
+    const [a, b] = await Promise.all([
+      call('POST', '/pazar/ilanlar', egirdir.token, ilan),
+      call('POST', '/pazar/ilanlar', egirdir.token, ilan),
+    ]);
+    expect(a.body).toEqual(b.body);
+    expect((await call('GET', '/pazar/ilanlarim', egirdir.token)).body).toHaveLength(1);
+    // Türkçe harfsiz arama ve il süzgeci.
+    for (const q of ['q=sandigi', 'q=SANDIĞI', 'il=ISPARTA', 'il=isparta&ilce=egirdir'])
+      expect(
+        (await call('GET', `/pazar/ilanlar?${encodeURI(q)}`, manav.token)).body,
+        q,
+      ).toHaveLength(1);
+  });
+
+  it('500 mesajı geçen sohbette en yeni mesaj görünür', async () => {
+    const s = (await call('GET', '/pazar/sohbetler', egirdir.token)).body[0].id;
+    await sql(
+      `INSERT INTO pazar_mesajlar(sohbet_id, gonderen_id, metin)
+       SELECT $1, $2, 'dolgu ' || n FROM generate_series(1, 520) n`,
+      [s, egirdir.userId],
+    );
+    await sql(
+      `UPDATE pazar_mesajlar SET created_at = now() - interval '1 hour' WHERE sohbet_id = $1`,
+      [s],
+    );
+    const r = await call('POST', `/pazar/sohbetler/${s}/mesaj`, manav.token, { metin: 'en son' });
+    const d = await call('GET', `/pazar/sohbetler/${s}`, egirdir.token);
+    expect(d.body.mesajlar).toHaveLength(500);
+    expect(d.body.mesajlar.at(-1)).toMatchObject({ id: r.body.id, metin: 'en son' });
+    expect(d.body.eskiVar).toBe(true);
+  });
+
+  it('okunmamış sayısı; sohbet açılınca sıfırlanır', async () => {
+    const s = (await call('GET', '/pazar/sohbetler', egirdir.token)).body[0].id;
+    await call('POST', `/pazar/sohbetler/${s}/mesaj`, manav.token, { metin: 'Orada mısınız?' });
+    expect((await call('GET', '/pazar/okunmamis', egirdir.token)).body).toEqual({ n: 1 });
+    await call('GET', `/pazar/sohbetler/${s}`, egirdir.token);
+    expect((await call('GET', '/pazar/okunmamis', egirdir.token)).body).toEqual({ n: 0 });
+  });
+
+  it('mahsul ilanı: ürün ve miktar ister, o ürünü arayan bölge esnafına haber gider', async () => {
+    const ilan = {
+      kategori: 'mahsul',
+      baslik: 'Eğirdir elması',
+      aciklama: 'Soğuk havada, kasalı.',
+      fiyatTl: 32.5,
+      durumUrun: 'sifir',
+    };
+    expect((await call('POST', '/pazar/ilanlar', egirdir.token, ilan)).status).toBe(400);
+    expect(
+      (
+        await call('POST', '/pazar/ilanlar', egirdir.token, {
+          ...ilan,
+          kategori: 'ekipman',
+          cropId: 'elma',
+          miktarKg: 5,
+        })
+      ).status,
+    ).toBe(400);
+    jobs.length = 0;
+    const r = await call('POST', '/pazar/ilanlar', egirdir.token, {
+      ...ilan,
+      cropId: 'elma',
+      miktarKg: 800,
+    });
+    expect(r.status).toBe(201);
+    expect(jobs.map((j) => j.userId)).toEqual([manav.userId]);
+    expect(jobs[0]!.title).toContain('Elma');
+    const d = await call('GET', `/pazar/ilanlar/${r.body.id}`, manav.token);
+    expect(d.body).toMatchObject({ urun: 'Elma', miktarKg: 800, fiyatTl: 32.5 });
+    expect(JSON.stringify(d.body)).not.toContain('sahipDurum');
+
+    // Düzeltme yalnız sahibine açık.
+    const yeni = { baslik: 'Eğirdir elması, 1. sınıf', aciklama: 'Kasalı.', miktarKg: 600 };
+    expect((await call('PUT', `/pazar/ilanlar/${r.body.id}`, manav.token, yeni)).status).toBe(404);
+    expect((await call('PUT', `/pazar/ilanlar/${r.body.id}`, egirdir.token, yeni)).status).toBe(
+      200,
+    );
+    expect((await call('GET', `/pazar/ilanlar/${r.body.id}`, manav.token)).body).toMatchObject({
+      baslik: 'Eğirdir elması, 1. sınıf',
+      miktarKg: 600,
+    });
+
+    // Satılan ilana yeni görüşme açılamaz.
+    await call('POST', `/pazar/ilanlar/${r.body.id}/satildi`, egirdir.token);
+    const g = await call('POST', `/pazar/ilanlar/${r.body.id}/ilgi`, manav.token, {
+      metin: 'Var mı?',
+    });
+    expect(g.status).toBe(400);
+    expect(g.body.message).toContain('satıldı');
+  });
+
+  it('yönetici talebi kaldırır; süresi geçen ve askıdaki esnafın talebi kapanır', async () => {
+    const ac = async (n: number) =>
+      (await call('POST', '/pazar/talepler', manav.token, { ...talep, istemciNo: kimlik(n) })).body
+        .id as string;
+    const gorunen = async () =>
+      (await call('GET', '/pazar/talepler', egirdir.token)).body.bolge.map((x: any) => x.id);
+    const kaldirilan = await ac(20);
+    const eski = await ac(21);
+    const acik = await ac(22);
+    const yol = `/pazar/yonetim/talepler/${kaldirilan}/kaldir`;
+    expect((await call('POST', yol, egirdir.token)).status).toBe(403);
+    expect((await call('POST', yol, adminMfasiz.token)).status).toBe(403);
+    expect((await call('POST', yol, admin.token)).status).toBe(200);
+    await sql(`UPDATE pazar_talepler SET son_tarih = current_date - 3 WHERE id = $1`, [eski]);
+    expect(await gorunen()).toContain(acik);
+    expect(await gorunen()).not.toContain(kaldirilan);
+    expect((await call('POST', `/pazar/talepler/${eski}/ilgi`, egirdir.token)).status).toBe(400);
+
+    const ilan = (await call('GET', '/pazar/ilanlarim', egirdir.token)).body.find(
+      (x: any) => !x.satildi,
+    );
+    await call('POST', `/pazar/yonetim/${manav.userId}/durum`, admin.token, { durum: 'askida' });
+    expect(await gorunen()).toEqual([]);
+    expect((await call('POST', `/pazar/talepler/${acik}/ilgi`, egirdir.token)).status).toBe(400);
+    // Askıdaki ilan sahibinin ilanı da ayrıntıda ve iletişimde kapanır.
+    await call('POST', `/pazar/yonetim/${egirdir.userId}/durum`, admin.token, { durum: 'askida' });
+    expect((await call('GET', `/pazar/ilanlar/${ilan.id}`, bayi.token)).status).toBe(404);
+    expect((await call('POST', `/pazar/ilanlar/${ilan.id}/ilgi`, bayi.token)).status).toBe(404);
   });
 });
