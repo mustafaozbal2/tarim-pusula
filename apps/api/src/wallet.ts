@@ -34,6 +34,7 @@ export const EXPORT_COVERAGE: Record<string, { key: string } | { excluded: strin
   hizmet_puanlari: { key: 'arazimeBakan' },
   // G44: favoriler pazarDisaAktar'da; arazi kiralama kiralamaDisaAktar ile; paylaşımlar paylasimDisaAktar ile.
   pazar_favoriler: { key: 'pazar' },
+  pazar_engeller: { key: 'pazar' },
   goruntulenmeler: {
     excluded: 'görüntülenme sayacının tekrar engelleme anahtarı (kim, hangi gün); içerik taşımaz',
   },
