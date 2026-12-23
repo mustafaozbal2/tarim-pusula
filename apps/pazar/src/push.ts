@@ -53,6 +53,7 @@ export function bildirimYazisi(b: BildirimDurumu | null): string {
 export function bildirimYolu(data: Record<string, unknown> | null | undefined): string | null {
   if (typeof data?.['ilanId'] === 'string') return `/ilan/${data['ilanId']}`;
   if (typeof data?.['sohbetId'] === 'string') return `/sohbet/${data['sohbetId']}`;
+  if (data?.['kind'] === 'pazar-arama') return '/aradiklarim';
   if (data?.['kind'] === 'pazar-talep' || data?.['kind'] === 'pazar-onay') return '/';
   return null;
 }

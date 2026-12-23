@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Metin';
 import { r, yazi } from './ui';
 
 /** Karşı tarafın baş harfi. */

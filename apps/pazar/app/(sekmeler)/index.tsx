@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/Metin';
 import { api, type BenimTalep, type BolgeTalep } from '../../src/api';
 import { bugunTr, gun, kg, puanYazi, tl } from '../../src/bicim';
 import { HalFiyatlari } from '../../src/HalFiyati';

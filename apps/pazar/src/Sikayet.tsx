@@ -1,6 +1,7 @@
 import { MIN_TOUCH_TARGET } from '@tarim/ui';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Text } from './Metin';
 import { api, SIKAYET_NEDENLERI, type SikayetNeden } from './api';
 import { Ikon } from './Ikon';
 import { Alan, Dugme, Kart, Not, r, Secim, Yanyana, Yazi, yazi } from './ui';

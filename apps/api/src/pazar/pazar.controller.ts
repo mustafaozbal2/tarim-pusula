@@ -831,6 +831,7 @@ export class PazarController {
         baslik: b.baslik,
         aciklama: b.aciklama,
         kategori: b.kategori,
+        fiyat_tl: b.fiyatTl.toFixed(2),
       });
       if (eski) {
         const [e] = await q.query<{ id: string; ilanNo: number }>(

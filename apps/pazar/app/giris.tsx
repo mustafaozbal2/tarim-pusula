@@ -3,6 +3,7 @@ import { Image, View } from 'react-native';
 import { api } from '../src/api';
 import { telefon } from '../src/bicim';
 import { ac } from '../src/iletisim';
+import { useYaziBoyutu, yaziBoyutuYaz } from '../src/ayar';
 import { useOturum } from '../src/oturum';
 import { Alan, Dugme, Kart, Not, Onay, Sayfa, Secim, Yazi } from '../src/ui';
 import { Ust } from '../src/Ust';
@@ -12,6 +13,7 @@ const SITE = process.env['EXPO_PUBLIC_SITE_URL'] ?? 'https://tarimpusula.onrende
 /** Giriş: Tarım Pusula hesabıyla (telefon + şifre). Hesabı olmayan esnaf/bayi burada SMS ile kayıt olur. */
 export default function Giris() {
   const { girisYapildi } = useOturum();
+  const yaziBoyutu = useYaziBoyutu();
   const [kip, setKip] = useState<'giris' | 'kayit' | 'sifre'>('giris');
   const [tel, setTel] = useState('');
   const [sifre, setSifre] = useState('');
@@ -186,6 +188,11 @@ export default function Giris() {
           <Dugme etiket="SMS kodu gönder" mesgul={mesgul} onPress={() => void kodIste()} />
         )}
       </Kart>
+      <Dugme
+        etiket={yaziBoyutu === 'large' ? 'Yazıyı küçült' : 'Yazıyı büyüt'}
+        tur="yazi"
+        onPress={() => yaziBoyutuYaz(yaziBoyutu === 'large' ? 'normal' : 'large')}
+      />
       <Yazi soluk>
         Telefon numaranız diğer kullanıcılara gösterilmez. Alıcı ve satıcı uygulama içinden
         mesajlaşır.

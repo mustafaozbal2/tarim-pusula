@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../src/Metin';
 import { api, KATEGORILER, type Kategori } from '../src/api';
 import { kg, sayi, telefon, tl } from '../src/bicim';
 import { FotoYerleri, SecilenResim, type SecilenFoto } from '../src/Fotolar';

@@ -1,14 +1,28 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/Metin';
 import { api } from '../../src/api';
 import { Ikon, type IkonAdi } from '../../src/Ikon';
 import { ac } from '../../src/iletisim';
 import { yer } from '../../src/IlanKarti';
 import { OnayliDugme } from '../../src/OnayliDugme';
+import { useYaziBoyutu, yaziBoyutuYaz } from '../../src/ayar';
 import { useOturum } from '../../src/oturum';
 import { ayarlariAc, bildirimYazisi } from '../../src/push';
-import { Hata, Not, r, Rozet, Sayfa, useOdak, useVeri, yazi } from '../../src/ui';
+import {
+  Hata,
+  Kart,
+  Not,
+  r,
+  Rozet,
+  Sayfa,
+  Secim,
+  useOdak,
+  useVeri,
+  yazi,
+  Yazi,
+} from '../../src/ui';
 import { Ust } from '../../src/Ust';
 import { Harf } from '../../src/Harf';
 
@@ -22,7 +36,8 @@ const DURUM = {
 
 export default function Hesabim() {
   const router = useRouter();
-  const { profil, profilHata, profilYenile, bildirim, bildirimKur, cikis } = useOturum();
+  const { profil, profilHata, profilYenile, bildirim, bildirimKur, aramaYeni, cikis } = useOturum();
+  const yaziBoyutu = useYaziBoyutu();
   const p = profil?.profil;
   const sayilar = useVeri(async () => {
     const [ilan, fav] = await Promise.all([api.ilanlarim(), api.favoriler()]);
@@ -72,6 +87,12 @@ export default function Hesabim() {
         ) : null}
         <Satir ikon="kalp" ad="Favorilerim" onPress={() => router.push('/favoriler')} />
         <Satir
+          ikon="ara"
+          ad="Aradıklarım"
+          alt={aramaYeni ? `${aramaYeni} yeni ilan çıktı` : 'Çıkınca haber verilen aramalar'}
+          onPress={() => router.push('/aradiklarim')}
+        />
+        <Satir
           ikon="kalem"
           ad="Profil bilgilerim"
           alt="Hesap türü, ad, il ve ilçe"
@@ -88,6 +109,18 @@ export default function Hesabim() {
           }}
         />
       </View>
+
+      <Kart>
+        <Yazi kalin>Yazı boyutu</Yazi>
+        <Secim
+          secenekler={[
+            ['normal', 'Normal'],
+            ['large', 'Büyük'],
+          ]}
+          deger={yaziBoyutu}
+          sec={yaziBoyutuYaz}
+        />
+      </Kart>
 
       <View style={s.liste}>
         <Satir

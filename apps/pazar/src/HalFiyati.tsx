@@ -1,5 +1,6 @@
 import { elevation, radius } from '@tarim/ui';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Metin';
 import { api } from './api';
 import { bugunTr, gun, tl } from './bicim';
 import { Ikon } from './Ikon';

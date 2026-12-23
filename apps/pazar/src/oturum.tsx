@@ -19,6 +19,8 @@ interface Oturum {
   profilHata: string | null;
   bildirim: BildirimDurumu | null;
   okunmamis: number;
+  /** Kayıtlı aramalara çıkan yeni ilan sayısı. */
+  aramaYeni: number;
   okunmamisYenile: () => Promise<void>;
   bildirimKur: () => Promise<void>;
   girisYapildi: (token: string) => Promise<void>;
@@ -35,6 +37,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   const [profilHata, setProfilHata] = useState<string | null>(null);
   const [bildirim, setBildirim] = useState<BildirimDurumu | null>(null);
   const [okunmamis, setOkunmamis] = useState(0);
+  const [aramaYeni, setAramaYeni] = useState(0);
   const jeton = useRef<string | null>(null);
 
   const profilYenile = useCallback(async () => {
@@ -47,7 +50,9 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   }, []);
   const okunmamisYenile = useCallback(async () => {
     try {
-      setOkunmamis((await api.okunmamis()).n);
+      const s = await api.okunmamis();
+      setOkunmamis(s.n);
+      setAramaYeni(s.arama);
     } catch {
       // Sayı süs değildir ama ekranı durdurmaz; sonraki odaklanmada yeniden alınır.
     }
@@ -63,6 +68,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
       setGirisli(false);
       setProfil(null);
       setOkunmamis(0);
+      setAramaYeni(0);
     });
     void (async () => {
       if (await tokenYukle()) {
@@ -83,6 +89,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
       profilHata,
       bildirim,
       okunmamis,
+      aramaYeni,
       okunmamisYenile,
       bildirimKur,
       profilYenile,
@@ -103,6 +110,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
         setProfil(null);
         setBildirim(null);
         setOkunmamis(0);
+        setAramaYeni(0);
       },
     }),
     [
@@ -112,6 +120,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
       profilHata,
       bildirim,
       okunmamis,
+      aramaYeni,
       okunmamisYenile,
       bildirimKur,
       profilYenile,

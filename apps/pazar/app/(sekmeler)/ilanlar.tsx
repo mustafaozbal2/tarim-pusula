@@ -1,9 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../src/Metin';
 import {
   api,
   KATEGORILER,
+  type AramaKosulu,
   type IlanSuzgec,
   type Ilan,
   type Kategori,
@@ -14,6 +16,8 @@ import { sayi, tl } from '../../src/bicim';
 import { Ikon } from '../../src/Ikon';
 import { IlanIzgara, IlanSeridi } from '../../src/IlanKarti';
 import { kategoriRengi } from '../../src/IlanFoto';
+import { useOlcek } from '../../src/ayar';
+import { alarmKurulur } from '../../src/arama';
 import { useOturum } from '../../src/oturum';
 import { YerSec } from '../../src/Sec';
 import {
@@ -64,7 +68,11 @@ const BOS = { il: '', ilce: '', min: '', max: '', sure: '' as Sure | '', durum: 
 export default function Ilanlar() {
   const router = useRouter();
   const p = useLocalSearchParams<{ kategori?: string }>();
-  const { profil } = useOturum();
+  const { profil, aramaYeni } = useOturum();
+  const olcek = useOlcek();
+  const [kayit, setKayit] = useState<{ anahtar: string; metin: string; hata?: boolean } | null>(
+    null,
+  );
   const [kategori, setKategori] = useState<Kategori | ''>('');
   const [ara, setAra] = useState('');
   const [f, setF] = useState<Omit<typeof BOS, 'durum'> & { durum: '' | 'sifir' | 'ikinci-el' }>(
@@ -149,6 +157,46 @@ export default function Ilanlar() {
   ]
     .filter(Boolean)
     .join(' · ');
+
+  const kosul: AramaKosulu = {
+    kategori: kategori || null,
+    kelime: aranan ?? null,
+    il: suzgec.il ?? null,
+    ilce: suzgec.ilce ?? null,
+    durumUrun: (suzgec.durumUrun as 'sifir' | 'ikinci-el' | undefined) ?? null,
+    fiyatMin: suzgec.fiyatMin ?? null,
+    fiyatMax: suzgec.fiyatMax ?? null,
+  };
+  // Kaydedildi yazısı yalnız o arama ekrandayken durur.
+  const anahtar = JSON.stringify(kosul);
+  const alarmKur = async () => {
+    try {
+      const x = await api.aramaKaydet(kosul);
+      setKayit({
+        anahtar,
+        metin: x.yeni
+          ? 'Kaydedildi. Uygun ilan çıkınca İlanlar sayfasında görürsünüz.'
+          : 'Bu arama zaten kayıtlı.',
+      });
+    } catch (e) {
+      setKayit({ anahtar, metin: (e as Error).message, hata: true });
+    }
+  };
+  const alarm =
+    alarmKurulur(kosul) && profil?.profil?.durum === 'onayli' ? (
+      kayit?.anahtar === anahtar ? (
+        <>
+          <Not ton={kayit.hata ? 'hata' : 'bilgi'}>{kayit.metin}</Not>
+          <Dugme
+            etiket="Kayıtlı aramalarım"
+            tur="ikinci"
+            onPress={() => router.push('/aradiklarim')}
+          />
+        </>
+      ) : (
+        <Dugme etiket="Çıkınca haber ver" ikon="zil" tur="ikinci" onPress={() => void alarmKur()} />
+      )
+    ) : null;
 
   return (
     <Sayfa
@@ -286,7 +334,11 @@ export default function Ilanlar() {
               accessibilityState={{ selected: secili }}
               accessibilityLabel={ad}
               onPress={() => setKategori(secili ? '' : k)}
-              style={({ pressed }) => [s.kategori, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [
+                s.kategori,
+                { width: 76 * olcek },
+                pressed && { opacity: 0.8 },
+              ]}
             >
               <View style={[s.daire, { backgroundColor: secili ? r.forest : zemin }]}>
                 <Ikon ad={k} boy={27} renk={secili ? '#FFFFFF' : cizgi} kalinlik={1.8} />
@@ -301,6 +353,14 @@ export default function Ilanlar() {
           );
         })}
       </ScrollView>
+
+      {aramaYeni && !suzgecVar ? (
+        <Dugme
+          etiket={`Aradığınız ${aramaYeni} yeni ilan çıktı`}
+          ikon="zil"
+          onPress={() => router.push('/aradiklarim')}
+        />
+      ) : null}
 
       {!suzgecVar && oneri.veri?.length ? (
         <>
@@ -321,6 +381,7 @@ export default function Ilanlar() {
         </View>
         {suzgecVar ? <Dugme etiket="Temizle" tur="yazi" onPress={temizle} /> : null}
       </View>
+      {alarm}
       {(liste?.length ?? 0) > 1 ? (
         <Secim kaydir secenekler={SIRALAR} deger={sira} sec={setSira} />
       ) : null}

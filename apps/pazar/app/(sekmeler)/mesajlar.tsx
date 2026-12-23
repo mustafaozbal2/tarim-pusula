@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/Metin';
 import { api, type SohbetOzet } from '../../src/api';
 import { zaman } from '../../src/bicim';
 import { Harf } from '../../src/Harf';

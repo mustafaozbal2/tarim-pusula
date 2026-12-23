@@ -240,6 +240,21 @@ export interface SohbetOzet {
   anlasildi: boolean;
   sonMesajAt: string;
 }
+export interface AramaKosulu {
+  kategori?: Kategori | null;
+  kelime?: string | null;
+  il?: string | null;
+  ilce?: string | null;
+  durumUrun?: 'sifir' | 'ikinci-el' | null;
+  fiyatMin?: number | null;
+  fiyatMax?: number | null;
+}
+export interface KayitliArama extends AramaKosulu {
+  id: string;
+  bildirim: boolean;
+  /** Son bakıştan beri çıkan uygun ilan. */
+  yeni: number;
+}
 export interface HalFiyati {
   urunAdi: string;
   yer: string;
@@ -338,6 +353,14 @@ export const api = {
       .join('&');
     return istek<Ilan[]>('GET', `/pazar/ilanlar${s ? '?' + s : ''}`);
   },
+  aramalar: () => istek<KayitliArama[]>('GET', '/pazar/aramalar'),
+  aramaKaydet: (b: AramaKosulu) =>
+    istek<{ id: string; yeni: boolean }>('POST', '/pazar/aramalar', b),
+  aramaIlanlari: (id: string) =>
+    istek<(Ilan & { yeniMi: boolean })[]>('GET', `/pazar/aramalar/${q(id)}/ilanlar`),
+  aramaBildirim: (id: string, bildirim: boolean) =>
+    istek('PUT', `/pazar/aramalar/${q(id)}`, { bildirim }),
+  aramaSil: (id: string) => istek('DELETE', `/pazar/aramalar/${q(id)}`),
   ilanOneri: () => istek<Ilan[]>('GET', '/pazar/ilanlar-oneri'),
   favoriler: () => istek<Ilan[]>('GET', '/pazar/favoriler'),
   favoriEkle: (id: string) =>
@@ -378,7 +401,7 @@ export const api = {
   sohbet: (id: string) => istek<Sohbet>('GET', `/pazar/sohbetler/${q(id)}`),
   engelle: (sohbetId: string) => istek('POST', `/pazar/sohbetler/${q(sohbetId)}/engel`),
   engelKaldir: (sohbetId: string) => istek('DELETE', `/pazar/sohbetler/${q(sohbetId)}/engel`),
-  okunmamis: () => istek<{ n: number }>('GET', '/pazar/okunmamis'),
+  okunmamis: () => istek<{ n: number; arama: number }>('GET', '/pazar/okunmamis'),
   mesaj: (
     id: string,
     b: { metin: string; teklifFiyat?: number; teklifMiktar?: number; istemciNo: string },

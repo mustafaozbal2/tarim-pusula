@@ -1,7 +1,8 @@
 import { fontFamily } from '@tarim/ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Metin';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Pazar tentesi: amblemdeki sarı-beyaz şeritli tente, üst bandın altında. Süs. */

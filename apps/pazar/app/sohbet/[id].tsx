@@ -1,14 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../src/Metin';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type Mesaj, type Sohbet } from '../../src/api';
 import { bugunTr, gun, gunTr, kg, puanYazi, sayi, tl, zaman } from '../../src/bicim';
@@ -18,6 +11,8 @@ import { useGonderim } from '../../src/kimlik';
 import { Klavye } from '../../src/Klavye';
 import { OnayliDugme } from '../../src/OnayliDugme';
 import { useOturum } from '../../src/oturum';
+import { gondermedenUyari } from '../../src/risk';
+import { RiskNotu } from '../../src/RiskNotu';
 import { Sikayet } from '../../src/Sikayet';
 import {
   Alan,
@@ -184,6 +179,7 @@ export default function SohbetEkrani() {
                   <Text style={st.gun}>{g}</Text>
                 ) : null}
                 <Balon m={x} teklif={x.teklifFiyat ? teklifYazisi(x) : null} />
+                {!x.benim ? <RiskNotu metin={x.metin} /> : null}
               </View>
             );
           })}
@@ -298,6 +294,7 @@ export default function SohbetEkrani() {
                   {kilo && f && m ? <Yazi soluk>Toplam {tl(f * m)}</Yazi> : null}
                 </View>
               ) : null}
+              {gondermedenUyari(metin) ? <Not ton="bilgi">{gondermedenUyari(metin)}</Not> : null}
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                 {!s.anlasma ? (
                   <Pressable

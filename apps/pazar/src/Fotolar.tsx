@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Metin';
 import { sigdir } from './foto';
 import { Ikon } from './Ikon';
 import { Not, r, yazi } from './ui';

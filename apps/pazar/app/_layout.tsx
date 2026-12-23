@@ -74,6 +74,7 @@ function Gezgin() {
       <Stack.Screen name="ilan/[id]" options={{ title: 'İlan' }} />
       <Stack.Screen name="ilan-duzelt/[id]" options={{ title: 'İlanı düzelt' }} />
       <Stack.Screen name="ilanlarim" options={{ title: 'İlanlarım' }} />
+      <Stack.Screen name="aradiklarim" options={{ title: 'Aradıklarım' }} />
       <Stack.Screen name="favoriler" options={{ title: 'Favorilerim' }} />
       <Stack.Screen name="sohbet/[id]" options={{ title: 'Mesaj' }} />
     </Stack>

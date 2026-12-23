@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../src/Metin';
 import { api, kategoriAdi } from '../../src/api';
 import { bugunTr, gun, gunTr, kg, puanYazi, sayi, tl } from '../../src/bicim';
 import { GuvenliAlisveris } from '../../src/GuvenliAlisveris';
@@ -12,6 +13,7 @@ import { ilanFiyati, yer } from '../../src/IlanKarti';
 import { ac, paylasMenusu, telefonGoster, whatsappAdresi } from '../../src/iletisim';
 import { useGonderim } from '../../src/kimlik';
 import { OnayliDugme } from '../../src/OnayliDugme';
+import { RiskNotu } from '../../src/RiskNotu';
 import { Sikayet } from '../../src/Sikayet';
 import {
   Alan,
@@ -277,6 +279,7 @@ export default function IlanAyrintiSayfasi() {
       <Kart>
         <Yazi kalin>Açıklama</Yazi>
         <Yazi>{i.aciklama}</Yazi>
+        {!i.benim ? <RiskNotu metin={`${i.baslik}. ${i.aciklama}`} /> : null}
       </Kart>
       {i.cropId ? <HalFiyatlari urunId={i.cropId} baslik={i.urun ?? undefined} /> : null}
       {i.fiyatGecmisi.length > 1 ? (

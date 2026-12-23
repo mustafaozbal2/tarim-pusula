@@ -9,12 +9,11 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { Text, TextInput } from './Metin';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ikon, type IkonAdi } from './Ikon';
 import { Klavye } from './Klavye';
@@ -473,6 +472,12 @@ export function useOdak(yenile: () => unknown) {
 /** Yüklenirken içeriğin yerini tutan gri kartlar. */
 export function Yukleniyor({ kart = 3 }: { kart?: number }) {
   const [o] = useState(() => new Animated.Value(0.45));
+  // Zayıf ağda ya da sunucu uyanırken gri kart uzun sürer; ne olduğu yazıyla söylenir.
+  const [yavas, setYavas] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setYavas(true), 5_000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const a = Animated.loop(
       Animated.sequence([
@@ -489,6 +494,7 @@ export function Yukleniyor({ kart = 3 }: { kart?: number }) {
   }, [o]);
   return (
     <View accessibilityLabel="Yükleniyor" style={{ gap: 14 }}>
+      {yavas ? <Not ton="bilgi">Bağlantı yavaş. Biraz bekleyin, sayfa gelecek.</Not> : null}
       {Array.from({ length: kart }, (_, i) => (
         <Animated.View key={i} style={[s.kart, { opacity: o }]}>
           <View style={[s.iskelet, { width: '45%' }]} />

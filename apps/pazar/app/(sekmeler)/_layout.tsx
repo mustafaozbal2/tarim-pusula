@@ -2,6 +2,7 @@ import { colors, fontFamily, TAB_LABEL_FONT_SIZE } from '@tarim/ui';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOlcek } from '../../src/ayar';
 import { Ikon, type IkonAdi } from '../../src/Ikon';
 import { useOturum } from '../../src/oturum';
 
@@ -12,16 +13,17 @@ const ikon = (ad: IkonAdi) =>
 
 export default function Sekmeler() {
   const { bottom } = useSafeAreaInsets();
-  const { okunmamis } = useOturum();
+  const { okunmamis, aramaYeni } = useOturum();
+  const olcek = useOlcek();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.forest,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: TAB_LABEL_FONT_SIZE, fontFamily: fontFamily.bold },
+        tabBarLabelStyle: { fontSize: TAB_LABEL_FONT_SIZE * olcek, fontFamily: fontFamily.bold },
         tabBarStyle: {
-          height: 70 + bottom,
+          height: Math.round(70 * olcek) + bottom,
           paddingTop: 6,
           paddingBottom: 8 + bottom,
           borderTopWidth: 0,
@@ -32,7 +34,15 @@ export default function Sekmeler() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Pazar', tabBarIcon: ikon('sepet') }} />
-      <Tabs.Screen name="ilanlar" options={{ title: 'İlanlar', tabBarIcon: ikon('etiket') }} />
+      <Tabs.Screen
+        name="ilanlar"
+        options={{
+          title: 'İlanlar',
+          tabBarIcon: ikon('etiket'),
+          tabBarBadge: aramaYeni ? (aramaYeni > 99 ? '99+' : aramaYeni) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.brick, fontFamily: fontFamily.bold },
+        }}
+      />
       <Tabs.Screen
         name="mesajlar"
         options={{

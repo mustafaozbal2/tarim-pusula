@@ -7,9 +7,9 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from './Metin';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apkDurumu } from './guncelleme';
 

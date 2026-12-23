@@ -1,6 +1,7 @@
 import { colors, fontFamily, fontSize, MIN_TOUCH_TARGET, radius } from '@tarim/ui';
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './Metin';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from './api';
 import { katla } from './bicim';
