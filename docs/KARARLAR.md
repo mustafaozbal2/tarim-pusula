@@ -686,3 +686,10 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Bulgu:** Mustafa'nın telefonunda Android animasyon ölçeklerinin üçü de 0. Uygulama bunu "hareketi azalt" sayıp Nuvia'yı uçurmuyor, üstüne düğmedeki küçücük başlangıç boyunda bırakıyordu; radar ve bütün geçişler de duruyordu.
 - **Karar:** Telefonu hızlandırmak için animasyonu kapatan kullanıcı çok; bu yüzden hareketler Ayarlar > "Canlı hareketler" ile yönetilir, açık gelir. Hareketten rahatsız olan tek dokunuşla kapatır; o zaman Nuvia ortada, tam boyda durur, yalnız ağzı oynar.
 - Nuvia 96'dan 116 noktaya büyüdü.
+
+## 2026-12-23 — Play kapalı testi öncesi son sistem denemesi
+
+- **Veritabanı kopması sunucuyu kapatıyordu:** `pg.Pool` hata dinleyicisi yoktu; Neon bağlantıyı kesince (uyku, yeniden başlama) Node süreci kapanıyordu. Hem boştaki hem işlemdeki bağlantıya dinleyici eklendi, bağlanma süresi 15 sn ile sınırlandı. Yük altında veritabanı yeniden başlatılarak denendi: yalnız o andaki istekler hata verdi, sunucu ayakta kaldı (`db/havuz.test.ts`).
+- **SMS servisi çalışmazsa:** istek 15 sn'de kesilir, çiftçiye 503 ve "Kod gönderilemedi" iletisi gider (önceden sınırsız bekleyebiliyor ve genel hata veriyordu).
+- **Hız sınırı canlıda işlemiyordu:** 330 hızlı isteğin hepsi geçti. Olası neden: sayaç `req.ip` ile çalışıyor, Render ise Cloudflare arkasında. Sayaç artık `cf-connecting-ip` başlığını kullanır, yoksa `req.ip`. Canlıda etkisi yayından sonra yeniden ölçülmeli.
+- **Play kanalı güncelleme almıyordu:** `guncelle.ps1` yalnız `preview` kanalına yolluyordu. Artık `production` kanalına da yollar; `EXPO_PUBLIC_PLAY=1` ile, çünkü Play sürümü uygulama dışından APK kuramaz.

@@ -113,7 +113,12 @@ export class AuthService {
     });
     // Demo numaraları gerçek değildir: onlara SMS gönderilmez (sabit kod geçer).
     if (!(fixed && this.cfg.demoPhones)) {
-      await this.sms.send(phone, `Tarım Pusula giriş kodunuz: ${code}`);
+      try {
+        await this.sms.send(phone, `Tarım Pusula giriş kodunuz: ${code}`);
+      } catch (e) {
+        console.error('SMS gönderilemedi:', (e as Error).message);
+        throw new HttpException('Kod gönderilemedi. Birkaç dakika sonra tekrar deneyin.', 503);
+      }
     }
     return { expiresInSeconds: this.cfg.otpTtlSeconds };
   }

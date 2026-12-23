@@ -289,3 +289,10 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 
 Yapılan: iletişim e-postası gizlilik ve hesap silme sayfalarına, mağaza metnine yazıldı. Masaüstüne `Tarim_Pusula_1.2_Yenilikler.mp4` (2 dk 41 sn, sesli ve altyazılı) kondu.
 Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_POLITIKASI.md` içinde veri sorumlusu adı ve adresi boş.
+
+## 2026-12-23 — Play öncesi son denemeler
+
+- Yapıldı: `verify` testleri (76 tarayıcı testi dahil) geçti; gerçek Postgres ile 20/100/400 kullanıcı yük denemesi; yük altında veritabanı yeniden başlatma; bozuk istek ve yetki denemeleri; AAB denetimi (sürüm kodu 15, hedef API 36, 16 KB uyumlu). Dört düzeltme KARARLAR'da.
+- Yayınlanmadı: düzeltmeler `dev` dalında, canlıda değil.
+- Açık: SMS servisi tek telefona bağlı; kayıt ve şifre ekranında "kodu tekrar gönder" yok; veritabanı yedeği yok; Render ücretsiz plan uykusu; `PLAY_INCELEME_TELEFON` ayarı; gizlilik metninde veri sorumlusu adı.
+- Denenmedi: gerçek telefon (bağlı değildi), gerçek SMS gönderimi.

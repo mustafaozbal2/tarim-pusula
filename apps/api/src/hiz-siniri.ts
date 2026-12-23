@@ -3,7 +3,11 @@
  * shortcut: birden çok örneğe geçilirse sayaç Redis'e taşınmalı.
  * Yapay zekâ/pahalı uçlar (Pusula soru, Nuvia sohbet, fotoğraf) daha sıkı sınırlanır.
  */
-type Request = { path: string; ip?: string };
+type Request = {
+  path: string;
+  ip?: string;
+  headers?: Record<string, string | string[] | undefined>;
+};
 type Response = {
   setHeader(a: string, b: string): void;
   status(s: number): { json(v: unknown): void };
@@ -19,7 +23,10 @@ export function hizSiniri(o: { genel: number; yz: number; simdi?: () => number }
   const simdi = o.simdi ?? Date.now;
   return (req: Request, res: Response, next: NextFunction) => {
     const yz = YZ.test(req.path);
-    const anahtar = (yz ? 'y:' : 'g:') + (req.ip || 'bilinmiyor');
+    // Render, Cloudflare arkasında: req.ip araya giren kenar sunucusudur ve değişir; gerçek istemci bu başlıktadır
+    // (Cloudflare her istekte üzerine yazar, istemci uyduramaz).
+    const ip = req.headers?.['cf-connecting-ip'] || req.ip || 'bilinmiyor';
+    const anahtar = (yz ? 'y:' : 'g:') + String(ip);
     const t = simdi(),
       k = sayac.get(anahtar);
     if (!k || t - k.t > 60_000) sayac.set(anahtar, { t, n: 1 });

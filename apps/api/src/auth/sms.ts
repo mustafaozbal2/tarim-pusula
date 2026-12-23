@@ -25,6 +25,9 @@ export class FakeSmsProvider implements SmsProvider {
   }
 }
 
+/** Yanıt vermeyen SMS servisi çiftçinin isteğini askıda bırakmasın. */
+const SMS_ZAMAN_ASIMI_MS = 15_000;
+
 const basic = (user: string, pass: string) =>
   `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
 
@@ -49,6 +52,7 @@ export class NetgsmSmsProvider implements SmsProvider {
       this.o.url ?? 'https://api.netgsm.com.tr/sms/rest/v2/send',
       {
         method: 'POST',
+        signal: AbortSignal.timeout(SMS_ZAMAN_ASIMI_MS),
         headers: {
           'content-type': 'application/json',
           authorization: basic(this.o.user, this.o.password),
@@ -83,6 +87,7 @@ export class TwilioSmsProvider implements SmsProvider {
       `https://api.twilio.com/2010-04-01/Accounts/${this.o.sid}/Messages.json`,
       {
         method: 'POST',
+        signal: AbortSignal.timeout(SMS_ZAMAN_ASIMI_MS),
         headers: {
           'content-type': 'application/x-www-form-urlencoded',
           authorization: basic(this.o.sid, this.o.token),
@@ -111,6 +116,7 @@ export class SmsGateProvider implements SmsProvider {
     const base = (this.o.url ?? 'https://api.sms-gate.app').replace(/\/$/, '');
     const res = await (this.o.fetchImpl ?? fetch)(`${base}/3rdparty/v1/messages`, {
       method: 'POST',
+      signal: AbortSignal.timeout(SMS_ZAMAN_ASIMI_MS),
       headers: {
         'content-type': 'application/json',
         authorization: basic(this.o.user, this.o.password),
@@ -201,6 +207,7 @@ export class WhatsappCloudProvider implements SmsProvider {
       `https://graph.facebook.com/v21.0/${encodeURIComponent(this.o.phoneId)}/messages`,
       {
         method: 'POST',
+        signal: AbortSignal.timeout(SMS_ZAMAN_ASIMI_MS),
         headers: {
           'content-type': 'application/json',
           authorization: `Bearer ${this.o.token}`,

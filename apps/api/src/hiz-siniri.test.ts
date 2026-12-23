@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hizSiniri } from './hiz-siniri';
 
-function cagir(mw: ReturnType<typeof hizSiniri>, path: string, ip = '1.1.1.1') {
+function cagir(mw: ReturnType<typeof hizSiniri>, path: string, ip = '1.1.1.1', cf?: string) {
   let durum = 200;
   type Mw = Parameters<typeof mw>;
   const res = {
@@ -12,7 +12,7 @@ function cagir(mw: ReturnType<typeof hizSiniri>, path: string, ip = '1.1.1.1') {
     },
   } as unknown as Mw[1];
   let gecti = false;
-  mw({ path, ip } as unknown as Mw[0], res, () => {
+  mw({ path, ip, headers: { 'cf-connecting-ip': cf } } as unknown as Mw[0], res, () => {
     gecti = true;
   });
   return gecti ? 200 : durum;
@@ -39,6 +39,12 @@ describe('hız sınırı', () => {
     expect(cagir(mw, '/Robot/FOTO')).toBe(429);
     expect(cagir(mw, '/PUSULA/ASK', '3.3.3.3')).toBe(200);
     expect(cagir(mw, '/pusula/ask', '3.3.3.3')).toBe(429);
+  });
+  it('Cloudflare arkasında kenar IP değişse de aynı istemci tek sayılır; farklı istemciler ayrı', () => {
+    const mw = hizSiniri({ genel: 1, yz: 1, simdi: () => 0 });
+    expect(cagir(mw, '/weather', '172.70.0.1', '5.5.5.5')).toBe(200);
+    expect(cagir(mw, '/weather', '172.70.0.2', '5.5.5.5')).toBe(429);
+    expect(cagir(mw, '/weather', '172.70.0.1', '6.6.6.6')).toBe(200);
   });
   it('ilan fotoğrafı okuma yapay zekâ sınırına girmez', () => {
     const mw = hizSiniri({ genel: 100, yz: 1, simdi: () => 0 });

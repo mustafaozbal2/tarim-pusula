@@ -6,3 +6,8 @@ $env:EXPO_PUBLIC_API_URL = "https://tarim-pusula-api.onrender.com"
 $env:CI = "1"
 $Mesaj = $Mesaj -replace '[;"]', ' '
 eas update --channel preview --environment preview --message $Mesaj
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# Play'den kuranlar ayrı kanaldadır. EXPO_PUBLIC_PLAY=1 şart: yoksa uygulama Play dışından APK kurmaya çalışır (Play kuralına aykırı).
+$env:EXPO_PUBLIC_PLAY = "1"
+eas update --channel production --environment production --clear-cache --message $Mesaj
+exit $LASTEXITCODE

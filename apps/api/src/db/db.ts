@@ -43,7 +43,12 @@ pg.types.setTypeParser(1082, (v: string) => v);
 export class PgDb implements Db {
   private readonly pool: pg.Pool;
   constructor(connectionString: string) {
-    this.pool = new pg.Pool({ connectionString });
+    this.pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 15_000 });
+    // Bulut veritabanı uykuya geçince ya da yeniden başlayınca bağlantıyı keser; dinleyici olmazsa Node bütün
+    // süreci kapatır. Boştaki bağlantı havuzda, işlemdeki bağlantı istemcinin kendisinde hata yayınlar.
+    const kayit = (e: Error) => console.error('veritabanı bağlantısı koptu:', e.message);
+    this.pool.on('error', kayit);
+    this.pool.on('connect', (c) => c.on('error', kayit));
   }
 
   async tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
@@ -60,7 +65,8 @@ export class PgDb implements Db {
       await client.query('COMMIT');
       return result;
     } catch (e) {
-      await client.query('ROLLBACK');
+      // Bağlantı koptuysa ROLLBACK da hata verir; asıl hata kaybolmasın.
+      await client.query('ROLLBACK').catch(() => {});
       throw e;
     } finally {
       client.release();

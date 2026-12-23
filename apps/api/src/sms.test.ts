@@ -154,7 +154,13 @@ describe('gerçek SMS açıkken demo kodu yalnız demo numaralarında', () => {
   const db = createTestDb();
   // "Gerçek" sağlayıcı gibi davranan kayıtçı: FakeSmsProvider değil.
   const sent: { phone: string; text: string }[] = [];
-  const realLike = { send: async (phone: string, text: string) => void sent.push({ phone, text }) };
+  let kapali = false;
+  const realLike = {
+    send: async (phone: string, text: string) => {
+      if (kapali) throw new Error('SMS servisi kapalı');
+      sent.push({ phone, text });
+    },
+  };
   let app: INestApplication;
   let base: string;
   const post = async (path: string, body: unknown) => {
@@ -205,6 +211,14 @@ describe('gerçek SMS açıkken demo kodu yalnız demo numaralarında', () => {
     expect(await post('/auth/otp/verify', { phone, code })).toBe(200);
     for (let i = 0; i < 4; i++) expect(await post('/auth/otp/request', { phone })).toBe(200);
     expect(await post('/auth/otp/request', { phone })).toBe(429);
+  });
+
+  it('SMS servisi çalışmıyorsa 503 döner; servis gelince aynı numara kod alabilir', async () => {
+    const phone = '+905329998866';
+    kapali = true;
+    expect(await post('/auth/otp/request', { phone })).toBe(503);
+    kapali = false;
+    expect(await post('/auth/otp/request', { phone })).toBe(200);
   });
 
   it('sahte SMS ile (codeOnlyFor yok) eski davranış: sabit kod herkese', () => {
