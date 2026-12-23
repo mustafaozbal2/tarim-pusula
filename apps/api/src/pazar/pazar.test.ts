@@ -674,9 +674,9 @@ describe('G55: yenileme', () => {
   it('okunmamış sayısı; sohbet açılınca sıfırlanır', async () => {
     const s = (await call('GET', '/pazar/sohbetler', egirdir.token)).body[0].id;
     await call('POST', `/pazar/sohbetler/${s}/mesaj`, manav.token, { metin: 'Orada mısınız?' });
-    expect((await call('GET', '/pazar/okunmamis', egirdir.token)).body).toEqual({ n: 1 });
+    expect((await call('GET', '/pazar/okunmamis', egirdir.token)).body).toEqual({ n: 1, arama: 0 });
     await call('GET', `/pazar/sohbetler/${s}`, egirdir.token);
-    expect((await call('GET', '/pazar/okunmamis', egirdir.token)).body).toEqual({ n: 0 });
+    expect((await call('GET', '/pazar/okunmamis', egirdir.token)).body).toEqual({ n: 0, arama: 0 });
   });
 
   it('mahsul ilanı: ürün ve miktar ister, o ürünü arayan bölge esnafına haber gider', async () => {
@@ -1044,5 +1044,134 @@ describe('G56: eski uygulama, sayfalama, kalan miktar, yinelenen alım', () => {
     jobs.length = 0;
     await call('POST', '/pazar/talepler', e1.token, { ...talep, cropId: 'limon' });
     expect(jobs).toEqual([]);
+  });
+});
+
+describe('G57: arama alarmı ve ilan sınırı', () => {
+  let satan: Kisi;
+  let arayan: Kisi;
+  let baska: Kisi;
+  const ilan = (ek: object = {}, k = satan) =>
+    call('POST', '/pazar/ilanlar', k.token, {
+      kategori: 'ekipman',
+      baslik: 'Üç gövdeli pulluk',
+      aciklama: 'Sağlam.',
+      fiyatTl: 20000,
+      durumUrun: 'ikinci-el',
+      ...ek,
+    });
+  const kaydet = (b: object, k = arayan) => call('POST', '/pazar/aramalar', k.token, b);
+  const aramalar = async (k = arayan) => (await call('GET', '/pazar/aramalar', k.token)).body;
+
+  beforeAll(async () => {
+    [satan, arayan, baska] = (await Promise.all(
+      [31, 32, 33].map((n) => login(`+9053213900${n}`)),
+    )) as [Kisi, Kisi, Kisi];
+    for (const k of [satan, arayan, baska])
+      await call('PUT', '/pazar/profil', k.token, {
+        rol: 'ciftci',
+        province: 'Konya',
+        district: 'Karatay',
+        kvkk: true,
+      });
+  });
+
+  it('kayıt kuralları: kategori ya da kelime ister, aynısı iki kez açılmaz, en çok 10', async () => {
+    expect((await kaydet({ il: 'Konya' })).status).toBe(400);
+    expect((await kaydet({ kelime: 'a' })).status).toBe(400);
+    const a = await kaydet({ kelime: 'PULLUK', kategori: 'ekipman', fiyatMax: 25000 });
+    expect(a.body.yeni).toBe(true);
+    const b = await kaydet({ kelime: 'pulluk', kategori: 'ekipman', fiyatMax: 25000 });
+    expect(b.body).toEqual({ id: a.body.id, yeni: false });
+    for (let n = 0; n < 9; n++) expect((await kaydet({ kelime: `deneme ${n}` })).status).toBe(200);
+    expect((await kaydet({ kelime: 'onbirinci' })).status).toBe(429);
+    for (const x of await aramalar())
+      if (x.id !== a.body.id) await call('DELETE', `/pazar/aramalar/${x.id}`, arayan.token);
+    expect(await aramalar()).toHaveLength(1);
+  });
+
+  it('uygun ilan çıkınca bildirim ve uygulama içi sayı; uymayan, pahalı ve kendi ilanı saymaz', async () => {
+    jobs.length = 0;
+    await ilan({ fiyatTl: 30000 }); // pahalı
+    await ilan({ kategori: 'sulama', baslik: 'Damla boru' });
+    await ilan({}, arayan); // kendi ilanı
+    expect(jobs).toEqual([]);
+    const id = (await ilan()).body.id;
+    expect(jobs).toEqual([
+      expect.objectContaining({ userId: arayan.userId, title: 'Aradığınız ilan çıktı' }),
+    ]);
+    expect(jobs[0]!.data).toMatchObject({ ilanId: id, uygulama: 'pazar' });
+    const [a] = await aramalar();
+    expect(a.yeni).toBe(1);
+    expect((await call('GET', '/pazar/okunmamis', arayan.token)).body.arama).toBe(1);
+    const l = (await call('GET', `/pazar/aramalar/${a.id}/ilanlar`, arayan.token)).body;
+    expect(l.map((x: any) => [x.id, x.yeniMi])).toEqual([[id, true]]);
+    expect((await aramalar())[0].yeni).toBe(0);
+    // Başkasının araması görülemez, değiştirilemez, silinemez.
+    expect((await call('GET', `/pazar/aramalar/${a.id}/ilanlar`, baska.token)).status).toBe(404);
+    expect(
+      (await call('PUT', `/pazar/aramalar/${a.id}`, baska.token, { bildirim: false })).status,
+    ).toBe(404);
+    await call('DELETE', `/pazar/aramalar/${a.id}`, baska.token);
+    expect(await aramalar()).toHaveLength(1);
+  });
+
+  it('günde en çok 3 bildirim; sınır dolsa da ilan uygulamada görünür; kapatınca bildirim gelmez', async () => {
+    jobs.length = 0;
+    for (let n = 0; n < 4; n++) await ilan({ baslik: `Pulluk ${n}` });
+    expect(jobs).toHaveLength(2); // önceki testte 1 gitmişti
+    const [a] = await aramalar();
+    expect(a.yeni).toBe(4);
+    // İki alarma birden uyan ilan tek bildirimdir.
+    await kaydet({ kelime: 'pulluk' }, baska);
+    await kaydet({ kategori: 'ekipman' }, baska);
+    jobs.length = 0;
+    await ilan({ baslik: 'Pulluk son' });
+    expect(jobs.map((j) => j.userId)).toEqual([baska.userId]);
+    for (const x of await aramalar(baska))
+      await call('PUT', `/pazar/aramalar/${x.id}`, baska.token, { bildirim: false });
+    jobs.length = 0;
+    await ilan({ baslik: 'Pulluk kapalı' });
+    expect(jobs).toEqual([]);
+    expect((await aramalar(baska)).map((x: any) => x.yeni)).toEqual([2, 2]);
+  });
+
+  it('ürün adı başlıkta geçmese de bulunur (liste ve alarm aynı kural)', async () => {
+    await kaydet({ kelime: 'domates', il: 'konya' }, baska);
+    const r = await ilan({
+      kategori: 'mahsul',
+      cropId: 'domates',
+      miktarKg: 100,
+      baslik: 'Sera salkım',
+      aciklama: 'Kasalı.',
+      fiyatTl: 30,
+    });
+    const a = (await aramalar(baska)).find((x: any) => x.kelime === 'domates');
+    expect(a.yeni).toBe(1);
+    const l = (await call('GET', '/pazar/ilanlar?q=domates&il=Konya', baska.token)).body;
+    expect(l.map((x: any) => x.id)).toEqual([r.body.id]);
+  });
+
+  it('satılmış ilan sayıya girmez; engellenen satıcının ilanı alarm çalmaz', async () => {
+    const s = (await call('GET', '/pazar/ilanlarim', satan.token)).body.find(
+      (x: any) => x.baslik === 'Sera salkım',
+    );
+    await call('POST', `/pazar/ilanlar/${s.id}/satildi`, satan.token);
+    expect((await aramalar(baska)).find((x: any) => x.kelime === 'domates').yeni).toBe(0);
+    await sql('INSERT INTO pazar_engeller(engelleyen, engellenen) VALUES ($1,$2)', [
+      baska.userId,
+      satan.userId,
+    ]);
+    expect((await aramalar(baska)).every((x: any) => x.yeni === 0)).toBe(true);
+  });
+
+  it('satılmış ilan aktif ilan sınırını doldurmaz', async () => {
+    const k = await login('+905321390034');
+    await call('PUT', '/pazar/profil', k.token, { rol: 'ciftci', province: 'Van', kvkk: true });
+    const ids: string[] = [];
+    for (let n = 0; n < 10; n++) ids.push((await ilan({ baslik: `Tırmık ${n}` }, k)).body.id);
+    expect((await ilan({ baslik: 'Tırmık fazla' }, k)).status).toBe(400);
+    await call('POST', `/pazar/ilanlar/${ids[0]}/satildi`, k.token);
+    expect((await ilan({ baslik: 'Tırmık fazla' }, k)).status).toBe(201);
   });
 });

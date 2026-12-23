@@ -158,6 +158,25 @@ const ilanSayfaSema = ilanListeSema.refine(
   (f) => f.sira === 'yeni' || (f.sonNo === undefined) === (f.sonFiyat === undefined),
   { message: 'Sayfa bilgisi eksik', path: ['sonFiyat'] },
 );
+const aramaSema = z
+  .object({
+    kategori: z.enum(ILAN_KATEGORILERI).nullish(),
+    kelime: z.string().trim().max(60).nullish(),
+    il: il.nullish(),
+    ilce: il.nullish(),
+    durumUrun: z.enum(['sifir', 'ikinci-el']).nullish(),
+    fiyatMin: z.number().positive().max(999_999_999).nullish(),
+    fiyatMax: z.number().positive().max(999_999_999).nullish(),
+  })
+  .refine((a) => !a.kelime || foldTr(a.kelime).length >= 2, {
+    message: 'Arama kelimesi en az 2 harf olmalı',
+    path: ['kelime'],
+  })
+  .refine((a) => !!a.kategori || !!a.kelime, {
+    message: 'Alarm için kategori ya da kelime seçin',
+    path: ['kelime'],
+  });
+const aramaAyarSema = z.object({ bildirim: z.boolean() });
 const fiyatSema = z.object({ fiyatTl: z.number().positive().max(999_999_999) });
 
 const mesajSema = z
@@ -196,6 +215,9 @@ const bekleSema = z.object({ son: z.coerce.number().int().min(0).max(Number.MAX_
 export const BEKLEME_MS = 25_000;
 /** Sohbet ekranında en çok bu kadar (en yeni) mesaj döner. */
 export const MESAJ_AZAMI = 500;
+/** Kişi başına kayıtlı arama ve arama alarmından günde en çok bildirim. */
+export const ARAMA_AZAMI = 10;
+export const ARAMA_BILDIRIM_GUNLUK = 3;
 const mesajOlayi = new EventEmitter();
 mesajOlayi.setMaxListeners(0);
 
@@ -240,6 +262,23 @@ const KALAN = `greatest(0, t.miktar_kg - (SELECT coalesce(sum(s.anlasma_miktar),
 
 /** Yenilenmeyen ilan listeden düşer: ürün 30, ötekiler 90 gün. Sahibi "Yenile" ile öne alır. */
 const TAZE = `i.updated_at > now() - CASE WHEN i.kategori = 'mahsul' THEN interval '30 days' ELSE interval '90 days' END`;
+/** İlanın aranabilir yazısı: başlık, açıklama ve ürün adı ("Sera salkım" başlıklı domates de bulunsun). */
+const ILAN_YAZISI = katla(
+  `i.baslik || ' ' || i.aciklama || ' ' || coalesce((SELECT pu.ad FROM pazar_urunler pu WHERE pu.id = i.crop_id), '')`,
+);
+/** Kayıtlı arama (`a`) ile ilan (`i`, sahibinin profili `p`) eşleşmesi: ilan listesiyle aynı koşullar. */
+const ARAMA_UYAR = `i.aktif AND i.satildi_at IS NULL AND coalesce(p.durum, 'onayli') <> 'askida' AND ${TAZE}
+  AND i.sahip_id <> a.user_id AND NOT ${engelSql('a.user_id', 'i.sahip_id')}
+  AND (a.kategori IS NULL OR i.kategori = a.kategori)
+  AND (a.kelime IS NULL OR position(${katla('a.kelime')} IN ${ILAN_YAZISI}) > 0)
+  AND (a.il IS NULL OR ${katla('i.province')} = ${katla('a.il')})
+  AND (a.ilce IS NULL OR ${katla('i.district')} = ${katla('a.ilce')})
+  AND (a.durum_urun IS NULL OR i.durum_urun = a.durum_urun)
+  AND (a.fiyat_min IS NULL OR i.fiyat_tl >= a.fiyat_min)
+  AND (a.fiyat_max IS NULL OR i.fiyat_tl <= a.fiyat_max)`;
+/** Kaydedildiğinden ya da son bakıldığından beri çıkan uygun ilan sayısı. */
+const ARAMA_YENI = `(SELECT count(*)::int FROM pazar_ilanlar i LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
+  WHERE i.ilan_no > a.son_ilan_no AND ${ARAMA_UYAR})`;
 /** Liste sırası ve sayfa devamı ($12 = son ilan no, $13 = son fiyat). İlan no veriliş sırasıdır ve tektir. */
 const SIRA = {
   yeni: { sirala: 'i.ilan_no DESC', sonra: '($13::numeric IS NULL OR true) AND i.ilan_no < $12' },
@@ -785,7 +824,7 @@ export class PazarController {
   @HttpCode(201)
   async ilanVer(@Me() me: Principal, @Body() body: unknown) {
     const b = parse(ilanSema, body);
-    const { ilan, alicilar, urun } = await this.sys(async (q) => {
+    const { ilan, alicilar, urun, yeni } = await this.sys(async (q) => {
       const p = await this.onayliProfil(q, me, ['ciftci', 'bayi']);
       // Profil satırı kilitlenir: eşzamanlı ilan vermede sınır aşılmaz, aynı gönderim iki kez yazılmaz.
       const eski = await this.oncekiKayit(q, 'pazar_ilanlar', 'sahip_id', me.userId, b.istemciNo, {
@@ -798,7 +837,7 @@ export class PazarController {
           'SELECT id, ilan_no::int AS "ilanNo" FROM pazar_ilanlar WHERE id = $1',
           [eski],
         );
-        return { ilan: e!, alicilar: [], urun: '' };
+        return { ilan: e!, alicilar: [], urun: '', yeni: false };
       }
       let urun = '';
       if (b.cropId) {
@@ -807,7 +846,7 @@ export class PazarController {
         urun = c.ad;
       }
       const [{ n }] = (await q.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM pazar_ilanlar WHERE sahip_id = $1 AND aktif`,
+        `SELECT count(*)::int AS n FROM pazar_ilanlar WHERE sahip_id = $1 AND aktif AND satildi_at IS NULL`,
         [me.userId],
       )) as [{ n: number }];
       // Kötüye kullanım sınırı: çiftçi 10, bayi 200 aktif ilan.
@@ -842,7 +881,7 @@ export class PazarController {
         ? await q.query<{ u: string }>(
             `SELECT DISTINCT t.esnaf_id AS u FROM pazar_talepler t JOIN pazar_profiller e ON e.user_id = t.esnaf_id
              WHERE t.crop_id = $1 AND t.esnaf_id <> $2 AND e.rol = 'esnaf' AND e.durum = 'onayli'
-               AND t.created_at > now() - interval '60 days'
+               AND t.created_at > now() - interval '60 days' AND NOT ${engelSql('$2::uuid', 't.esnaf_id')}
                AND (${katla('e.province')} = $3
                  OR (${katla('e.province')}, ${katla("coalesce(e.district, '')")}) IN
                     (SELECT a, b FROM unnest($4::text[], $5::text[]) AS x(a, b)))
@@ -856,7 +895,12 @@ export class PazarController {
             ],
           )
         : [];
-      return { ilan: { id: r!.id, ilanNo: r!.ilanNo }, alicilar: alicilar.map((a) => a.u), urun };
+      return {
+        ilan: { id: r!.id, ilanNo: r!.ilanNo },
+        alicilar: alicilar.map((a) => a.u),
+        urun,
+        yeni: true,
+      };
     });
     for (const u of alicilar)
       await this.bildir(
@@ -866,7 +910,142 @@ export class PazarController {
         `pazar-mahsul:${ilan.id}:${u}`,
         { kind: 'pazar-mahsul', ilanId: ilan.id },
       );
+    if (yeni) await this.aramaBildir(ilan.id, b.baslik, alicilar);
     return ilan;
+  }
+
+  /**
+   * Yeni ilan kayıtlı aramalara uyuyorsa bildirim: kişi başına bu ilan için bir, günde en çok ARAMA_BILDIRIM_GUNLUK.
+   * Sınır dolunca ilan uygulamadaki "Aradıklarım" sayfasında yine görünür. `haric`: aynı ilan için zaten haber alanlar.
+   */
+  private async aramaBildir(ilanId: string, baslik: string, haric: string[]) {
+    const kisiler = await this.sys((q) =>
+      q.query<{ u: string }>(
+        `WITH uyan AS (
+           SELECT DISTINCT a.user_id FROM pazar_aramalar a
+           JOIN pazar_profiller ap ON ap.user_id = a.user_id AND ap.durum <> 'askida'
+           CROSS JOIN pazar_ilanlar i LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
+           WHERE i.id = $1 AND a.bildirim AND a.user_id <> ALL($3::uuid[]) AND ${ARAMA_UYAR}
+           LIMIT 500)
+         INSERT INTO pazar_arama_bildirim(user_id, gun, sayi) SELECT user_id, $2::date, 1 FROM uyan
+         ON CONFLICT (user_id, gun) DO UPDATE SET sayi = pazar_arama_bildirim.sayi + 1
+           WHERE pazar_arama_bildirim.sayi < $4
+         RETURNING user_id AS u`,
+        [ilanId, trToday(this.now()), haric, ARAMA_BILDIRIM_GUNLUK],
+      ),
+    );
+    for (const { u } of kisiler)
+      await this.bildir(u, 'Aradığınız ilan çıktı', baslik, `pazar-arama:${ilanId}:${u}`, {
+        kind: 'pazar-arama',
+        ilanId,
+      });
+  }
+
+  // ---------------------------------------------------------------- arama alarmı
+
+  @Get('aramalar')
+  aramalar(@Me() me: Principal) {
+    return this.sys((q) =>
+      q.query(
+        `SELECT a.id, a.kategori, a.kelime, a.il, a.ilce, a.durum_urun AS "durumUrun", a.fiyat_min::float8 AS "fiyatMin",
+                a.fiyat_max::float8 AS "fiyatMax", a.bildirim, ${ARAMA_YENI} AS "yeni"
+         FROM pazar_aramalar a WHERE a.user_id = $1 ORDER BY a.created_at DESC`,
+        [me.userId],
+      ),
+    );
+  }
+
+  /** Aynı arama ikinci kez kaydedilmez; var olanın kimliği döner. */
+  @Post('aramalar')
+  @HttpCode(200)
+  async aramaKaydet(@Me() me: Principal, @Body() body: unknown) {
+    const b = parse(aramaSema, body);
+    return this.sys(async (q) => {
+      await this.onayliProfil(q, me);
+      await q.query('SELECT 1 FROM pazar_profiller WHERE user_id = $1 FOR UPDATE', [me.userId]);
+      const deger = [
+        me.userId,
+        b.kategori ?? null,
+        b.kelime || null,
+        b.il ?? null,
+        b.ilce ?? null,
+        b.durumUrun ?? null,
+        b.fiyatMin ?? null,
+        b.fiyatMax ?? null,
+      ];
+      const [e] = await q.query<{ id: string }>(
+        `SELECT id FROM pazar_aramalar WHERE user_id = $1 AND kategori IS NOT DISTINCT FROM $2::text
+           AND ${katla("coalesce(kelime, '')")} = ${katla("coalesce($3::text, '')")}
+           AND ${katla("coalesce(il, '')")} = ${katla("coalesce($4::text, '')")}
+           AND ${katla("coalesce(ilce, '')")} = ${katla("coalesce($5::text, '')")}
+           AND durum_urun IS NOT DISTINCT FROM $6::text AND fiyat_min IS NOT DISTINCT FROM $7::numeric
+           AND fiyat_max IS NOT DISTINCT FROM $8::numeric`,
+        deger,
+      );
+      if (e) return { id: e.id, yeni: false };
+      await this.sinir(
+        q,
+        'SELECT count(*)::int AS n FROM pazar_aramalar WHERE user_id = $1',
+        me.userId,
+        ARAMA_AZAMI,
+        `En çok ${ARAMA_AZAMI} arama kaydedilir; birini silin`,
+      );
+      const [r] = await q.query<{ id: string }>(
+        `INSERT INTO pazar_aramalar(user_id, kategori, kelime, il, ilce, durum_urun, fiyat_min, fiyat_max, son_ilan_no)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, (SELECT coalesce(max(ilan_no), 0) FROM pazar_ilanlar)) RETURNING id`,
+        deger,
+      );
+      return { id: r!.id, yeni: true };
+    });
+  }
+
+  /** Aramaya uyan ilanlar (en yeni 50). Bakılınca "yeni" sayısı sıfırlanır; yeni olanlar `yeniMi` ile işaretlidir. */
+  @Get('aramalar/:id/ilanlar')
+  async aramaIlanlari(@Me() me: Principal, @Param('id') id: string) {
+    const aid = parse(uuid, id);
+    return this.sys(async (q) => {
+      const [a] = await q.query<{ son: string }>(
+        'SELECT son_ilan_no::text AS son FROM pazar_aramalar WHERE id = $2 AND user_id = $1 FOR UPDATE',
+        [me.userId, aid],
+      );
+      if (!a) throw new NotFoundException('Kayıtlı arama bulunamadı');
+      const rows = await q.query<{ sahipId: string; ilanNo: number }>(
+        `SELECT ${ILAN_OZET}, (i.ilan_no > a.son_ilan_no) AS "yeniMi" FROM pazar_aramalar a
+         CROSS JOIN pazar_ilanlar i JOIN users u ON u.id = i.sahip_id LEFT JOIN pazar_profiller p ON p.user_id = i.sahip_id
+         WHERE a.id = $2 AND a.user_id = $1 AND ${ARAMA_UYAR} ORDER BY i.ilan_no DESC LIMIT 50`,
+        [me.userId, aid],
+      );
+      // Yalnız gösterilen en yeni ilana kadar görüldü sayılır (arada çıkan ilan kaçmasın).
+      if (rows[0])
+        await q.query(
+          'UPDATE pazar_aramalar SET son_ilan_no = greatest(son_ilan_no, $2::bigint) WHERE id = $1',
+          [aid, rows[0].ilanNo],
+        );
+      return this.puanEkle(q, rows);
+    });
+  }
+
+  @Put('aramalar/:id')
+  async aramaAyar(@Me() me: Principal, @Param('id') id: string, @Body() body: unknown) {
+    const aid = parse(uuid, id);
+    const b = parse(aramaAyarSema, body);
+    const r = await this.sys((q) =>
+      q.query(
+        'UPDATE pazar_aramalar SET bildirim = $3 WHERE id = $1 AND user_id = $2 RETURNING 1',
+        [aid, me.userId, b.bildirim],
+      ),
+    );
+    if (!r.length) throw new NotFoundException('Kayıtlı arama bulunamadı');
+    return { bildirim: b.bildirim };
+  }
+
+  @Delete('aramalar/:id')
+  @HttpCode(204)
+  async aramaSil(@Me() me: Principal, @Param('id') id: string) {
+    const aid = parse(uuid, id);
+    await this.sys((q) =>
+      q.query('DELETE FROM pazar_aramalar WHERE id = $1 AND user_id = $2', [aid, me.userId]),
+    );
   }
 
   /** Sahibin bütün ilanları: yayında, satılmış ve kaldırılmış. */
@@ -935,8 +1114,7 @@ export class PazarController {
            AND NOT ${engelSql('$1', 'i.sahip_id')}
            AND ($2::text IS NULL OR i.kategori = $2)
            AND ($3::text IS NULL OR ${katla('i.province')} = $3)
-           AND ($4::text IS NULL OR ${katla('i.baslik')} LIKE '%' || $4 || '%'
-                OR ${katla('i.aciklama')} LIKE '%' || $4 || '%')
+           AND ($4::text IS NULL OR ${ILAN_YAZISI} LIKE '%' || $4 || '%')
            AND ($5::text IS NULL OR i.durum_urun = $5)
            AND ($6::text IS NULL OR ${katla('i.district')} = $6)
            AND ($7::numeric IS NULL OR i.fiyat_tl >= $7)
@@ -1297,17 +1475,18 @@ export class PazarController {
     );
   }
 
-  /** Mesajlar sekmesindeki sayı. */
+  /** Sekmelerdeki sayılar: okunmamış mesaj ve kayıtlı aramalara çıkan yeni ilan. */
   @Get('okunmamis')
   async okunmamis(@Me() me: Principal) {
     const [r] = await this.sys((q) =>
-      q.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM pazar_mesajlar m JOIN pazar_sohbetler s ON s.id = m.sohbet_id
-         WHERE $1 IN (s.alici_id, s.satici_id) AND m.gonderen_id <> $1 AND NOT m.okundu`,
+      q.query<{ n: number; arama: number }>(
+        `SELECT (SELECT count(*)::int FROM pazar_mesajlar m JOIN pazar_sohbetler s ON s.id = m.sohbet_id
+                 WHERE $1 IN (s.alici_id, s.satici_id) AND m.gonderen_id <> $1 AND NOT m.okundu) AS n,
+                (SELECT coalesce(sum(${ARAMA_YENI}), 0)::int FROM pazar_aramalar a WHERE a.user_id = $1) AS arama`,
         [me.userId],
       ),
     );
-    return { n: r!.n };
+    return { n: r!.n, arama: r!.arama };
   }
 
   /** Katılımcı değilse 404 (sohbetin varlığı sızmasın). */
