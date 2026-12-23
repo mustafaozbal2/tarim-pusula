@@ -304,4 +304,5 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - **Birleştirme notu:** sıra `pazar/yenileme` (e3ed1de) < `pazar/tur2` (3942574) < `pazar/tur3`; her biri öncekini içerir, `dev` (0d6ffea) hepsinin atasıdır. Göçler: 0037 ve 0038 (`pazar/tur2`), 0039 (`pazar/tur3`); üçü de yalnız ekleme yapar. `apps/mobile` ve `packages` değişmedi, OTA tetiklenmez.
 - **Yayın:** `git push origin 3942574:refs/heads/dev` (ya da `pazar/tur3`), `canli-guncelle.ps1 -Servis API`, sağlık denetimi, `-Servis Site`. Geri dönüş: `canli-guncelle.ps1 -Servis API,Site -Commit <0d6ffea tam sha>`.
 - `site/pazar-surum.json` 0.2.0'da kalır; 0.3.0 APK yayınlanınca `son` ve `enAz` 0.3.0 olur.
-- Panelin (apps/panel) Render'da servisi yok: esnaf onayı ve şikâyet ekranı canlıda açılmıyor olabilir, bakılmalı.
+- Sınama (`0c3170d`): API 60 dosya 715/715, Pazar uçtan uca 6/6. `3942574`: API 709/709.
+- **Açık karar:** `scripts/canli-guncelle.ps1` içinde panel (apps/panel) servisi yok; canlı yönetim sayfası `site/admin.html` ve orada Pazar bölümü yok. Bu yüzden canlıda esnaf başvurusu onaylama ve şikâyet inceleme ekranı görünmüyor. `site/admin.html` yalnız şifreyle girilen, salt-okunur bir sayfa; Pazar yönetimi ise yönetici rolü + ikinci adım doğrulama ister. Bu koruma delinmesin diye oraya onay düğmesi EKLENMEDİ. Önerilen: apps/panel'i ayrı servis olarak yayınlamak.
