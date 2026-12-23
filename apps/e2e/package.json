@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p .",
-    "test": "playwright test"
+    "test": "playwright test && playwright test -c playwright.pazar.config.ts",
+    "test:pazar": "playwright test -c playwright.pazar.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

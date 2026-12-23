@@ -687,6 +687,43 @@ Kaynak: rakip incelemesi (Çiftçide 1'inci) ve Mustafa'nın seçimi. Eklenmeyen
 - **Karar:** Telefonu hızlandırmak için animasyonu kapatan kullanıcı çok; bu yüzden hareketler Ayarlar > "Canlı hareketler" ile yönetilir, açık gelir. Hareketten rahatsız olan tek dokunuşla kapatır; o zaman Nuvia ortada, tam boyda durur, yalnız ağzı oynar.
 - Nuvia 96'dan 116 noktaya büyüdü.
 
+## G55 (22.12.2026) — Pusula Pazar yenileme (0.3.0, dal `pazar/yenileme`)
+
+Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye bulsun, kapatsın." Göç `0037_pazar_yenileme.sql` yalnız ekleme yapar.
+
+- **Harf eşleşmesi:** Isparta ve Iğdır çiftçisi kendi ilinin talebini göremiyordu: JS `I` harfini `ı`, veritabanı `i` yapıyordu. Yer adı ve arama artık iki tarafta aynı katlamayla karşılaştırılır (`katla` SQL, `foldTr` JS; eşitliği testle korunur). İl listeden seçilir, sunucu listede olmayan ili reddeder.
+- **Çift kayıt:** Mesaj, talep ve ilan `istemciNo` (UUID) taşır. Yanıtı kaybolan istek yeniden gelirse sunucu ikinci kez yazmaz, ilk kaydı döner.
+- **500 mesaj:** Sohbette en yeni 500 mesaj döner (eskiden ilk 500'dü; yenisi hiç görünmüyordu).
+- **Askıya alma:** Askıdaki kişinin talebi, ilanı ve fotoğrafı kapanır; teklif kabul edemez.
+- **Ondalık nokta:** "18.5" yazınca 185 okunuyordu. Nokta ancak ardında tam üç hane varsa binlik ayırıcıdır.
+- **Ürün listesi:** Esnaf, sulama katalogunun "Elma, kiraz, armut (örtüsüz; öldüren don olur)" gibi adlarını görüyordu. `pazar_urunler` sade ad taşır (54 ürün) ve katalogdaki bütün çeşitlere bağlanır; eski uygulamanın gönderdiği katalog kimliği de tanınır.
+- **Ürün satışı (yeni):** Çiftçi yalnız talep bekliyordu, elindeki ürünü satışa koyamıyordu. `mahsul` ilanı kg ve TL/kg ile açılır; son 60 günde o ürünü arayan bölge esnafına (en çok 50) haber gider.
+- **Hal fiyatı (yeni):** Fiyat yazılan her yerde hal ve borsadaki son fiyatlar görünür (kaynağın yazdığı aralık, yer ve gün; 14 günden eskisi gösterilmez). Öneri fiyat üretilmez (kural 1).
+- **Engelleme (yeni):** Google Play, kullanıcıların yazıştığı uygulamada şikâyetin yanında engelleme de ister. İki yönde yazışma, ilan ve talep kapanır; kimin engellediği söylenmez.
+- **İlan ömrü (yeni):** Ürün ilanı 30, ötekiler 90 gün yenilenmezse listeden düşer; sahibi tek dokunuşla yeniler. Satılmış ama açık kalan ilanlar pazarın güvenini bozuyordu.
+- **Yönetici:** Talep kaldırma, doğru hedef etiketi, yeni başvuru ve şikâyette yöneticiye bildirim (kişi bilgisi yazılmaz).
+- **Bildirim:** Kayıt hatası Hesabım sayfasında görünür. `apps/pazar/app.config.js`, `google-services.json` olmadan EAS derlemesini durdurur (0.2.0 APK'sı Firebase'siz çıkmıştı). Çıkışta telefonun jetonu silinir.
+- **Görünüm:** G50 dili (beyaz kart, yumuşak gölge, Manrope), amblemdeki tente imza öğe. Açılış beyaz zeminde; amblem 176 dp, Android'in 192 dp dairesine sığar (eskiden 220 dp idi, kenarları kesiliyordu).
+- **Gizlilik metni:** Uygulama "pazar aydınlatma metni" onayı alıyordu ama metinde Pazar yoktu; `site/gizlilik.html` 1.1 ve `hesap-sil.html` tamamlandı (Mustafa okuyup onaylamalı).
+- **Yayın:** Yeni yerel modüller var (svg, gradient): yeni APK gerekir, `runtimeVersion` 0.3.0. Eski uygulama ürün ilanını "32 TL" diye (kg'sız) gösterir; yayında `site/pazar-surum.json` içine `"enAz": "0.3.0"` yazılmalı.
+
+## G56 (23.12.2026) — Pusula Pazar 2. tur (dal `pazar/tur2`)
+
+- **Sayfalama:** İlan listesi 24'er gelir, "Daha fazla göster" ile sürer. Sayfa, son ilanın numarası ve fiyatından devam eder (sıra numarasıyla değil): araya yeni ilan girince tekrar ya da atlama olmaz. Sıralama artık sunucuda, bütün ilanlar üzerinde yapılır.
+- **Eski uygulama (0.2.0):** Yeni uygulama `x-pazar-surum` başlığı yollar; yollamayan eski sayılır. Eskiye kilo fiyatlı ilan listelenmez, bağlantıyla açılırsa "1 kg fiyatı" yazılır, pazarlık açılmaz ve güncelleme istenir. "Kavun ve karpuz" gibi grup adları tek ürüne çevrilmez (göç `0038_pazar_urun_gruplari.sql`). Kimliksiz tekrar gönderim 2 dakika içinde tek kayıt sayılır.
+- **0.2.0'da var olan hata:** 5'ten az çiftçiye haber gidince sunucu `null` dönüyor, uygulama formu açık bırakıyordu; esnaf ikinci talebi açabiliyordu. Eski uygulamaya sayı yerine yazı dönülür.
+- **Anlaşma güvenliği:** Satılmış ya da kaldırılmış ilanda teklif kabul edilemez. Ürün ilanında anlaşılan miktar satıştan düşer, fazlası kabul edilmez, bitince ilan satılır. Talepte kalan miktar görünür; iki sohbette eşzamanlı kabul sıraya girer. Kilolu alışverişte miktarsız teklif reddedilir.
+- **Yeni özellik, yinelenen alım:** Esnaf biten talebini "Aynısını yeniden iste" ile dolu formdan açar; o üründe daha önce anlaştığı çiftçilere bölge dışında da haber gider ve talep onların akışında görünür. Neden bu: manav aynı ürünü her hafta alır, her seferinde baştan yazmak uygulamayı bıraktırır; çiftçiye de tanıdığı alıcıyı geri getirir. Firebase beklemeden işe yarar, yeni tablo istemez. İkinci aday "arama alarmı"ydı; yalnız bildirimle işe yaradığı için sonraya kaldı.
+
+## G57 (23.12.2026) — Pusula Pazar 3. tur (dal `pazar/tur3`)
+
+- **Arama alarmı:** Kullanıcı aramasını "Çıkınca haber ver" ile kaydeder (en çok 10; kategori ya da en az 2 harf ister, yalnız il ile kurulan alarm her ilana çalardı). Uygun ilan İlanlar sekmesinde sayı ve "Aradıklarım" sayfasında görünür. Telefon bildirimi arama başına kapatılır, kişi başına günde en çok 3'tür; sınır dolunca ilan uygulamada yine görünür. Eşleşme saklanmaz, ilan listesiyle aynı koşullar okunurken uygulanır (göç `0039_pazar_arama_alarmi.sql`). Bildirim aynı kuyruktan gider, Firebase dosyası gelince ek iş gerekmez.
+- **Arama ürün adını da tarar:** "Sera salkım" başlıklı domates ilanı "domates" aramasında çıkmıyordu.
+- **Dolandırıcılık uyarısı:** Kapora, IBAN, ön ödeme, onay kodu, kart numarası ve yabancı bağlantı için mesajın altında tek cümlelik hatırlatma (`apps/pazar/src/risk.ts`). Mesaj engellenmez, kişi suçlanmaz, sunucuya kayıt düşmez. "Kapora istemiyorum", "teslimde havale yaparım" gibi 30 olağan cümlede uyarı çıkmadığı testlidir. Kişi kendi kart numarasını ya da onay kodunu yazarsa göndermeden uyarılır.
+- **Yaşlı kullanıcı:** Yazı boyutu Normal/Büyük (Hesabım ve giriş ekranı). Büyük yazıda 10 sayfada taşma ve 44 px altı dokunma alanı olmadığı uçtan uca testle korunur. 5 saniyeyi geçen yüklemede "Bağlantı yavaş" yazar.
+- **Düzeltme:** Satılmış ilanlar 10 aktif ilan sınırını dolduruyordu; çiftçi 10 satıştan sonra ilan veremiyordu. Ürün satışı bildirimi engellenen kişiye gitmez.
+- **Yayın betiği:** `scripts/canli-guncelle.ps1` servis ve commit seçer (`-Servis`, `-Commit` geri dönüş, `-Durum` salt okuma).
+
 ## 2026-12-23 — Play kapalı testi öncesi son sistem denemesi
 
 - **Veritabanı kopması sunucuyu kapatıyordu:** `pg.Pool` hata dinleyicisi yoktu; Neon bağlantıyı kesince (uyku, yeniden başlama) Node süreci kapanıyordu. Hem boştaki hem işlemdeki bağlantıya dinleyici eklendi, bağlanma süresi 15 sn ile sınırlandı. Yük altında veritabanı yeniden başlatılarak denendi: yalnız o andaki istekler hata verdi, sunucu ayakta kaldı (`db/havuz.test.ts`).

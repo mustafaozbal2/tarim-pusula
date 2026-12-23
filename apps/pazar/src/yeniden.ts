@@ -4,8 +4,9 @@
 export const BEKLEMELER = [1500, 3000, 6000];
 
 /**
- * Yeniden denenir mi? Ağ hatası (status 0) ve ağ geçidi hataları (502/503/504: istek uygulamaya hiç
- * ulaşmadı) her yöntemde; 500 yalnız GET'te (yazma isteği yarım kalmış olabilir, çift kayıt olmasın).
+ * Yeniden denenir mi? Ağ hatası (status 0) ve ağ geçidi hataları (502/503/504) her yöntemde; 500 yalnız GET'te.
+ * İstek sunucuya ulaşıp yalnız yanıtı kaybolmuş olabilir: kayıt açan istekler `istemciNo` taşır, sunucu aynı
+ * kimliği ikinci kez yazmaz (bkz. kimlik.ts).
  */
 export function yenidenDenenir(status: number, method: string): boolean {
   if (status === 0 || status === 502 || status === 503 || status === 504) return true;

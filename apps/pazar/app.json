@@ -4,32 +4,34 @@
     "slug": "pusula-pazar",
     "owner": "kumsal27s-team",
     "scheme": "pusulapazar",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-font",
       "expo-notifications",
       [
         "expo-image-picker",
-        { "photosPermission": "Ilan fotografi secmek icin galeriye erisim gerekir." }
+        { "photosPermission": "İlan fotoğrafı seçmek için galeriye erişim gerekir." }
       ],
       [
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 220,
+          "imageWidth": 176,
           "resizeMode": "contain",
-          "backgroundColor": "#134F4A"
+          "backgroundColor": "#FFFFFF",
+          "dark": { "image": "./assets/splash.png", "backgroundColor": "#FFFFFF" }
         }
       ],
       "expo-updates"
     ],
     "android": {
       "package": "tr.tarimpusula.pazar",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#134F4A"
@@ -58,7 +60,7 @@
         "projectId": "11582262-6210-45e8-bc15-bb80015cb1a6"
       }
     },
-    "runtimeVersion": "0.2.0",
+    "runtimeVersion": "0.3.0",
     "updates": {
       "url": "https://u.expo.dev/11582262-6210-45e8-bc15-bb80015cb1a6",
       "checkAutomatically": "ON_LOAD",

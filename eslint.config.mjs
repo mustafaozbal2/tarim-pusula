@@ -7,6 +7,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/dist-demo/**',
+      '**/dist-e2e/**',
       '**/dist-demo-lan/**',
       '**/.next-demo-lan/**',
       'Tarım Pusula/**',

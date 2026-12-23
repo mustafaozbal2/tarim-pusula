@@ -290,6 +290,23 @@ Yarım: telefonda elle denenmedi; yeni APK (amblem düzeltmesi için) EAS hesab�
 Yapılan: iletişim e-postası gizlilik ve hesap silme sayfalarına, mağaza metnine yazıldı. Masaüstüne `Tarim_Pusula_1.2_Yenilikler.mp4` (2 dk 41 sn, sesli ve altyazılı) kondu.
 Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_POLITIKASI.md` içinde veri sorumlusu adı ve adresi boş.
 
+## G55 (2026-12-22) — Pusula Pazar yenileme (dal `pazar/yenileme`)
+- Yapıldı: KARARLAR G55. Testler: `apps/api/src/pazar`, `apps/pazar/src`, uçtan uca `pnpm --filter @tarim/e2e run test:pazar` (3 akış, ayrı sunucu `pazar-server.ts`). Ekran görüntüsü: `apps/e2e/pazar-galeri.mjs`.
+- Yarım: telefonda denenmedi; `google-services.json` (paket `tr.tarimpusula.pazar`) bekleniyor; APK derlenmedi; `dev`'e birleştirilmedi.
+- Yayın sırası: göç 0037 + API, sonra panel, sonra APK ve `site/pazar-surum.json` (`son` ve `enAz` 0.3.0).
+
+## G56 (2026-12-23) — Pusula Pazar 2. tur (dal `pazar/tur2`, `pazar/yenileme` üstünde)
+- Yapıldı: KARARLAR G56. Pazar e2e 4 akış; Tarım Pusula e2e 73 geçti, 3'ü yük altında zaman aşımına düştü, tek başına geçti, 2'si video kaydı (bilerek atlanır). Gerçek 0.2.0 paketi yeni sunucuyla elle denendi.
+- Yarım: telefon denemesi, APK ve Firebase dosyası. Sıradaki aday: arama alarmı (bildirim gelince).
+
+## G57 (2026-12-23) — Pusula Pazar 3. tur (dal `pazar/tur3`)
+- Yapıldı: KARARLAR G57. Yayın denendi, `dev`'e gönderim otomatik izin denetimince reddedildi; canlı `0d6ffea`'da kaldı.
+- **Birleştirme notu:** sıra `pazar/yenileme` (e3ed1de) < `pazar/tur2` (3942574) < `pazar/tur3`; her biri öncekini içerir, `dev` (0d6ffea) hepsinin atasıdır. Göçler: 0037 ve 0038 (`pazar/tur2`), 0039 (`pazar/tur3`); üçü de yalnız ekleme yapar. `apps/mobile` ve `packages` değişmedi, OTA tetiklenmez.
+- **Yayın:** `git push origin 3942574:refs/heads/dev` (ya da `pazar/tur3`), `canli-guncelle.ps1 -Servis API`, sağlık denetimi, `-Servis Site`. Geri dönüş: `canli-guncelle.ps1 -Servis API,Site -Commit <0d6ffea tam sha>`.
+- `site/pazar-surum.json` 0.2.0'da kalır; 0.3.0 APK yayınlanınca `son` ve `enAz` 0.3.0 olur.
+- Sınama (`0c3170d`): API 60 dosya 715/715, Pazar uçtan uca 6/6. `3942574`: API 709/709.
+- **Açık karar:** `scripts/canli-guncelle.ps1` içinde panel (apps/panel) servisi yok; canlı yönetim sayfası `site/admin.html` ve orada Pazar bölümü yok. Bu yüzden canlıda esnaf başvurusu onaylama ve şikâyet inceleme ekranı görünmüyor. `site/admin.html` yalnız şifreyle girilen, salt-okunur bir sayfa; Pazar yönetimi ise yönetici rolü + ikinci adım doğrulama ister. Bu koruma delinmesin diye oraya onay düğmesi EKLENMEDİ. Önerilen: apps/panel'i ayrı servis olarak yayınlamak.
+
 ## 2026-12-23 — Play öncesi son denemeler
 
 - Yapıldı: `verify` testleri (76 tarayıcı testi dahil) geçti; gerçek Postgres ile 20/100/400 kullanıcı yük denemesi; yük altında veritabanı yeniden başlatma; bozuk istek ve yetki denemeleri; AAB denetimi (sürüm kodu 15, hedef API 36, 16 KB uyumlu). Dört düzeltme KARARLAR'da.

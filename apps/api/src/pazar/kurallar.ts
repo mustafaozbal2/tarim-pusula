@@ -1,4 +1,11 @@
 /** Pusula Pazar saf kuralları (veritabanısız, birim testli). */
+import { foldTr } from '../places';
+
+/**
+ * Yer adı ve arama karşılaştırması: Türkçe harfler ve büyük/küçük ayrımı veritabanının diline bırakılmadan
+ * tek biçime iner ("Isparta", "ısparta", "ISPARTA" aynı). JS karşılığı `foldTr`; ikisi aynı sonucu verir.
+ */
+export const katla = (x: string) => `lower(translate(${x}, 'IİıÇçĞğÖöŞşÜü', 'iiiccggoossuu'))`;
 
 export interface TalepSatiri {
   id: string;
@@ -9,7 +16,7 @@ export interface TalepSatiri {
 
 /**
  * Çiftçinin bölge akışı sırası: önce kendi yetiştirdiği ürün, sonra aynı ilçe, sonra en yeni.
- * Her satıra `benimUrunum` ve `ayniIlce` bayrakları eklenir (ekranda rozet olarak gösterilir).
+ * `ben.ilceler` foldTr ile katlanmış adlardır. Her satıra `benimUrunum` ve `ayniIlce` bayrakları eklenir (ekranda rozet olarak gösterilir).
  */
 export function siralaTalepler<T extends TalepSatiri>(
   satirlar: T[],
@@ -19,7 +26,7 @@ export function siralaTalepler<T extends TalepSatiri>(
     .map((s) => ({
       ...s,
       benimUrunum: ben.urunler.has(s.cropId),
-      ayniIlce: !!s.district && ben.ilceler.has(s.district.toLocaleLowerCase('tr')),
+      ayniIlce: !!s.district && ben.ilceler.has(foldTr(s.district)),
     }))
     .sort(
       (a, b) =>
@@ -173,9 +180,8 @@ export function oneriPuani(
       break;
     }
   }
-  const ayniIl =
-    !!ben.il && ilan.province.toLocaleLowerCase('tr') === ben.il.toLocaleLowerCase('tr');
-  if (ayniIl && ilan.district && ben.ilceler.has(ilan.district.toLocaleLowerCase('tr'))) {
+  const ayniIl = !!ben.il && foldTr(ilan.province) === foldTr(ben.il);
+  if (ayniIl && ilan.district && ben.ilceler.has(foldTr(ilan.district))) {
     puan += 2;
     neden ??= 'İlçenizde';
   } else if (ayniIl) {

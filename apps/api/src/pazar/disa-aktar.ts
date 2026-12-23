@@ -24,13 +24,24 @@ export async function pazarDisaAktar(q: Queryable, userId: string) {
     ilanlar: await q.query(
       `SELECT id, kategori, baslik, aciklama, fiyat_tl::float8 AS "fiyatTl", durum_urun AS "durumUrun",
               province, district, aktif, created_at AS "createdAt", ilan_no::int AS "ilanNo", telefon,
-              satildi_at AS "satildiAt", goruntulenme
+              satildi_at AS "satildiAt", goruntulenme, crop_id AS "cropId", miktar_kg AS "miktarKg"
        FROM pazar_ilanlar WHERE sahip_id = $1 ORDER BY created_at`,
       [userId],
     ),
     favorilerim: await q.query(
       `SELECT ilan_id AS "ilanId", created_at AS "createdAt" FROM pazar_favoriler WHERE user_id = $1
        ORDER BY created_at`,
+      [userId],
+    ),
+    kayitliAramalar: await q.query(
+      `SELECT kategori, kelime, il, ilce, durum_urun AS "durumUrun", fiyat_min::float8 AS "fiyatMin",
+              fiyat_max::float8 AS "fiyatMax", bildirim, created_at AS "createdAt"
+       FROM pazar_aramalar WHERE user_id = $1 ORDER BY created_at`,
+      [userId],
+    ),
+    // Engellenen kişinin kimliği değil, yalnız engelleme zamanı (üçüncü kişinin verisi).
+    engellemelerim: await q.query(
+      `SELECT created_at AS "createdAt" FROM pazar_engeller WHERE engelleyen = $1 ORDER BY created_at`,
       [userId],
     ),
     sohbetler: await q.query(

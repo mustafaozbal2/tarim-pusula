@@ -1,23 +1,21 @@
 import { View } from 'react-native';
-import { Yazi } from './ui';
+import { Ikon } from './Ikon';
+import { Kart, r, Yazi } from './ui';
 
-/**
- * Güvenli alışveriş notu (G44). Tarım Pusula yalnız tanıştırır; para, ürün ve sözleşme taraflar
- * arasındadır. Not her ilanın altında görünür (sorumluluğun kimde olduğu açıkça yazılı kalsın).
- */
+/** Güvenli alışveriş notu (G44): sorumluluğun kimde olduğu her ilanda yazılı kalır. */
 export function GuvenliAlisveris() {
   return (
-    <View
-      style={{ borderRadius: 12, padding: 12, backgroundColor: '#FFF8E6', gap: 4 }}
-      accessibilityRole="summary"
-    >
-      <Yazi kalin>Güvenli alışveriş</Yazi>
-      <Yazi soluk>Kapora ya da ön ödeme göndermeyin. Ürünü yerinde görün, sonra ödeyin.</Yazi>
-      <Yazi soluk>Şüpheli bir ilan görürseniz "Şikâyet et" ile bildirin.</Yazi>
-      <Yazi soluk>
-        Pusula Pazar yalnız alıcıyla satıcıyı tanıştırır; ödemeye, ürüne ve teslimata taraf
-        değildir.
-      </Yazi>
-    </View>
+    <Kart stil={{ backgroundColor: r.amberSoft }}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Ikon ad="kalkan" renk={r.amberText} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Yazi kalin>Kapora göndermeyin</Yazi>
+          <Yazi soluk>
+            Ürünü yerinde görün, sonra ödeyin. Şüpheli ilanı şikâyet edin. Pusula Pazar yalnız
+            tanıştırır; ödemeye, ürüne ve teslimata taraf değildir.
+          </Yazi>
+        </View>
+      </View>
+    </Kart>
   );
 }

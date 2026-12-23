@@ -13,6 +13,7 @@
         "$TURBO_ROOT$/data/**",
         "$TURBO_ROOT$/apps/api/src/**",
         "$TURBO_ROOT$/apps/mobile/{app,src,assets}/**",
+        "$TURBO_ROOT$/apps/pazar/{app,src,assets}/**",
         "$TURBO_ROOT$/apps/panel/{app,src}/**"
       ]
     },

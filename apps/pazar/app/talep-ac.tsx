@@ -1,54 +1,65 @@
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { api } from '../src/api';
-import { bugunTr, gun, gunEkle, sayi } from '../src/bicim';
-import { Alan, Dugme, Kart, Not, Sayfa, Secim, useVeri, Yazi, Yukleniyor } from '../src/ui';
+import { bugunTr, gun, gunEkle, kg, sayi, tl } from '../src/bicim';
+import { HalFiyatlari } from '../src/HalFiyati';
+import { useGonderim } from '../src/kimlik';
+import { ListeSec } from '../src/Sec';
+import { Alan, Bos, Dugme, Kart, Not, Sayfa, Secim, useVeri, Yanyana, Yazi } from '../src/ui';
 
 const SURELER = [
   ['1', 'Yarın'],
   ['3', '3 gün'],
   ['7', '1 hafta'],
   ['14', '2 hafta'],
+  ['30', '1 ay'],
 ] as const;
+
+/** Adresteki sayıyı kullanıcının yazdığı biçime çevirir (1234.5 → "1234,5"). */
+const yazilan = (x: string | undefined) => (x && Number(x) > 0 ? x.replace('.', ',') : '');
 
 /** Esnaf ürün talebi: ürün, miktar, son tarih, isteğe bağlı fiyat beklentisi. */
 export default function TalepAc() {
   const router = useRouter();
   const urunler = useVeri(() => api.urunler());
-  const [ara, setAra] = useState('');
-  const [urun, setUrun] = useState<string | null>(null);
-  const [miktar, setMiktar] = useState('');
+  // "Aynısını yeniden iste": eski talebin bilgileri dolu gelir, esnaf bakıp yayınlar.
+  const p = useLocalSearchParams<{
+    urun?: string;
+    miktar?: string;
+    fiyat?: string;
+    not?: string;
+  }>();
+  const [secilen, setUrun] = useState<{ id: string; ad: string } | null>(null);
+  const urun = secilen ?? urunler.veri?.find((u) => u.id === p.urun) ?? null;
+  const [miktar, setMiktar] = useState(yazilan(p.miktar));
   const [sure, setSure] = useState<(typeof SURELER)[number][0]>('3');
-  const [fiyat, setFiyat] = useState('');
-  const [aciklama, setAciklama] = useState('');
+  const [fiyat, setFiyat] = useState(yazilan(p.fiyat));
+  const [aciklama, setAciklama] = useState(p.not ?? '');
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
-  const [sonuc, setSonuc] = useState<number | null>(null);
-
-  const liste = useMemo(() => {
-    const t = ara.trim().toLocaleLowerCase('tr');
-    const u = [...(urunler.veri ?? [])].sort(
-      (a, b) =>
-        (a.commonRank ?? 99) - (b.commonRank ?? 99) || a.nameTr.localeCompare(b.nameTr, 'tr'),
-    );
-    return (t ? u.filter((x) => x.nameTr.toLocaleLowerCase('tr').includes(t)) : u).slice(0, 12);
-  }, [urunler.veri, ara]);
+  const [bitti, setBitti] = useState<{ bildirilen: number | null } | null>(null);
+  const gonderim = useGonderim();
+  const m = sayi(miktar);
+  const f = sayi(fiyat);
+  const sonTarih = gunEkle(bugunTr(), Number(sure));
 
   const gonder = async () => {
     setHata(null);
-    const m = sayi(miktar);
     if (!urun) return setHata('Ürünü seçin');
     if (!m) return setHata('Miktarı kilogram olarak yazın');
+    if (fiyat.trim() && !f) return setHata('Kilo fiyatını sayıyla yazın ya da boş bırakın');
     setMesgul(true);
     try {
-      const r = await api.talepAc({
-        cropId: urun,
+      const b = {
+        cropId: urun.id,
         miktarKg: m,
-        sonTarih: gunEkle(bugunTr(), Number(sure)),
-        fiyatTlKg: sayi(fiyat),
+        sonTarih,
+        fiyatTlKg: f,
         aciklama: aciklama.trim() || null,
-      });
-      setSonuc(r.bildirilen);
+      };
+      const x = await api.talepAc({ ...b, istemciNo: gonderim.al(b) });
+      gonderim.bitti();
+      setBitti(x);
     } catch (e) {
       setHata((e as Error).message);
     } finally {
@@ -56,61 +67,84 @@ export default function TalepAc() {
     }
   };
 
-  if (sonuc !== null)
+  if (bitti)
     return (
       <Sayfa>
         <Kart>
-          <Yazi kalin>Talebiniz yayında.</Yazi>
-          <Yazi>
-            {sonuc
-              ? `Bölgenizde bu ürünü yetiştiren ${sonuc} çiftçiye bildirim gönderdik.`
-              : 'Bölgenizde bildirim açık çiftçi bulunamadı; talep yine de bölge listesinde görünür.'}
-          </Yazi>
-          <Yazi soluk>Teklifler Mesajlar sekmesine gelir.</Yazi>
+          <Bos
+            ikon="tamam"
+            baslik="Talebiniz yayında"
+            eylem={{
+              etiket: 'Taleplerime dön',
+              onPress: () => (router.canGoBack() ? router.back() : router.replace('/')),
+            }}
+          >
+            {bitti.bildirilen
+              ? `Bu ürünü yetiştiren ${bitti.bildirilen} çiftçiye haber verdik. Teklifler Mesajlar'a gelir.`
+              : "Bölgenizdeki çiftçiler talebi Pazar sayfasında görür. Teklifler Mesajlar'a gelir."}
+          </Bos>
         </Kart>
-        <Dugme etiket="Taleplerime dön" onPress={() => router.back()} />
       </Sayfa>
     );
-  if (urunler.yukleniyor && !urunler.veri) return <Yukleniyor />;
   return (
-    <Sayfa>
+    <Sayfa
+      alt={
+        <>
+          {hata ? <Not>{hata}</Not> : null}
+          <Dugme etiket="Talebi yayınla" mesgul={mesgul} onPress={() => void gonder()} />
+        </>
+      }
+    >
       <Kart>
-        <Alan etiket="Ürün ara" value={ara} onChangeText={setAra} placeholder="Ör. domates" />
-        <Secim
-          secenekler={liste.map((u) => [u.id, u.nameTr] as const)}
-          deger={urun}
+        <ListeSec
+          etiket="Ürün"
+          yerTutucu="Ürün seçin"
+          deger={urun?.ad ?? null}
+          secenekler={urunler.veri}
           sec={setUrun}
         />
+        {urunler.hata ? <Not>{urunler.hata}</Not> : null}
+        <Yanyana>
+          {[
+            <Alan
+              key="m"
+              etiket="Miktar"
+              ek="kg"
+              value={miktar}
+              onChangeText={setMiktar}
+              keyboardType="decimal-pad"
+              placeholder="100"
+            />,
+            <Alan
+              key="f"
+              etiket="Kilo fiyatı"
+              ek="TL"
+              value={fiyat}
+              onChangeText={setFiyat}
+              keyboardType="decimal-pad"
+              placeholder="Boş olabilir"
+            />,
+          ]}
+        </Yanyana>
+        {m && f ? (
+          <Yazi soluk>
+            {kg(m)} × {tl(f)} = {tl(m * f)}
+          </Yazi>
+        ) : null}
+        {urun ? <HalFiyatlari urunId={urun.id} /> : null}
       </Kart>
       <Kart>
-        <Alan
-          etiket="Miktar (kg)"
-          value={miktar}
-          onChangeText={setMiktar}
-          keyboardType="decimal-pad"
-          placeholder="Ör. 100"
-        />
-        <Yazi soluk>
-          Ne zamana kadar lazım? ({gun(gunEkle(bugunTr(), Number(sure)), bugunTr())})
-        </Yazi>
+        <Yazi kalin>Ne zamana kadar lazım? ({gun(sonTarih, bugunTr())})</Yazi>
         <Secim secenekler={SURELER} deger={sure} sec={setSure} />
-        <Alan
-          etiket="Beklediğiniz fiyat, TL/kg (isteğe bağlı)"
-          value={fiyat}
-          onChangeText={setFiyat}
-          keyboardType="decimal-pad"
-        />
         <Alan
           etiket="Not (isteğe bağlı)"
           value={aciklama}
           onChangeText={setAciklama}
           multiline
           maxLength={300}
-          placeholder="Ör. salkım domates, dükkâna teslim"
+          placeholder="Salkım domates, dükkâna teslim"
         />
       </Kart>
-      {hata ? <Not>{hata}</Not> : null}
-      <Dugme etiket="Talebi yayınla" mesgul={mesgul} onPress={() => void gonder()} />
     </Sayfa>
   );
 }
