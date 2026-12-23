@@ -311,5 +311,5 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 
 - Yapıldı: `verify` testleri (76 tarayıcı testi dahil) geçti; gerçek Postgres ile 20/100/400 kullanıcı yük denemesi; yük altında veritabanı yeniden başlatma; bozuk istek ve yetki denemeleri; AAB denetimi (sürüm kodu 15, hedef API 36, 16 KB uyumlu). Dört düzeltme KARARLAR'da.
 - Yayınlanmadı: düzeltmeler `dev` dalında, canlıda değil.
-- Açık: SMS servisi tek telefona bağlı; kayıt ve şifre ekranında "kodu tekrar gönder" yok; veritabanı yedeği yok; Render ücretsiz plan uykusu; `PLAY_INCELEME_TELEFON` ayarı; gizlilik metninde veri sorumlusu adı.
+- Açık: SMS servisi tek telefona bağlı; kayıt ve şifre ekranında "kodu tekrar gönder" yok; veritabanı yedeği yok; canlı sunucu 17 dakika sessizlikten sonra uyumamıştı (0,6 sn), neyin uyanık tuttuğu bilinmiyor; `PLAY_INCELEME_TELEFON` ayarı; gizlilik metninde veri sorumlusu adı.
 - Denenmedi: gerçek telefon (bağlı değildi), gerçek SMS gönderimi.
