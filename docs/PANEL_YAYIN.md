@@ -10,7 +10,7 @@ Amaç: esnaf/bayi başvurusunu onaylamak ve şikâyet incelemek. Canlıda bu iş
 
 ## 1. Önce güvenlik (panelden bağımsız, acil)
 
-Canlıda `/demo/info` demo yönetici numarasını ve sabit kodu herkese açık veriyor. Sabit kod ikinci adımda da geçtiği için bunu bilen herkes yönetici olur (`apps/api/src/demo.test.ts` ile yerelde gösterildi). Render'da API servisinin Environment bölümünde:
+Durum (23.12.2026): 2. madde canlıda yapıldı; `ADMIN_PHONES` ve `SECRET_ENC_KEY` tanımlı değil. Neden: `/demo/info` demo yönetici numarasını ve sabit kodu herkese açık veriyordu; kod ikinci adımda da geçtiği için bunu bilen herkes yönetici oluyordu. Render'da API servisinin Environment bölümünde:
 
 1. `ADMIN_PHONES`: yöneticinin gerçek telefonu (`+90...`). Önce bu girilmeli; yoksa yönetici kalmaz.
 2. `DEMO_STAFF_KAPALI=1`: demo yönetici ve uzman girişleri kapanır, eski oturumları düşer. Demo çiftçi çalışmaya devam eder.

@@ -310,4 +310,5 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 ## G58 (2026-12-23) — Esnaf onayı için panel yayını (dal `pazar/tur4`, `pazar/tur3` 4a771ab üstünde)
 - Yapıldı: KARARLAR G58, `docs/PANEL_YAYIN.md`. Panel statik derlemesiyle başvuru, SMS + doğrulayıcı kodlu giriş, onay ve talep açma uçtan uca geçti (Pazar e2e 7/7). API kaynak kodu değişmedi, yalnız `demo.test.ts` (18/18).
 - Yayın adayı `4a771ab` olarak kaldı; bu dal yalnız panel ve testler içindir, göç yok.
-- Bekleyen (Mustafa): önce `ADMIN_PHONES` ve `DEMO_STAFF_KAPALI=1`, sonra Render statik site.
+- 23.12.2026: Mustafa'nın onayıyla canlıda `DEMO_STAFF_KAPALI=1` açıldı, API aynı sürümle (`0d6ffea`) kuruldu; `/demo/info` yetkili listesi boş.
+- Bekleyen (Mustafa): Render'da `ADMIN_PHONES` (tanımlı değil; girilene kadar bu yolla yönetici yok), `SECRET_ENC_KEY` (tanımlı değil), sonra statik site.
