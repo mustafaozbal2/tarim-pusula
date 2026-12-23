@@ -298,3 +298,10 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 ## G56 (2026-12-23) — Pusula Pazar 2. tur (dal `pazar/tur2`, `pazar/yenileme` üstünde)
 - Yapıldı: KARARLAR G56. Pazar e2e 4 akış; Tarım Pusula e2e 73 geçti, 3'ü yük altında zaman aşımına düştü, tek başına geçti, 2'si video kaydı (bilerek atlanır). Gerçek 0.2.0 paketi yeni sunucuyla elle denendi.
 - Yarım: telefon denemesi, APK ve Firebase dosyası. Sıradaki aday: arama alarmı (bildirim gelince).
+
+## G57 (2026-12-23) — Pusula Pazar 3. tur (dal `pazar/tur3`)
+- Yapıldı: KARARLAR G57. Yayın denendi, `dev`'e gönderim otomatik izin denetimince reddedildi; canlı `0d6ffea`'da kaldı.
+- **Birleştirme notu:** sıra `pazar/yenileme` (e3ed1de) < `pazar/tur2` (3942574) < `pazar/tur3`; her biri öncekini içerir, `dev` (0d6ffea) hepsinin atasıdır. Göçler: 0037 ve 0038 (`pazar/tur2`), 0039 (`pazar/tur3`); üçü de yalnız ekleme yapar. `apps/mobile` ve `packages` değişmedi, OTA tetiklenmez.
+- **Yayın:** `git push origin 3942574:refs/heads/dev` (ya da `pazar/tur3`), `canli-guncelle.ps1 -Servis API`, sağlık denetimi, `-Servis Site`. Geri dönüş: `canli-guncelle.ps1 -Servis API,Site -Commit <0d6ffea tam sha>`.
+- `site/pazar-surum.json` 0.2.0'da kalır; 0.3.0 APK yayınlanınca `son` ve `enAz` 0.3.0 olur.
+- Panelin (apps/panel) Render'da servisi yok: esnaf onayı ve şikâyet ekranı canlıda açılmıyor olabilir, bakılmalı.

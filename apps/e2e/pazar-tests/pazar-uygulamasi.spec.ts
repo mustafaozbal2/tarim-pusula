@@ -280,3 +280,172 @@ test('esnaf biten talebini yeniden ister; uzun ilan listesi sayfa sayfa gelir', 
   await expect(kart.first()).toContainText('970 TL');
   await expect(kart).toHaveCount(24);
 });
+
+const apiAdresi = `http://127.0.0.1:${process.env['PAZAR_API_PORT'] ?? 3121}`;
+const gonder = async (p: Page, k: Kisi, yol: string, data: object) => {
+  const r = await p.request.post(apiAdresi + yol, {
+    headers: { authorization: `Bearer ${k.token}`, 'x-pazar-surum': '0.3.0' },
+    data,
+  });
+  expect(r.ok(), `${yol} ${await r.text()}`).toBe(true);
+  return (await r.json()) as { id: string; sohbetId: string };
+};
+
+test('arama alarmı: ilan yokken kaydedilir, çıkınca uygulamada görünür, kapatılır ve silinir', async ({
+  page,
+  browser,
+}) => {
+  const arayan = await telefon(
+    browser,
+    await kisi(page, { rol: 'ciftci', il: 'Sinop', ad: 'Sinop Çiftçisi' }),
+  );
+  const bayi = await kisi(page, { rol: 'bayi', il: 'Sinop', ad: 'Sinop Makine' });
+  await arayan.goto('/ilanlar');
+  await arayan.getByRole('textbox', { name: 'İlan ara' }).fill('patoz');
+  await arayan.keyboard.press('Enter');
+  await expect(arayan.getByText('Aradığınız ilan yok')).toBeVisible();
+  await dugme(arayan, 'Çıkınca haber ver').click();
+  await expect(arayan.getByText(/^Kaydedildi/)).toBeVisible();
+
+  await gonder(page, bayi, '/pazar/ilanlar', {
+    kategori: 'ekipman',
+    baslik: 'Az kullanılmış patoz',
+    aciklama: 'Çalışır durumda.',
+    fiyatTl: 60000,
+    durumUrun: 'ikinci-el',
+  });
+  await arayan.goto('/ilanlar');
+  await dugme(arayan, 'Aradığınız 1 yeni ilan çıktı').click();
+  await expect(arayan.getByText('1 yeni', { exact: true })).toBeVisible();
+  await dugme(arayan, 'Yeni ilanlara bak').click();
+  await expect(arayan.getByTestId('ilan-karti').filter({ visible: true })).toHaveCount(1);
+  await expect(arayan.getByText('1 yeni', { exact: true })).toHaveCount(0);
+  const anahtar = arayan.getByRole('switch', { name: /telefona bildirim/ });
+  await expect(anahtar).toBeChecked();
+  await anahtar.click();
+  await expect(anahtar).not.toBeChecked();
+  await arayan.reload();
+  await expect(anahtar).not.toBeChecked();
+  await dugme(arayan, 'Bu aramayı sil').click();
+  await dugme(arayan, 'Sil').click();
+  await expect(arayan.getByText('Kayıtlı aramanız yok')).toBeVisible();
+});
+
+test('yaşlı kullanıcı: büyük yazıda her sayfa taşmadan okunur, dokunma alanı en az 44; riskli mesajda uyarı', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const c = await kisi(page, {
+    rol: 'ciftci',
+    il: 'Afyonkarahisar',
+    ilce: 'Sinanpaşa',
+    ad: 'Büyükkarabağ Köyü Tarım Çiftliği',
+    urun: 'domates',
+  });
+  const e = await kisi(page, {
+    rol: 'esnaf',
+    il: 'Afyonkarahisar',
+    ilce: 'Sinanpaşa',
+    ad: 'Sinanpaşa Manavlar Çarşısı',
+  });
+  const son = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+  const t = await gonder(page, e, '/pazar/talepler', {
+    cropId: 'domates',
+    miktarKg: 1250,
+    sonTarih: son,
+    fiyatTlKg: 32.5,
+    aciklama: 'Salkım domates, dükkâna teslim.',
+  });
+  const i = await gonder(page, c, '/pazar/ilanlar', {
+    kategori: 'mahsul',
+    cropId: 'domates',
+    miktarKg: 12500,
+    baslik: 'Sinanpaşa ovasından salkım domates, kasalı',
+    aciklama: 'Kapora istemiyorum, gelin görün.',
+    fiyatTl: 1032.75,
+    durumUrun: 'sifir',
+  });
+  const s = await gonder(page, c, `/pazar/talepler/${t.id}/ilgi`, { metin: 'Merhaba' });
+  await gonder(page, e, `/pazar/sohbetler/${s.sohbetId}/mesaj`, {
+    metin: 'Hazırım, teslimde havale yaparım.',
+  });
+  const p = await telefon(browser, c);
+  await p.goto('/profil');
+  await dugme(p, 'Büyük').click();
+  await p.reload();
+  // Ayar kalıcı ve yazı gerçekten büyüyor.
+  await expect
+    .poll(() =>
+      p.getByText('İlanlarım', { exact: true }).evaluate((x) => getComputedStyle(x).fontSize),
+    )
+    .toBe('18px');
+
+  for (const yol of [
+    '/',
+    '/ilanlar',
+    `/ilan/${i.id}`,
+    `/sohbet/${s.sohbetId}`,
+    '/mesajlar',
+    '/profil',
+    '/ilanlarim',
+    '/aradiklarim',
+    '/ilan-ver?kategori=mahsul',
+    '/profil-olustur',
+  ]) {
+    await p.goto(yol);
+    await expect(p.getByLabel('Yükleniyor')).toHaveCount(0);
+    await p.waitForTimeout(1500);
+    const kusur = await p.evaluate(() => {
+      const l: string[] = [];
+      const ad = (x: Element) =>
+        (x.getAttribute('aria-label') ?? x.textContent ?? '').trim().slice(0, 40);
+      const gorunur = (x: Element) => {
+        const k = x.getBoundingClientRect();
+        return k.width > 0 && k.height > 0;
+      };
+      if (document.documentElement.scrollWidth > innerWidth + 1) l.push('sayfa yana taşıyor');
+      for (const x of document.querySelectorAll(
+        '[role=button],[role=checkbox],[role=radio],[role=tab],a[href]',
+      )) {
+        const k = x.getBoundingClientRect();
+        if (gorunur(x) && (k.height < 43.5 || k.width < 43.5))
+          l.push(`küçük dokunma ${Math.round(k.width)}x${Math.round(k.height)}: ${ad(x)}`);
+      }
+      // Düğme yazısı düğmenin dışına taşmasın; yazı ekranın sağından çıkmasın (yana kayan şeritler hariç).
+      for (const x of document.querySelectorAll('[role=button]')) {
+        const k = x.getBoundingClientRect();
+        for (const y of x.querySelectorAll('div,span')) {
+          if (y.children.length || !y.textContent?.trim() || !gorunur(y)) continue;
+          // Bilerek kısaltılan (üç noktalı) başlıklar taşma değildir.
+          const stil = getComputedStyle(y);
+          if (stil.webkitLineClamp !== 'none' || stil.textOverflow === 'ellipsis') continue;
+          const z = y.getBoundingClientRect();
+          if (
+            z.right > k.right + 1 ||
+            z.bottom > k.bottom + 1 ||
+            y.scrollHeight > y.clientHeight + 3
+          )
+            l.push(`taşan yazı: ${y.textContent.slice(0, 40)}`);
+        }
+      }
+      return l;
+    });
+    expect(kusur, yol).toEqual([]);
+  }
+
+  // Olağan cümlede uyarı yok; para ve kod isteyen mesajda sakin hatırlatma var.
+  await p.goto(`/sohbet/${s.sohbetId}`);
+  await expect(p.getByText('teslimde havale yaparım', { exact: false }).last()).toBeVisible();
+  await expect(p.getByTestId('risk-notu')).toHaveCount(0);
+  await gonder(page, e, `/pazar/sohbetler/${s.sohbetId}/mesaj`, {
+    metin: 'Önce kapora gönderin, sonra gelen kodu bana yazın.',
+  });
+  await expect(p.getByTestId('risk-notu')).toContainText('kapora göndermeyin');
+  await expect(p.getByTestId('risk-notu')).toContainText('kimseye söylemeyin');
+  // Esnaf ilanda "kapora istemiyorum" yazısı yüzünden uyarı görmez.
+  const m = await telefon(browser, e);
+  await m.goto(`/ilan/${i.id}`);
+  await expect(m.getByText('Kapora istemiyorum', { exact: false })).toBeVisible();
+  await expect(m.getByTestId('risk-notu')).toHaveCount(0);
+});

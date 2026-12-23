@@ -195,8 +195,11 @@ export function Dugme({
   mesgul,
   devreDisi,
   ikon,
+  kisa,
 }: {
   etiket: string;
+  /** Dar yerde görünen kısa yazı; ekran okuyucu `etiket`i okur. */
+  kisa?: string;
   onPress: () => void;
   tur?: 'ana' | 'ikinci' | 'yazi' | 'tehlike';
   mesgul?: boolean;
@@ -227,7 +230,7 @@ export function Dugme({
         <>
           {ikon ? <Ikon ad={ikon} boy={18} renk={renk} /> : null}
           <Text style={{ color: renk, fontFamily: yazi.bold, fontSize: fontSize.body }}>
-            {etiket}
+            {kisa ?? etiket}
           </Text>
         </>
       )}
@@ -556,6 +559,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
+    paddingVertical: 6,
   },
   etiket: { fontSize: fontSize.small, color: r.ink, fontFamily: yazi.bold },
   ipucu: { fontSize: fontSize.small, color: r.textMuted, fontFamily: yazi.medium, lineHeight: 18 },

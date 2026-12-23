@@ -250,7 +250,7 @@ export default function Ilanlar() {
               style={[s.suzgec, (acik || suzgecSayisi > 0) && { backgroundColor: r.wheat }]}
             >
               <Ikon ad="suzgec" renk={r.ink} />
-              {suzgecSayisi ? <Text style={s.suzgecSayi}>{suzgecSayisi}</Text> : null}
+              <Text style={s.suzgecSayi}>{suzgecSayisi ? `Süz (${suzgecSayisi})` : 'Süz'}</Text>
             </Pressable>
           </View>
         </Ust>

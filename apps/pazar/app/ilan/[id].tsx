@@ -256,6 +256,7 @@ export default function IlanAyrintiSayfasi() {
                 <Dugme
                   key="f"
                   etiket={i.favoride ? 'Favoride' : 'Favoriye ekle'}
+                  kisa={i.favoride ? undefined : 'Favori'}
                   ikon={i.favoride ? 'kalp-dolu' : 'kalp'}
                   tur="ikinci"
                   devreDisi={mesgul}

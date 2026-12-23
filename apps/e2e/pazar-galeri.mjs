@@ -14,7 +14,11 @@ const kisi = (b) =>
 const api = async (k, yol, body, method = 'POST') => {
   const r = await fetch(A + yol, {
     method,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${k.token}` },
+    headers: {
+      'content-type': 'application/json',
+      'x-pazar-surum': '0.3.0',
+      authorization: `Bearer ${k.token}`,
+    },
     body: body && JSON.stringify(body),
   });
   const j = await r.json().catch(() => null);
@@ -140,6 +144,9 @@ async function gez(k, sayfalar) {
     timezoneId: 'Europe/Istanbul',
   });
   if (k) await c.addInitScript((x) => localStorage.setItem('pazar.token', x), k.token);
+  // YAZI=large: "Büyük" yazı ayarıyla çek.
+  if (process.env.YAZI)
+    await c.addInitScript((x) => localStorage.setItem('pazar.yazi', x), process.env.YAZI);
   const p = await c.newPage();
   p.on('pageerror', (e) => hatalar.push(e.message));
   p.on('console', (m) => m.type() === 'error' && hatalar.push(m.text().slice(0, 300)));
