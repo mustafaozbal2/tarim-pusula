@@ -50,7 +50,8 @@ export function breadcrumb(menu: MenuItem[], path: string): string[] {
  * zaten API'dedir (rol + ikinci adım), bu yalnız arayüz katmanıdır.
  */
 export function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname();
+  // Statik derlemede adres '/giris/' biçimindedir.
+  const path = usePathname().replace(/(.)\/$/, '$1');
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [closed, setClosed] = useState<Record<string, boolean>>({});

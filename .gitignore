@@ -6,6 +6,8 @@ dist-demo-lan
 .next
 .next-demo
 .next-demo-lan
+.next-statik
+apps/panel/out
 .expo
 .turbo
 coverage

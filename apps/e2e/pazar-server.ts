@@ -18,7 +18,11 @@ import { Places } from '../api/src/places';
 const API_PORT = Number(process.env['PAZAR_API_PORT'] ?? 3121);
 const WEB_PORT = Number(process.env['PAZAR_WEB_PORT'] ?? 8121);
 const DIST = resolve(process.env['PAZAR_DIST'] ?? join(import.meta.dirname, '../pazar/dist-e2e'));
+const PANEL_PORT = Number(process.env['PAZAR_PANEL_PORT'] ?? 8122);
+const PANEL_DIST = resolve(import.meta.dirname, '../panel/.next-statik');
 const SIFRE = 'Pazar2026';
+/** Canlıdaki ADMIN_PHONES değişkeninin karşılığı. */
+const YONETICI = '+905339990099';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -46,7 +50,12 @@ async function main() {
   await migrate(db);
   await importCropCatalog(db);
   const app = await NestFactory.create<NestExpressApplication>(
-    AppModule.register({ db, sms, auth: { otpSecret: 'e2e' }, places: Places.load() }),
+    AppModule.register({
+      db,
+      sms,
+      auth: { otpSecret: 'e2e', adminPhones: [YONETICI] },
+      places: Places.load(),
+    }),
     { logger: false },
   );
   app.enableCors();
@@ -168,5 +177,18 @@ async function main() {
     });
   }).listen(WEB_PORT, () => console.log(`pazar e2e hazır: web ${WEB_PORT}, api ${API_PORT}`));
 }
+
+/** Panelin statik derlemesi; düz dosya barındırıcısı gibi yalnız klasör/index.html sunar. */
+createServer((req, res) => {
+  const yol = normalize(new URL(req.url ?? '/', 'http://x').pathname).replace(/^([/\\])+/, '');
+  let dosya = join(PANEL_DIST, yol);
+  if (existsSync(dosya) && statSync(dosya).isDirectory()) dosya = join(dosya, 'index.html');
+  if (!dosya.startsWith(PANEL_DIST) || !existsSync(dosya)) {
+    res.statusCode = 404;
+    return res.end();
+  }
+  res.setHeader('content-type', MIME[extname(dosya)] ?? 'application/octet-stream');
+  createReadStream(dosya).pipe(res);
+}).listen(PANEL_PORT);
 
 void main();

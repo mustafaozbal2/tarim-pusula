@@ -86,6 +86,50 @@ describe('DEMO_STAFF_KAPALI=1', () => {
   }, 120_000);
 });
 
+describe('gerçek SMS açıkken demo yöneticisi ve Pazar esnaf onayı', () => {
+  // Canlının ayarı: sabit kod /demo/info'da herkese açıktır. Değişken açılmadıkça onu bilen herkes yönetici olur.
+  it.each([
+    ['', true],
+    ['1', false],
+  ])(
+    'DEMO_STAFF_KAPALI=%j: sabit kodla başvuru listesi açılır mı: %j',
+    async (kapali, acilir) => {
+      vi.stubEnv('DEMO_MODE', '1');
+      vi.stubEnv('DEMO_STAFF_KAPALI', kapali);
+      const dir = mkdtempSync(join(tmpdir(), 'demo-web-'));
+      writeFileSync(join(dir, 'index.html'), '<html>demo</html>');
+      const k = await startDemo({
+        apiPort: 18212,
+        webPort: 18202,
+        webDir: dir,
+        weather: demoSampleWeather(),
+        sms: { send: async () => {} }, // FakeSmsProvider değil: gerçek SMS sayılır
+      });
+      const cagir = (method: string, yol: string, token = '', body?: object) =>
+        fetch(`http://127.0.0.1:18212${yol}`, {
+          method,
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: body && JSON.stringify(body),
+        });
+      try {
+        const { code } = demoInfo()!;
+        await cagir('POST', '/auth/otp/request', '', { phone: DEMO_STAFF_PHONE });
+        const g = await cagir('POST', '/auth/otp/verify', '', { phone: DEMO_STAFF_PHONE, code });
+        expect(g.ok).toBe(acilir);
+        const { token } = (await g.json()) as { token?: string };
+        await cagir('POST', '/panel/mfa/enroll', token);
+        await cagir('POST', '/panel/mfa/verify', token, { code });
+        const l = await cagir('GET', '/pazar/yonetim/basvurular', token);
+        expect(l.status).toBe(acilir ? 200 : 401);
+      } finally {
+        await k.close();
+        vi.unstubAllEnvs();
+      }
+    },
+    120_000,
+  );
+});
+
 describe('demoYetkilileriKapat', () => {
   it('eski demo yöneticisi bilinen şifreyle giremez, açık oturumu düşer; çiftçi etkilenmez', async () => {
     const db = new PgliteDb();

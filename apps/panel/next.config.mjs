@@ -7,6 +7,9 @@ const securityHeaders = [
 ];
 
 /* global process */
+// Ücretsiz statik barındırma: PANEL_STATIK=1 ile sunucusuz dosya çıktısı (apps/panel/out). Başlıkları barındırıcı verir
+// (docs/PANEL_YAYIN.md), çünkü statik çıktıda headers() çalışmaz.
+const statik = process.env.PANEL_STATIK === '1';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -14,8 +17,12 @@ const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   transpilePackages: ['@tarim/schemas'],
-  async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
-  },
+  ...(statik
+    ? { output: 'export', trailingSlash: true }
+    : {
+        async headers() {
+          return [{ source: '/:path*', headers: securityHeaders }];
+        },
+      }),
 };
 export default nextConfig;

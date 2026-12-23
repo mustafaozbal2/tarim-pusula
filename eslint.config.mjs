@@ -13,6 +13,8 @@ export default tseslint.config(
       'Tarım Pusula/**',
       'tarım pusula kullanıcı giriş responsive/**',
       '**/.next-demo/**',
+      '**/.next-statik/**',
+      'apps/panel/out/**',
       '**/.next/**',
       '**/.expo/**',
       '**/.turbo/**',

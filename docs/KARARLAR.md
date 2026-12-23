@@ -723,3 +723,10 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **Yaşlı kullanıcı:** Yazı boyutu Normal/Büyük (Hesabım ve giriş ekranı). Büyük yazıda 10 sayfada taşma ve 44 px altı dokunma alanı olmadığı uçtan uca testle korunur. 5 saniyeyi geçen yüklemede "Bağlantı yavaş" yazar.
 - **Düzeltme:** Satılmış ilanlar 10 aktif ilan sınırını dolduruyordu; çiftçi 10 satıştan sonra ilan veremiyordu. Ürün satışı bildirimi engellenen kişiye gitmez.
 - **Yayın betiği:** `scripts/canli-guncelle.ps1` servis ve commit seçer (`-Servis`, `-Commit` geri dönüş, `-Durum` salt okuma).
+
+## G58 (23.12.2026) — Esnaf onayı için panel yayını (dal `pazar/tur4`)
+
+- **Statik panel:** `PANEL_STATIK=1` ile panel sunucusuz dosya olarak derlenir; ücretsiz statik sitede çalışır, ortak 750 saatlik kotayı yemez ve uyumaz. Adımlar `docs/PANEL_YAYIN.md`. Normal derleme değişmedi.
+- **`site/admin.html`'e onay düğmesi konmadı:** o sayfa yalnız şifre ister; Pazar yönetimi rol + doğrulayıcı kod ister ve öyle kalır.
+- **Açık güvenlik maddesi:** canlıda `DEMO_STAFF_KAPALI` açık değil; `/demo/info`'daki sabit kodla demo yöneticisi olarak girilebilir ve esnaf onaylanabilir. İki durum da `demo.test.ts` ile sınanır. Panelden önce kapatılmalı (karar Mustafa'nın).
+- **Emülatör:** Yayındaki iki APK da yalnız `arm64-v8a` ve `armeabi-v7a` içerir; x86_64 emülatörde açılışta çöker, telefonda bu nedenle çökmez. Tarım Pusula'nın `eas.json`'unda x86_64 artık var (yeni derlemede düzelir), Pazar'ınkinde yok. APK büyümesin diye Pazar'a eklenmedi.

@@ -306,3 +306,8 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - `site/pazar-surum.json` 0.2.0'da kalır; 0.3.0 APK yayınlanınca `son` ve `enAz` 0.3.0 olur.
 - Sınama (`0c3170d`): API 60 dosya 715/715, Pazar uçtan uca 6/6. `3942574`: API 709/709.
 - **Açık karar:** `scripts/canli-guncelle.ps1` içinde panel (apps/panel) servisi yok; canlı yönetim sayfası `site/admin.html` ve orada Pazar bölümü yok. Bu yüzden canlıda esnaf başvurusu onaylama ve şikâyet inceleme ekranı görünmüyor. `site/admin.html` yalnız şifreyle girilen, salt-okunur bir sayfa; Pazar yönetimi ise yönetici rolü + ikinci adım doğrulama ister. Bu koruma delinmesin diye oraya onay düğmesi EKLENMEDİ. Önerilen: apps/panel'i ayrı servis olarak yayınlamak.
+
+## G58 (2026-12-23) — Esnaf onayı için panel yayını (dal `pazar/tur4`, `pazar/tur3` 4a771ab üstünde)
+- Yapıldı: KARARLAR G58, `docs/PANEL_YAYIN.md`. Panel statik derlemesiyle başvuru, SMS + doğrulayıcı kodlu giriş, onay ve talep açma uçtan uca geçti (Pazar e2e 7/7). API kaynak kodu değişmedi, yalnız `demo.test.ts` (18/18).
+- Yayın adayı `4a771ab` olarak kaldı; bu dal yalnız panel ve testler içindir, göç yok.
+- Bekleyen (Mustafa): önce `ADMIN_PHONES` ve `DEMO_STAFF_KAPALI=1`, sonra Render statik site.
