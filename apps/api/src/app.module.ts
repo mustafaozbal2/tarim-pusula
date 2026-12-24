@@ -95,6 +95,7 @@ import { NotifyService } from './weather/notify';
 import { HaftalikController } from './haftalik';
 import { MaliyetController } from './maliyet';
 import { PazarController } from './pazar/pazar.controller';
+import { EngelController } from './engel/engel.controller';
 import { HizmetController } from './hizmet/hizmet.controller';
 import { YAKIN_YERLER, YakinController } from './yakin/yakin.controller';
 import { YakinYerler } from './yakin/yerler';
@@ -211,6 +212,7 @@ export class AppModule {
         PlanlamaController,
         MaliyetController,
         PazarController,
+        EngelController,
         HizmetController,
         KiralamaController,
         YakinController,

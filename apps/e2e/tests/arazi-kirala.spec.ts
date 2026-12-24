@@ -69,4 +69,23 @@ test('Arazi Kiralama: araziden ilan, yakındaki liste, süzgeç, ara', async ({ 
     .poll(() => page.evaluate(() => (window as unknown as { aranan?: string }).aranan))
     .toBe('tel:+905332223344');
   await expect(page.getByTestId('guvenli-alisveris')).toBeVisible();
+
+  // 3) Engelle: ilan kaybolur; Ayarlar > Engellediğim kişiler'den kaldırınca geri gelir.
+  await page.getByTestId('engel-ac').click();
+  if (process.env['E2E_EKRAN'])
+    await page
+      .getByTestId('kira-kart')
+      .screenshot({ path: `${process.env['E2E_EKRAN']}/engel.png` });
+  await page.getByTestId('engel-onay').click();
+  await expect(page.getByTestId('kira-kart')).toHaveCount(0);
+  await expect(page.getByTestId('kira-bos')).toBeVisible();
+  await page.goto('/ayarlar');
+  await page.getByTestId('ayar-engellenenler').click();
+  await expect(page.getByTestId('engel-kart')).toContainText('Hasan Bey');
+  if (process.env['E2E_EKRAN'])
+    await page.screenshot({ path: `${process.env['E2E_EKRAN']}/engellenenler.png` });
+  await page.getByTestId('engel-kaldir').click();
+  await expect(page.getByText('Kimseyi engellemedin.')).toBeVisible();
+  await page.goto('/arazi-kirala');
+  await expect(page.getByTestId('kira-kart')).toHaveCount(1);
 });

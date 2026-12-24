@@ -95,6 +95,12 @@ export default function SettingsScreen() {
           testID="ayar-hatirlatici"
           onPress={() => router.push('/hatirlaticilar')}
         />
+        <ListeSatiri
+          icon="people"
+          title="Engellediğim kişiler"
+          testID="ayar-engellenenler"
+          onPress={() => router.push('/engellenenler')}
+        />
       </Liste>
 
       <Card style={styles.card}>

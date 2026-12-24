@@ -144,6 +144,61 @@ describe('Arazi Kiralama', () => {
     });
   });
 
+  it('engelleme: iki yönde ilan, ayrıntı, iletişim ve kart kapanır; yalnız engelleyen kaldırır', async () => {
+    const kart = {
+      ad: 'Hasan Usta',
+      telefon: '0533 222 33 44',
+      isler: ['surme'],
+      ekipman: { aletler: [] },
+      lat: 38.92,
+      lon: 27.84,
+      yaricapKm: 20,
+      aktif: true,
+    };
+    expect((await call('PUT', '/hizmet/benim', sahip.token, kart)).status).toBe(200);
+    const kendi = (
+      await call('POST', '/fields', kiraci.token, { name: 'Komşu', lat: 38.92, lon: 27.84 })
+    ).body.id;
+    const gorur = async () => ({
+      liste: (await call('GET', '/kiralama', kiraci.token)).body.some((x: any) => x.id === id),
+      ayrinti: (await call('GET', `/kiralama/${id}`, kiraci.token)).status,
+      iletisim: (await call('POST', `/kiralama/${id}/iletisim`, kiraci.token)).status,
+      kart: (await call('GET', `/hizmet/yakin?fieldId=${kendi}`, kiraci.token)).body.kisiler.length,
+      ara: (await call('POST', `/hizmet/${sahip.userId}/iletisim`, kiraci.token, {})).status,
+      puan: (await call('POST', `/hizmet/${sahip.userId}/puan`, kiraci.token, { puan: 5 })).status,
+    });
+    const acik = { liste: true, ayrinti: 200, iletisim: 201, kart: 1, ara: 201, puan: 201 };
+    const kapali = { liste: false, ayrinti: 404, iletisim: 404, kart: 0, ara: 404, puan: 403 };
+    expect(await gorur()).toEqual(acik);
+
+    const engel = (token: string | undefined, hedefTur: string, hedefId: string) =>
+      call('POST', '/engel', token, { hedefTur, hedefId });
+    expect((await engel(undefined, 'kiralik', id)).status).toBe(401);
+    expect((await engel(sahip.token, 'kiralik', id)).status).toBe(400);
+    expect((await engel(kiraci.token, 'kiralik', kendi)).status).toBe(404);
+
+    // Arayan, ilan sahibini ilandan engeller.
+    expect((await engel(kiraci.token, 'kiralik', id)).status).toBe(200);
+    expect((await engel(kiraci.token, 'kiralik', id)).status).toBe(200);
+    expect(await gorur()).toEqual(kapali);
+    const l = await call('GET', '/engel', kiraci.token);
+    expect(l.body).toMatchObject([{ userId: sahip.userId, ad: 'Hasan Usta' }]);
+    expect((await call('GET', '/engel', sahip.token)).body).toEqual([]);
+    // Sahibi kendi ilanını görmeye devam eder; engeli karşı taraf kaldıramaz.
+    expect((await call('GET', `/kiralama/${id}`, sahip.token)).status).toBe(200);
+    await call('DELETE', `/engel/${kiraci.userId}`, sahip.token);
+    expect(await gorur()).toEqual(kapali);
+    await call('DELETE', `/engel/${sahip.userId}`, kiraci.token);
+    expect(await gorur()).toEqual(acik);
+
+    // Öbür yön: kart sahibi arayanı kartından engellerse arayan da onu göremez.
+    await call('PUT', '/hizmet/benim', kiraci.token, { ...kart, ad: 'Ali' });
+    expect((await engel(sahip.token, 'hizmet', kiraci.userId)).status).toBe(200);
+    expect(await gorur()).toEqual(kapali);
+    await call('DELETE', `/engel/${kiraci.userId}`, sahip.token);
+    await call('DELETE', '/hizmet/benim', kiraci.token);
+  });
+
   it('yalnız sahibi günceller ve kaldırır; kiralanan listeden düşer', async () => {
     expect((await call('PUT', `/kiralama/${id}`, kiraci.token, ilan())).status).toBe(404);
     const g = await call('PUT', `/kiralama/${id}`, sahip.token, ilan({ fiyatTlYil: 45000 }));

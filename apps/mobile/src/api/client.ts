@@ -765,6 +765,11 @@ export interface AkaryakitDto {
   kunye: YakinKunyeDto;
 }
 
+export interface EngelDto {
+  userId: string;
+  ad: string;
+  createdAt: string;
+}
 export interface HizmetKisiDto {
   userId: string;
   ad: string;
@@ -1389,6 +1394,12 @@ export function createApi(opts: ApiOptions) {
       neden: 'dolandiricilik' | 'uygunsuz' | 'yaniltici' | 'taciz' | 'diger';
       aciklama?: string;
     }) => request<{ kaydedildi: boolean; yeni: boolean }>('POST', '/pazar/sikayet', b),
+    /** Engelleme: Arazi Kiralama ve Arazime Bakan'da iki yönde geçerli. */
+    engeller: () => request<EngelDto[]>('GET', '/engel'),
+    engelle: (b: { hedefTur: 'hizmet' | 'kiralik'; hedefId: string }) =>
+      request<{ engelledim: boolean }>('POST', '/engel', b),
+    engelKaldir: (userId: string) =>
+      request<{ engelledim: boolean }>('DELETE', `/engel/${q(userId)}`),
     /** Paylaşım kartı: kısa bağlantı ve WhatsApp'a hazır mesaj. */
     paylas: (b: PaylasGirdiDto) =>
       request<{ url: string; mesaj: string; baslik: string }>('POST', '/paylas', b),

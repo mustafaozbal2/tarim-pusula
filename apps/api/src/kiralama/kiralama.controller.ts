@@ -21,6 +21,7 @@ import { Me, parse } from '../auth/access';
 import { PLACES } from '../controllers.g2';
 import { trToday } from '../controllers.g4';
 import { DataService } from '../data.service';
+import { engelSql } from '../engel/engel.controller';
 import type { Principal, Queryable } from '../db/db';
 import type { Places } from '../places';
 import { CLOCK } from '../weather/tokens';
@@ -228,7 +229,7 @@ export class KiralamaController {
     const rows = await this.data.system((q) =>
       q.query<Satir>(
         `SELECT ${SUTUN} FROM arazi_kiralik
-         WHERE aktif AND kiralandi_at IS NULL
+         WHERE aktif AND kiralandi_at IS NULL AND NOT ${engelSql('$8::uuid', 'sahip_id')}
            AND ($1::text IS NULL OR tur = $1)
            AND ($2::text IS NULL OR lower(il) = lower($2))
            AND ($3::float8 IS NULL OR dekar >= $3)
@@ -246,6 +247,7 @@ export class KiralamaController {
           f.fiyatMax ?? null,
           f.sulu ? f.sulu === 'evet' : null,
           kelime,
+          me.userId,
         ],
       ),
     );
@@ -260,7 +262,10 @@ export class KiralamaController {
 
   private async tek(me: Principal, id: string) {
     return this.data.system(async (q) => {
-      const [r] = await q.query<Satir>(`SELECT ${SUTUN} FROM arazi_kiralik WHERE id = $1`, [id]);
+      const [r] = await q.query<Satir>(
+        `SELECT ${SUTUN} FROM arazi_kiralik WHERE id = $1 AND NOT ${engelSql('$2::uuid', 'sahip_id')}`,
+        [id, me.userId],
+      );
       if (!r || (!r.aktif && r.sahipId !== me.userId))
         throw new NotFoundException('İlan bulunamadı');
       return disa(r, null, me.userId);
@@ -277,6 +282,7 @@ export class KiralamaController {
         `WITH y AS (
            INSERT INTO goruntulenmeler(tur, hedef, bakan, gun)
            SELECT 'kiralik', k.id, $2, $3::date FROM arazi_kiralik k WHERE k.id = $1 AND k.sahip_id <> $2 AND k.aktif
+             AND NOT ${engelSql('$2::uuid', 'k.sahip_id')}
            ON CONFLICT DO NOTHING RETURNING hedef)
          UPDATE arazi_kiralik SET goruntulenme = goruntulenme + 1 WHERE id IN (SELECT hedef FROM y)`,
         [kid, me.userId, trToday(this.now())],
@@ -301,8 +307,9 @@ export class KiralamaController {
     const kid = parse(uuid, id);
     return this.data.system(async (q) => {
       const [k] = await q.query<{ telefon: string; sahipId: string }>(
-        'SELECT telefon, sahip_id AS "sahipId" FROM arazi_kiralik WHERE id = $1 AND aktif',
-        [kid],
+        `SELECT telefon, sahip_id AS "sahipId" FROM arazi_kiralik
+          WHERE id = $1 AND aktif AND NOT ${engelSql('$2::uuid', 'sahip_id')}`,
+        [kid, me.userId],
       );
       if (!k) throw new NotFoundException('Bu arazi artık kiralık değil');
       if (k.sahipId === me.userId) throw new BadRequestException('Kendi ilanınız');

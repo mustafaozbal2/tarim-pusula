@@ -15,6 +15,7 @@ import { Button, Card, Chip, colors, Durum, fontFamily, fontSize, SekmeAnahtari 
 import type { FieldDto, HizmetBenimDto, HizmetKisiDto } from '../src/api/client';
 import { ApiError } from '../src/api/client';
 import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
+import { EngelDugmesi } from '../src/components/EngelDugmesi';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
 import { adresAc, whatsappAdresi } from '../src/paylas/paylas';
 import { Screen } from '../src/components/Screen';
@@ -108,11 +109,13 @@ function KisiKarti({
   fieldId,
   is,
   onPuanlandi,
+  onEngellendi,
 }: {
   k: HizmetKisiDto;
   fieldId: string;
   is: string | null;
   onPuanlandi: () => void;
+  onEngellendi: () => void;
 }) {
   const [aradi, setAradi] = useState(k.benimPuanim !== null);
   const [puanAcik, setPuanAcik] = useState(false);
@@ -220,6 +223,7 @@ function KisiKarti({
       ) : null}
       {mesaj ? <Text style={styles.mesaj}>{mesaj}</Text> : null}
       <SikayetDugmesi hedefTur="hizmet" hedefId={k.userId} />
+      <EngelDugmesi hedefTur="hizmet" hedefId={k.userId} ad={k.ad} onEngellendi={onEngellendi} />
     </Card>
   );
 }
@@ -340,6 +344,7 @@ function BakanBul({ araziler }: { araziler: FieldDto[] }) {
               fieldId={arazi.id}
               is={is}
               onPuanlandi={() => void yukle()}
+              onEngellendi={() => void yukle()}
             />
           ))
         : null}

@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { Me, parse, RequireMfa, Roles } from '../auth/access';
 import { trToday } from '../controllers.g4';
 import { DataService } from '../data.service';
+import { engelSql } from '../engel/engel.controller';
 import type { Principal, Queryable } from '../db/db';
 import { PLACES } from '../controllers.g2';
 import { foldTr, type Places } from '../places';
@@ -239,10 +240,6 @@ interface Puan {
 const adSql = (p: string, u: string) =>
   `coalesce(${p}.isletme_adi, CASE WHEN ${u}.display_name ~ '[0-9]{3}' THEN NULL ELSE ${u}.display_name END, 'Çiftçi')`;
 const GORUNEN_AD = adSql('p', 'u');
-/** İki kişiden biri ötekini engellemiş mi (SQL; `a` ve `b` kullanıcı kimliği ifadeleri). */
-const engelSql = (a: string, b: string) =>
-  `EXISTS (SELECT 1 FROM pazar_engeller e WHERE (e.engelleyen = ${a} AND e.engellenen = ${b})
-     OR (e.engelleyen = ${b} AND e.engellenen = ${a}))`;
 /**
  * 0.2.0 ve öncesi sürüm numarası yollamaz ve ürün satışını bilmez: kilo fiyatını toplam fiyat gibi gösterir ("32 TL").
  * Onlara ürün ilanı listelenmez, pazarlığı açılmaz; bağlantıyla açılan ilanda fiyatın kilo için olduğu yazıya eklenir.

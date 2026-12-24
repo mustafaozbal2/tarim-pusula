@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { Me, parse } from '../auth/access';
 import { PLACES } from '../controllers.g2';
 import { DataService } from '../data.service';
+import { engelSql } from '../engel/engel.controller';
 import type { Principal, Queryable } from '../db/db';
 import type { Places } from '../places';
 import { trToday } from '../controllers.g4';
@@ -202,6 +203,7 @@ export class HizmetController {
       const adaylar = await q.query<KartSatiri>(
         `SELECT ${KART_SUTUN} FROM hizmet_kartlari
           WHERE aktif AND user_id <> $1 AND lat BETWEEN $2 - 0.5 AND $2 + 0.5 AND lon BETWEEN $3 - 0.65 AND $3 + 0.65
+            AND NOT ${engelSql('$1::uuid', 'user_id')}
           LIMIT 500`,
         [me.userId, lat, lon],
       );
@@ -268,8 +270,9 @@ export class HizmetController {
     const b = parse(iletisimSema, body ?? {});
     return this.data.system(async (q) => {
       const [kart] = await q.query<{ telefon: string }>(
-        'SELECT telefon FROM hizmet_kartlari WHERE user_id = $1 AND aktif',
-        [userId],
+        `SELECT telefon FROM hizmet_kartlari
+          WHERE user_id = $1 AND aktif AND NOT ${engelSql('$2::uuid', 'user_id')}`,
+        [userId, me.userId],
       );
       if (!kart) throw new NotFoundException('Bu kişi şu an hizmet vermiyor');
       const [n] = await q.query<{ n: number }>(
@@ -307,7 +310,8 @@ export class HizmetController {
     const b = parse(hizmetPuanSema, body);
     return this.data.system(async (q) => {
       const [ilet] = await q.query(
-        'SELECT 1 FROM hizmet_iletisim WHERE isteyen = $1 AND hizmet_user = $2 LIMIT 1',
+        `SELECT 1 FROM hizmet_iletisim WHERE isteyen = $1 AND hizmet_user = $2
+           AND NOT ${engelSql('$1::uuid', '$2::uuid')} LIMIT 1`,
         [me.userId, userId],
       );
       if (!ilet)

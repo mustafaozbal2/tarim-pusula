@@ -763,3 +763,10 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - Gizlilik metnine Maliyet Defteri ve NASA kaynakları eklendi; Play veri güvenliği yanıtları `play/veri-guvenligi.csv` dosyasında.
 - **Hedef yaş 13 ve üzeri** (Mustafa: 18 yaş altı da kullanacak). 13 yaş altı seçilmedi: gizlilik metni bu yaşa yönelik olmadığını söyler ve Aile Politikası ek şart getirir.
 - **Mağaza görselleri yapay zekâ üretimi diye etiketlenmedi:** amblem 2022-2023 arşivindeki vektör dosyadan (`banner sol logo2.ai`), haber resimleri fotoğraf ve arşiv çizimidir.
+
+## 24 Aralık 2026: Kişi engelleme
+
+- Arazi Kiralama ve Arazime Bakan'a "Bu kişiyi engelle" eklendi (Google Play kullanıcı içeriği kuralı). Yeni tablo açılmadı: Pusula Pazar'ın `pazar_engeller` listesi üç bölümde de geçerli, çünkü kişi bir yerde istemediğini öbür yerde de istemez.
+- Engel iki yönlüdür: ilan, kart, telefon ve puanlama ikisine de kapanır. Engellenene haber verilmez. Engeli yalnız koyan kişi kaldırır (Ayarlar > Engellediğim kişiler).
+- Listede hesap adı değil, kişinin ilanında ya da kartında kendi yazdığı ad görünür.
+- Sınır: numarayı önceden alan kişinin telefonla araması uygulamadan durdurulamaz. Önceden verilmiş puanlar silinmez.

@@ -7,6 +7,7 @@ import { ApiError } from '../src/api/client';
 import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
 import { PaylasDugmesi } from '../src/components/PaylasDugmesi';
 import { Screen } from '../src/components/Screen';
+import { EngelDugmesi } from '../src/components/EngelDugmesi';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
 import { BosDurum } from '../src/components/BosDurum';
 import { SITE_ADRESI } from '../src/home/cizim';
@@ -39,7 +40,7 @@ function telefonAc(t: string) {
 }
 
 /** Kiralık arazi kartı: dokununca açılır (görüntülenme o an sayılır), ara / WhatsApp / paylaş. */
-function KiralikKarti({ k }: { k: KiralikDto }) {
+function KiralikKarti({ k, onEngellendi }: { k: KiralikDto; onEngellendi: () => void }) {
   const [acik, setAcik] = useState(false);
   const [ayrinti, setAyrinti] = useState<KiralikDto>(k);
   const [mesaj, setMesaj] = useState<string | null>(null);
@@ -103,7 +104,17 @@ function KiralikKarti({ k }: { k: KiralikDto }) {
           ) : null}
           <PaylasDugmesi girdi={{ tur: 'kiralik', id: k.id }} etiket="Paylaş (komşuna gönder)" />
           {mesaj ? <Text style={styles.mesaj}>{mesaj}</Text> : null}
-          {!k.benim ? <SikayetDugmesi hedefTur="kiralik" hedefId={k.id} /> : null}
+          {!k.benim ? (
+            <>
+              <SikayetDugmesi hedefTur="kiralik" hedefId={k.id} />
+              <EngelDugmesi
+                hedefTur="kiralik"
+                hedefId={k.id}
+                ad={k.ad}
+                onEngellendi={onEngellendi}
+              />
+            </>
+          ) : null}
         </View>
       ) : null}
     </Card>
@@ -297,7 +308,9 @@ function KiralikBul({ araziler }: { araziler: FieldDto[] }) {
           />
         </View>
       ) : null}
-      {Array.isArray(veri) ? veri.map((k) => <KiralikKarti key={k.id} k={k} />) : null}
+      {Array.isArray(veri)
+        ? veri.map((k) => <KiralikKarti key={k.id} k={k} onEngellendi={() => void yukle()} />)
+        : null}
       <GuvenliAlisveris tur="kiralama" />
     </>
   );
