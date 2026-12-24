@@ -351,3 +351,7 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - 14 değişiklik 24 Aralık'ta incelemeye gönderildi (kapalı test, 1.3.0). Google genelde 7 gün içinde bitirir. Sırada: onay gelince katılım bağlantısı, en az 12 testçi, 14 gün; inceleme bitince `scripts/inceleme-hesabi.ps1 -Kapat`.
 - Kişi engelleme yapıldı (`apps/api/src/engel`, `EngelDugmesi`, `/engellenenler`). 24 Aralık 20:32'de canlıya çıktı (API ve Web 666d528, uzaktan güncelleme preview ve production). Gerçek telefonda denenmedi.
 - Play test listesi 15 kişi oldu; 14 günlük süre 12 kişi katılınca başlar.
+- Google kapalı testi 24 Aralık akşamı onayladı. Katılım bağlantısı: https://play.google.com/apps/testing/com.tarimpusula.app
+- Play'in üçüncü imzası (kuantuma dayanıklı, 46:ED…) için de Android OAuth istemcisi açıldı; Google üç imzanın da kaydını istiyor.
+- Diğer projeler için rehber: `docs/PLAY_YAYIN_REHBERI.md`.
+- Açık: Arazi Kiralama ve Arazime Bakan'da ilan ya da kart açmadan önce kullanım kurallarının kabulü yok; Google kullanıcı içeriği kuralı bunu istiyor. Üretim başvurusundan önce eklenmeli.
