@@ -344,3 +344,6 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Not: Play'e ilk AAB yüklenince Play imzasının SHA-1 değeriyle ikinci Android OAuth istemcisi açılmalı; yoksa Play'den kurulan uygulamada Google girişi çalışmaz.
 - Not: `site/gizlilik.html` hava servisleri satırına NASA POWER ve NASA MODIS eklenmeli.
 - Güncelleme (24 Aralık akşam): Play kurulumu 10/11. 1.3.0 (17) kapalı test taslağında, ülke Türkiye, test listesinde 6 kişi (en az 12 gerekir). Kalan: içerik derecelendirmesi (IARC şartlarını sahibi onaylamalı), incelemeye gönderme, sonra Play imzasının SHA-1 değeriyle ikinci Android OAuth istemcisi.
+- İçerik derecesi tamam: 3+ / tüm yaşlar. Play kurulumu 11/11, sürüm hatasız; 14 değişiklik incelemeye gönderilmeyi bekliyor.
+- Play imzası SHA-1 (klasik anahtar): 88:4B:1B:79:AA:4C:A7:FB:3F:04:4C:47:1F:FB:F8:6F:2F:2A:11:7B. Bu değerle Android OAuth istemcisi açılmadan Play'den kurulan uygulamada Google girişi çalışmaz.
+- Açık: Arazi Kiralama ve Arazime Bakan'da kişi engelleme yok (yalnız "Bildir" var). Google'ın kullanıcı içeriği politikası üretim yayınından önce bunu isteyebilir.
