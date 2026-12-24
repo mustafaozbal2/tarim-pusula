@@ -355,3 +355,4 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Play'in üçüncü imzası (kuantuma dayanıklı, 46:ED…) için de Android OAuth istemcisi açıldı; Google üç imzanın da kaydını istiyor.
 - Diğer projeler için rehber: `docs/PLAY_YAYIN_REHBERI.md`.
 - Açık: Arazi Kiralama ve Arazime Bakan'da ilan ya da kart açmadan önce kullanım kurallarının kabulü yok; Google kullanıcı içeriği kuralı bunu istiyor. Üretim başvurusundan önce eklenmeli.
+- Kullanım kuralları (`site/kurallar.html`, `KuralOnayi`), gizlilik ve kural bağlantıları eklendi. Play panelinde 24 Aralık 21:00'de 0/12 testçi kayıtlıydı.

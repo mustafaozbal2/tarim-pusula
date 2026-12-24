@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontFamily } from '@tarim/ui';
 import { GirisDugme, GirisNot, GirisZemin, useIslem } from '../../src/components/Giris';
 import { GoogleDugme } from '../../src/components/GoogleDugme';
+import { YasalBaglantilar } from '../../src/components/KuralOnayi';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
 import { DEMO_BUILD, loadDemoInfo, type DemoInfoDto } from '../../src/demo';
 import { tr } from '../../src/i18n/tr';
@@ -38,6 +39,7 @@ export default function Hosgeldin() {
         onPress={() => router.push('/giris/yetkili')}
       />
       <Text style={styles.hint}>{t.staffHint}</Text>
+      <YasalBaglantilar />
       {demo ? (
         <View style={styles.demo} testID="giris-demo">
           <Text style={styles.demoTitle}>{t.demoTitle}</Text>

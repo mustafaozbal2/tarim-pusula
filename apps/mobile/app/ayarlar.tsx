@@ -9,6 +9,7 @@ import { Anahtar } from '../src/components/Anahtar';
 import { Liste, ListeSatiri } from '../src/components/Gorsel';
 import { Acilir } from '../src/design/Hareket';
 import { Screen } from '../src/components/Screen';
+import { YasalBaglantilar } from '../src/components/KuralOnayi';
 import { SunucuKarti } from '../src/components/SunucuKarti';
 import { tr } from '../src/i18n/tr';
 import type { BildirimAyarDto, DavetDto } from '../src/api/client';
@@ -282,6 +283,7 @@ export default function SettingsScreen() {
           onPress={() => void setToken(null).then(() => router.replace('/giris'))}
         />
       </Liste>
+      <YasalBaglantilar />
     </Screen>
   );
 }

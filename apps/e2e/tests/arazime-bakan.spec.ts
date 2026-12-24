@@ -39,6 +39,8 @@ test('Arazime Bakan: Ben Bakarım kartı, Bakan Bul listesi, ara ve puan', async
   await usta.getByTestId('bakan-telefon').fill('0532 111 22 33');
   await usta.getByTestId('bakan-form-is-surme').click();
   await usta.getByText('Burç bahçem', { exact: true }).click();
+  await usta.getByTestId('kural-kabul').click();
+  await expect(usta.getByText('Kullanım kurallarını kabul ettin.')).toBeVisible();
   await usta.getByTestId('bakan-kaydet').click();
   await expect(usta.getByTestId('bakan-kartim')).toContainText('Ahmet Usta');
   await expect(usta.getByTestId('bakan-kartim')).toContainText('Çift sürme');
@@ -78,6 +80,10 @@ test('Arazime Bakan: Ben Bakarım kartı, Bakan Bul listesi, ara ve puan', async
   await page.getByTestId('bakan-puan-ac').click();
   await page.getByTestId('yildiz-4').click();
   await page.getByTestId('bakan-yorum').fill('Zamanında geldi');
+  await page.getByTestId('bakan-puan-gonder').click();
+  await expect(page.getByTestId('bakan-kisi')).toContainText('kullanım kurallarını kabul et');
+  await page.getByTestId('kural-kabul').click();
+  await expect(page.getByText('Kullanım kurallarını kabul ettin.')).toBeVisible();
   await page.getByTestId('bakan-puan-gonder').click();
   await expect(page.getByTestId('bakan-kisi')).toContainText('4,0 (1 puan)');
   await expect(page.getByTestId('bakan-kisi')).toContainText('Zamanında geldi');

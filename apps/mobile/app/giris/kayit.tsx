@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { passwordProblem } from '../../src/auth/password';
 import { Alan, GirisDugme, GirisNot, GirisZemin, Onay, useIslem } from '../../src/components/Giris';
 import { GoogleDugme, googleIleGir } from '../../src/components/GoogleDugme';
+import { YasalBaglantilar } from '../../src/components/KuralOnayi';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
 import { TekrarGonder } from '../../src/components/TekrarGonder';
 import { tr } from '../../src/i18n/tr';
@@ -105,6 +106,7 @@ export default function CiftciKayit() {
           <Onay checked={kvkk} onChange={setKvkk} testID="kayit-kvkk">
             {t.kvkk}
           </Onay>
+          <YasalBaglantilar />
         </>
       ) : (
         <>

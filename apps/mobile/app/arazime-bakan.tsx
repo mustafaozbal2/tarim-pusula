@@ -16,6 +16,7 @@ import type { FieldDto, HizmetBenimDto, HizmetKisiDto } from '../src/api/client'
 import { ApiError } from '../src/api/client';
 import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
 import { EngelDugmesi } from '../src/components/EngelDugmesi';
+import { KuralOnayi } from '../src/components/KuralOnayi';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
 import { adresAc, whatsappAdresi } from '../src/paylas/paylas';
 import { Screen } from '../src/components/Screen';
@@ -38,6 +39,7 @@ import {
   yerSatiri,
   type FormDurumu,
 } from '../src/hizmet/model';
+import { KURAL_HATASI } from '../src/yasal/kural';
 import { withDeadline } from '../src/load/deadline';
 import { expoLocation } from '../src/location/expoLocation';
 import { kv } from '../src/offline/kvStore';
@@ -121,6 +123,7 @@ function KisiKarti({
   const [puanAcik, setPuanAcik] = useState(false);
   const [puan, setPuan] = useState(k.benimPuanim ?? 0);
   const [yorum, setYorum] = useState('');
+  const [kural, setKural] = useState(false);
   const [mesaj, setMesaj] = useState<string | null>(null);
   const ara = async (yol: 'tel' | 'whatsapp') => {
     try {
@@ -140,6 +143,7 @@ function KisiKarti({
   };
   const gonder = async () => {
     if (puan < 1) return setMesaj('Önce yıldız seç.');
+    if (!kural) return setMesaj(KURAL_HATASI);
     try {
       await api.hizmetPuanla(k.userId, { puan, yorum: yorum.trim() || null });
       setPuanAcik(false);
@@ -217,6 +221,12 @@ function KisiKarti({
             multiline
             style={styles.girdi}
             testID="bakan-yorum"
+          />
+          <KuralOnayi
+            onDurum={(k) => {
+              setKural(k);
+              if (k) setMesaj(null);
+            }}
           />
           <Button label="Puanı gönder" onPress={() => void gonder()} testID="bakan-puan-gonder" />
         </View>
@@ -373,6 +383,7 @@ function BenBakarim({ araziler }: { araziler: FieldDto[] }) {
     }, [yukle]),
   );
 
+  const [kural, setKural] = useState(false);
   const set = (p: Partial<FormDurumu>) => setForm((f) => (f ? { ...f, ...p } : f));
   const telefonKonumu = async () => {
     setHata(null);
@@ -386,6 +397,7 @@ function BenBakarim({ araziler }: { araziler: FieldDto[] }) {
     if (!form) return;
     const r = formuGonder(form);
     if (!r.ok) return setHata(r.hata);
+    if (!kural) return setHata(KURAL_HATASI);
     setMesgul(true);
     setHata(null);
     try {
@@ -517,6 +529,12 @@ function BenBakarim({ araziler }: { araziler: FieldDto[] }) {
           kapatırsın. Arayanlar iş bitince seni 5 yıldız üzerinden puanlar; puanın sonraki iş
           verenlere görünür.
         </Text>
+        <KuralOnayi
+          onDurum={(k) => {
+            setKural(k);
+            if (k) setHata(null);
+          }}
+        />
         {hata ? (
           <Text style={styles.hata} testID="bakan-hata">
             {hata}

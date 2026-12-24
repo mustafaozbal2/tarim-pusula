@@ -8,12 +8,14 @@ import { GuvenliAlisveris } from '../src/components/GuvenliAlisveris';
 import { PaylasDugmesi } from '../src/components/PaylasDugmesi';
 import { Screen } from '../src/components/Screen';
 import { EngelDugmesi } from '../src/components/EngelDugmesi';
+import { KuralOnayi } from '../src/components/KuralOnayi';
 import { SikayetDugmesi } from '../src/components/SikayetDugmesi';
 import { BosDurum } from '../src/components/BosDurum';
 import { SITE_ADRESI } from '../src/home/cizim';
 import { paylasMenusu } from '../src/paylas/paylas';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { telefonGoster } from '../src/hizmet/model';
+import { KURAL_HATASI } from '../src/yasal/kural';
 import {
   araziden,
   bedelSatiri,
@@ -328,6 +330,7 @@ function KiraFormu({
   onBitti: () => void;
 }) {
   const [form, setForm] = useState<KiraForm>(baslangic);
+  const [kural, setKural] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const set = (p: Partial<KiraForm>) => setForm((f) => ({ ...f, ...p }));
@@ -342,6 +345,7 @@ function KiraFormu({
   const kaydet = async () => {
     const r = kiraFormuGonder(form);
     if (!r.ok) return setHata(r.hata);
+    if (!kural) return setHata(KURAL_HATASI);
     setMesgul(true);
     setHata(null);
     try {
@@ -464,6 +468,12 @@ function KiraFormu({
         Telefonun ilanda görünür; arayanlar seni bu numaradan bulur. Arazinin tam yeri gösterilmez,
         yalnız köy, ilçe ve uzaklık görünür. İlanı istediğin an kaldırırsın.
       </Text>
+      <KuralOnayi
+        onDurum={(k) => {
+          setKural(k);
+          if (k) setHata(null);
+        }}
+      />
       {hata ? (
         <Text style={styles.hata} testID="kira-hata">
           {hata}

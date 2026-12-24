@@ -107,6 +107,8 @@ test('sunum kaydı', async ({ browser, request }) => {
     await page.getByTestId('kira-telefon').pressSequentially('0533 222 33 44', { delay: 70 });
     await page.getByTestId('kira-fiyat').pressSequentially('48000', { delay: 90 });
     await bekle(page, 1500);
+    await page.getByTestId('kural-kabul').click();
+    await expect(page.getByText('Kullanım kurallarını kabul ettin.')).toBeVisible();
     await page.getByTestId('kira-kaydet').click();
     await expect(page.getByTestId('kira-ilanim')).toBeVisible();
     await bekle(page, 3500);
@@ -125,6 +127,8 @@ test('sunum kaydı', async ({ browser, request }) => {
     await page.getByTestId('bakan-form-is-surme').click();
     await page.getByText('Fıstıklık', { exact: true }).click();
     await bekle(page, 1500);
+    await page.getByTestId('kural-kabul').click();
+    await expect(page.getByText('Kullanım kurallarını kabul ettin.')).toBeVisible();
     await page.getByTestId('bakan-kaydet').click();
     await expect(page.getByTestId('bakan-kartim')).toBeVisible();
     await bekle(page, 3500);

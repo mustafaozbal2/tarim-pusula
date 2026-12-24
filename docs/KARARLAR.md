@@ -770,3 +770,11 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - Engel iki yönlüdür: ilan, kart, telefon ve puanlama ikisine de kapanır. Engellenene haber verilmez. Engeli yalnız koyan kişi kaldırır (Ayarlar > Engellediğim kişiler).
 - Listede hesap adı değil, kişinin ilanında ya da kartında kendi yazdığı ad görünür.
 - Sınır: numarayı önceden alan kişinin telefonla araması uygulamadan durdurulamaz. Önceden verilmiş puanlar silinmez.
+
+## 24 Aralık 2026: Kullanım kuralları onayı
+
+- `site/kurallar.html` yazıldı. İlk ilan, hizmet kartı ya da yorumdan önce kabul istenir (Google Play kullanıcı içeriği kuralı). Kabul, var olan rıza kaydına `kullanim-sartlari` amacıyla ve metnin tarihiyle yazılır; metin değişince onay yeniden istenir.
+- Sunucu kabulü zorlamaz: siteden kurulan eski sürümlerde onay kutusu yok, ilan veremez hâle gelirlerdi. Eski sürüm kalmayınca sunucuda da zorunlu yapılabilir.
+- Gizlilik politikası ve kurallar giriş, kayıt ve Ayarlar ekranlarından açılır; Google uygulama içi bağlantı istiyor.
+- 18 yaş altı uygulamayı kullanabilir; ilan ve anlaşmada veli izni istenir.
+- Metin hukukçu tarafından okunmadı.

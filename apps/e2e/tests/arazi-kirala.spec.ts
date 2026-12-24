@@ -36,6 +36,14 @@ test('Arazi Kiralama: araziden ilan, yakındaki liste, süzgeç, ara', async ({ 
   await sahip.getByTestId('kira-ad').fill('Hasan Bey');
   await sahip.getByTestId('kira-telefon').fill('0533 222 33 44');
   await sahip.getByTestId('kira-fiyat').fill('48000');
+  // Kurallar kabul edilmeden ilan yayınlanmaz.
+  await sahip.getByTestId('kira-kaydet').click();
+  await expect(sahip.getByTestId('kira-hata')).toContainText('kullanım kurallarını kabul et');
+  await sahip.getByTestId('kural-kabul').click();
+  await expect(sahip.getByText('Kullanım kurallarını kabul ettin.')).toBeVisible();
+  await expect(sahip.getByTestId('kira-hata')).toHaveCount(0);
+  if (process.env['E2E_EKRAN'])
+    await sahip.screenshot({ path: `${process.env['E2E_EKRAN']}/kural.png` });
   await sahip.getByTestId('kira-kaydet').click();
   await expect(sahip.getByTestId('kira-ilanim')).toContainText('dekarı 2.000 TL');
   await ctx.close();

@@ -16,6 +16,7 @@ import {
 } from '../../src/components/Giris';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
 import { UrunSecici } from '../../src/components/UrunSecici';
+import { YasalBaglantilar } from '../../src/components/KuralOnayi';
 import { tr } from '../../src/i18n/tr';
 import { api, setSessionKind, setToken } from '../../src/session';
 
@@ -267,6 +268,7 @@ export default function YetkiliKayit() {
             <Onay checked={kvkk} onChange={setKvkk} testID="basvuru-kvkk">
               {t.kvkk}
             </Onay>
+            <YasalBaglantilar />
           </>
         )
       ) : null}

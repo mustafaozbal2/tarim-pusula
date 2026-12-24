@@ -765,6 +765,11 @@ export interface AkaryakitDto {
   kunye: YakinKunyeDto;
 }
 
+export interface RizaDto {
+  purpose: string;
+  granted: boolean;
+  policyVersion: string;
+}
 export interface EngelDto {
   userId: string;
   ad: string;
@@ -1394,6 +1399,8 @@ export function createApi(opts: ApiOptions) {
       neden: 'dolandiricilik' | 'uygunsuz' | 'yaniltici' | 'taciz' | 'diger';
       aciklama?: string;
     }) => request<{ kaydedildi: boolean; yeni: boolean }>('POST', '/pazar/sikayet', b),
+    rizalar: () => request<RizaDto[]>('GET', '/me/consents'),
+    rizaVer: (b: RizaDto) => request<RizaDto>('POST', '/me/consents', b),
     /** Engelleme: Arazi Kiralama ve Arazime Bakan'da iki yönde geçerli. */
     engeller: () => request<EngelDto[]>('GET', '/engel'),
     engelle: (b: { hedefTur: 'hizmet' | 'kiralik'; hedefId: string }) =>
