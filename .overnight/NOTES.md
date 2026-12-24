@@ -349,5 +349,5 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Açık: Arazi Kiralama ve Arazime Bakan'da kişi engelleme yok (yalnız "Bildir" var). Google'ın kullanıcı içeriği politikası üretim yayınından önce bunu isteyebilir.
 - Play imzaları için iki Android OAuth istemcisi açıldı ("Tarim Pusula Play" 88:4B…, "Tarim Pusula Play eski imza" A6:0E…). Play'den kurulan uygulamada Google girişi henüz denenmedi.
 - 14 değişiklik 24 Aralık'ta incelemeye gönderildi (kapalı test, 1.3.0). Google genelde 7 gün içinde bitirir. Sırada: onay gelince katılım bağlantısı, en az 12 testçi, 14 gün; inceleme bitince `scripts/inceleme-hesabi.ps1 -Kapat`.
-- Kişi engelleme yapıldı (`apps/api/src/engel`, `EngelDugmesi`, `/engellenenler`). Canlıya henüz çıkmadı: önce API, sonra uzaktan uygulama güncellemesi yayınlanmalı.
+- Kişi engelleme yapıldı (`apps/api/src/engel`, `EngelDugmesi`, `/engellenenler`). 24 Aralık 20:32'de canlıya çıktı (API ve Web 666d528, uzaktan güncelleme preview ve production). Gerçek telefonda denenmedi.
 - Play test listesi 15 kişi oldu; 14 günlük süre 12 kişi katılınca başlar.
