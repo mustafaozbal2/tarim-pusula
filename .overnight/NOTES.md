@@ -326,3 +326,13 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Yapıldı: canlı veritabanı yedeği, API/Web/Site yayını (14e49af), Google istemcileri ve canlı `GOOGLE_CLIENT_ID` (sahte jeton 401 alıyor), 1.3.0 AAB ve APK derlemesi.
 - Denenmedi: gerçek telefonda Google girişi ve 1.3.0.
 - Sırada: 1.3.0 APK telefonda denenince `site/tarim-pusula.apk` ve `site/surum.json`; Play kimlik onayından sonra uygulama oluşturma ve AAB yükleme; Play imza SHA-1'i için ikinci Android istemcisi; Verimor aboneliği.
+
+### 2026-12-24 (telefon denemesi)
+
+- Yapıldı: gerçek telefonda (Redmi) 1.3.0 + uzaktan güncelleme; Google ile giriş ve tarla ekleme çalıştı; 13 sayfa hatasız açıldı; İkiz Tarım sensörsüz kapalı; hava MET Norway ile aynı.
+- EAS ücretsiz derleme hakkı bitti, 1 Ocak 2027'de yenileniyor. Yeni ekranlar `preview` ve `production` kanallarına uzaktan güncellemeyle gitti; Play'e 1.3.0 AAB (sürüm kodu 17) yüklenebilir.
+- Sitedeki APK hâlâ 0.3.0: 1.3.0 APK'sı 121 MB, GitHub 100 MB sınırına takılıyor. `eas.json` preview'dan x86_64 (yalnız emülatör) çıkarıldı, sonraki derleme yaklaşık 82 MB olur. 1 Ocak'ta derle, `site/tarim-pusula.apk` ve `surum.json` güncelle.
+- Verimor: abonelik ve e-Devlet sözleşmesi tamam; "VERİMOR TELEKOM. A.Ş. DE YENİ HAT AÇMAK İÇİN" ibareli yerleşim yeri belgesi 25 Aralık'ta alınıp yüklenecek (günde bir belge sınırı). Onaydan sonra API bilgileri ve `SMS_PROVIDER=verimor`.
+- Play kimliği: ilk belge reddedildi (adres yok). Adresli fatura ya da ekstre gerekiyor.
+- Eksik içerik: Antep fıstığında don eşiği ve hazır iş takvimi yok (canlıda örnek tohum kapalı); kaynaklı veri girilmeli.
+- Denenmedi: gerçek sensör, "kodu tekrar gönder", Google hesabıyla ikinci giriş.
