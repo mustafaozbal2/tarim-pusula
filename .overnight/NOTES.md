@@ -347,3 +347,5 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - İçerik derecesi tamam: 3+ / tüm yaşlar. Play kurulumu 11/11, sürüm hatasız; 14 değişiklik incelemeye gönderilmeyi bekliyor.
 - Play imzası SHA-1 (klasik anahtar): 88:4B:1B:79:AA:4C:A7:FB:3F:04:4C:47:1F:FB:F8:6F:2F:2A:11:7B. Bu değerle Android OAuth istemcisi açılmadan Play'den kurulan uygulamada Google girişi çalışmaz.
 - Açık: Arazi Kiralama ve Arazime Bakan'da kişi engelleme yok (yalnız "Bildir" var). Google'ın kullanıcı içeriği politikası üretim yayınından önce bunu isteyebilir.
+- Play imzaları için iki Android OAuth istemcisi açıldı ("Tarim Pusula Play" 88:4B…, "Tarim Pusula Play eski imza" A6:0E…). Play'den kurulan uygulamada Google girişi henüz denenmedi.
+- 14 değişiklik 24 Aralık'ta incelemeye gönderildi (kapalı test, 1.3.0). Google genelde 7 gün içinde bitirir. Sırada: onay gelince katılım bağlantısı, en az 12 testçi, 14 gün; inceleme bitince `scripts/inceleme-hesabi.ps1 -Kapat`.
