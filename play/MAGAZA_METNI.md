@@ -7,21 +7,7 @@
 **İletişim e-postası / web sitesi:** mustafaozbal3@gmail.com / site adresi
 **Gizlilik politikası:** `/gizlilik.html` · **Hesap silme:** `/hesap-sil.html`
 
-**Uzun açıklama**
-Tarım Pusula, çiftçinin arazisine göre çalışan sade bir yardımcıdır. Arazini ekle; hava, gece don uyarısı, iş takvimi ve sana uygun resmî duyurular ana sayfada toplansın.
-
-- Bu gece don var mı? Arazinde en düşük sıcaklık ve saat aralığı, saatlik grafikle. Bildirim ve SMS ile haber verir.
-- Kar, kuvvetli rüzgâr ve şiddetli yağış uyarıları.
-- Tüm arazilerin tek ana sayfada: haberler, işler ve uyarılar arazi değiştirmeden görünür.
-- İş takvimi ve kendi notların: işine 2 gün, 1 gün kala ve o gün hatırlatma.
-- İl ve ilçe tarım müdürlüklerinin duyuruları (hibe, destek, eğitim, mücadele). Kaynak ve tarih her zaman yazılıdır; süresi geçen duyuru kalkar.
-- Pusula Yapay Zekâ: soru sor, bitkinin fotoğrafını gönder, sesle sor. Geçmiş sohbetlerin kayıtlıdır.
-- Mazot ve Benzin: yakınındaki petroller, bugünkü ilan edilen fiyat ve yol dahil en uygun olan; tek dokunuşla konumu açılır.
-- İlaç ve Gübre: bulunduğun yere en yakın bayiler; ara ya da konuma git.
-- Uzmana sor: sorunu ziraat uzmanına ilet.
-- Verilerin sende: Veri cüzdanından indir, hesabını tek dokunuşla sil.
-
-Önemli: Tarım Pusula resmî bir kurum uygulaması değildir. Yapay zekâ yanıtları uzman cevabı değildir, hata içerebilir; ilaç dozu ve karışım oranı vermez, bunun için ziraat mühendisine ve ürün etiketine danış. Hava tahminleri Open-Meteo ve MET Norway verisidir; tahminler kesin değildir. Uzman onayı bekleyen bilgiler rozetle işaretlenir ve uyarı olarak sunulmaz.
+**Uzun açıklama:** Play Console'a girilen güncel metin `uzun-aciklama.txt` dosyasındadır (24 Aralık 2026).
 
 **İzin gerekçeleri (mağaza ve uygulama içi açıklama)**
 

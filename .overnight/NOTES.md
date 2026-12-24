@@ -336,3 +336,10 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Play kimliği: ilk belge reddedildi (adres yok). Adresli fatura ya da ekstre gerekiyor.
 - Eksik içerik: Antep fıstığında don eşiği ve hazır iş takvimi yok (canlıda örnek tohum kapalı); kaynaklı veri girilmeli.
 - Denenmedi: gerçek sensör, "kodu tekrar gönder", Google hesabıyla ikinci giriş.
+
+## 24 Aralık 2026: Play Console
+
+- Yapıldı: kimlik ve telefon doğrulaması; uygulama oluşturuldu (com.tarimpusula.app); gizlilik adresi, reklam, reklam kimliği, resmî kurum, finans ve sağlık beyanları; mağaza metni, simge, kapak ve 3 ekran görüntüsü taslak olarak kaydedildi.
+- Yarım: oturum açma bilgisi (zorunlu "tüm bölümlere erişim" kutusu, yetkili ekranları yüzünden bekliyor), hedef kitle, içerik derecelendirmesi, veri güvenliği, yapay zekâ ile üretilmiş öğe beyanı (amblemin kökeni sahibinden sorulacak), 1.3.0 AAB, test listesi.
+- Not: Play'e ilk AAB yüklenince Play imzasının SHA-1 değeriyle ikinci Android OAuth istemcisi açılmalı; yoksa Play'den kurulan uygulamada Google girişi çalışmaz.
+- Not: `site/gizlilik.html` hava servisleri satırına NASA POWER ve NASA MODIS eklenmeli.

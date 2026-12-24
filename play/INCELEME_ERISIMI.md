@@ -1,16 +1,12 @@
-# Uygulama erişimi ve inceleme hesabı (Play Console > Uygulama içeriği > Uygulama erişimi)
+# Uygulama erişimi ve inceleme hesabı (Play Console > Uygulama içeriği > Oturum açma bilgileri)
 
-Tarım Pusula'ya giriş telefon numarası ve SMS koduyla yapılır. Play inceleyicisi gerçek SMS alamayacağı için SMS'siz sabit kodlu bir inceleme hesabı kullanılır.
+Güncelleme: 24 Aralık 2026. Play inceleyicisi telefon numarası ve şifreyle girer; SMS gerekmez.
 
-**Nasıl çalışır**
+- Hesap: `apps/api/src/demo.ts` içindeki `DEMO_FARMER_PHONE` ve `DEMO_PASSWORD`. Şifre sunucu her açıldığında yeniden yazılır, gerçek kullanıcı verisi yoktur.
+- Canlıda bu numara dışındaki hesaplar sabit şifre ya da kodla açılmaz. `PLAY_INCELEME_TELEFON` gerekmez.
+- Şifreyi Play Console'a hesap sahibi yazar.
+- Bu hesap yetkili girişini kapsamaz; yönergede açıkça yazılıdır.
 
-- Sunucuda `PLAY_INCELEME_TELEFON=+90XXXXXXXXXX` ortam değişkeni verilir (yalnız demo modunda, yalnız bu numara için). Değişken yoksa özellik kapalıdır (şimdiki durum).
-- Bu numara için doğrulama kodu sabit **123456**'dır; diğer tüm numaralara gerçek SMS gider.
-- Hesap boştur: gerçek kullanıcı verisi yoktur. İnceleyici arazi ekleyip denemeler yapabilir.
-- İnceleme bitince Render'da değişken silinir; hesap Menü > Veri cüzdanı > Hesabı sil ile silinir.
+**Play Console'daki yönerge (İngilizce)**
 
-**Play Console'a yazılacak metin**
-
-> Giriş: uygulamayı aç, "Çiftçi" olarak telefon numarası alanına +90XXXXXXXXXX yaz, "Kod gönder"e bas, kod alanına 123456 yaz. Giriş sonrası tüm özellikler kullanılabilir. Arazi eklemek için Menü > Yeni arazi ekle > "Haritada göstereyim" yolunu izleyin (konum izni gerekmez). Hesap silme: Menü > Veri cüzdanı > Hesabı sil.
-
-**Yayın öncesi yapılacaklar (sahibi):** numarayı seç, Render'da değişkeni ekle, giriş akışını bir kez dene.
+> 1. Open the app and tap "Çiftçi olarak gir". 2) Enter the phone number and password above and tap "Giriş yap". No SMS code is needed. 3) To add a field: Menu > Yeni arazi ekle, then pick a place on the map (no location permission needed). "Yetkili olarak gir" is only for officials approved by us; it is not needed to use the farmer app. "İkiz Tarım" needs a soil sensor, so it shows an info screen without one.

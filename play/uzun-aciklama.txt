@@ -1,0 +1,19 @@
+Tarım Pusula, çiftçinin arazisine göre çalışan sade bir yardımcıdır. Arazini ekle; hava, gece don uyarısı, iş takvimi ve sana uygun resmî duyurular tek yerde toplansın.
+
+• Bu gece don var mı? Arazindeki en düşük sıcaklığı ve saat aralığını grafikle gör, bildirim al.
+• Hava: saatlik ve günlük tahmin; kar, kuvvetli rüzgâr ve şiddetli yağış uyarıları.
+• Ne Eksem: sezonda hangi üründe açık olduğunu kaynağıyla gör. Bilgi notudur, karar senindir.
+• İş takvimi ve kendi notların: işin yaklaşınca hatırlatma.
+• Resmî duyurular: hibe, destek ve eğitim haberleri. Kaynak ve tarih her zaman yazılıdır.
+• Pusula Yapay Zekâ: soru sor, bitkinin fotoğrafını gönder, sesle sor.
+• Mazot ve Benzin, İlaç ve Gübre: yakınındaki istasyon ve bayileri bul, konumuna git.
+• Bitki yeşilliği: arazinin çevresini NASA uydu ölçümleriyle izle.
+• Sensörün varsa bağla: İkiz Tarım toprak nemini gerçek ölçümle gösterir. Sensör yoksa bu sayfa veri göstermez.
+• Verilerin sende: Veri cüzdanından indir, hesabını uygulamadan sil.
+
+ÖNEMLİ
+Tarım Pusula resmî bir kurum uygulaması değildir; T.C. Tarım ve Orman Bakanlığı ya da başka bir kamu kurumuyla bağlantısı yoktur ve onları temsil etmez. Resmî duyurular kurumların herkese açık sitelerinden alınır; örnek kaynaklar: https://www.tarimorman.gov.tr ve https://www.tkdk.gov.tr. Her duyuruda özgün sayfanın bağlantısı bulunur.
+
+Yapay zekâ yanıtları uzman cevabı değildir, hata içerebilir. İlaç dozu ve karışım oranı vermez; bunun için ziraat mühendisine ve ürün etiketine danış.
+
+Hava verileri Open-Meteo, MET Norway ve NASA POWER kaynaklarından gelir. Tahminler kesin değildir.
