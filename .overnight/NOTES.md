@@ -320,3 +320,9 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Yayınlanmadı.
 - Yarım: Google Cloud istemci kimlikleri (web + Android SHA-1), `GOOGLE_CLIENT_ID` ve `EXPO_PUBLIC_GOOGLE_CLIENT_ID`; Verimor aboneliği; `PLAY_INCELEME_TELEFON`. Google girişi yerel kitaplık ekledi: yayından önce `runtimeVersion` 0.5.0 yapılmalı, yeni AAB ve APK derlenmeli. Aksi halde eski kurulumlara giden uzaktan güncelleme çöker.
 - Play hesabı: kimlik, satıcı statüsü, Android cihaz ve telefon doğrulaması bekliyor; bitmeden uygulama oluşturulamıyor.
+
+### 2026-12-24 (devam)
+
+- Yapıldı: canlı veritabanı yedeği, API/Web/Site yayını (14e49af), Google istemcileri ve canlı `GOOGLE_CLIENT_ID` (sahte jeton 401 alıyor), 1.3.0 AAB ve APK derlemesi.
+- Denenmedi: gerçek telefonda Google girişi ve 1.3.0.
+- Sırada: 1.3.0 APK telefonda denenince `site/tarim-pusula.apk` ve `site/surum.json`; Play kimlik onayından sonra uygulama oluşturma ve AAB yükleme; Play imza SHA-1'i için ikinci Android istemcisi; Verimor aboneliği.

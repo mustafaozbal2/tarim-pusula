@@ -737,3 +737,10 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **SMS: Verimor.** Netgsm pahalı bulundu. Verimor yeni aboneye 2.000 OTP'yi bir kez ücretsiz veriyor, bireysel aboneliği kabul ediyor; başlık onayı beklenirken kendi numarasıyla gönderim yapılabiliyor (https://www.verimor.com.tr/s-s-s/). `SMS_PROVIDER=verimor`. Gerçek hesapla denenmedi.
 - **Kodu tekrar gönder:** çiftçi kaydı ve şifre yenilemede, 60 sn bekletmeli.
 - **Yedek:** `scripts/yedekle.mjs` canlı veritabanını tek anlık görüntüyle `.yedek/` içine alır (kişisel veri, repoya girmez). `yayinla.ps1` her yayından önce çalıştırır, alınamazsa yayın durur. Boş Postgres'e geri yükleme denendi: 74 tablo, satır sayıları eşit.
+
+## 2026-12-24 — Google girişi canlıda, sürüm 1.3.0
+
+- **Google Cloud:** `tarim-pusula-8c6c7` projesinde web ve Android (`com.tarimpusula.app`, EAS imzası) istemcileri açıldı, giriş ekranı bütün Google hesaplarına açıldı (geri dönüş: Audience > Back to testing). İstemci kimliği gizli değildir; `eas.json`, `guncelle.ps1` ve Render `GOOGLE_CLIENT_ID` içinde aynıdır. İstemci gizli anahtarı kullanılmaz.
+- **Play imzası:** Play uygulamayı kendi anahtarıyla yeniden imzalarsa ilk yüklemeden sonra o SHA-1 için ikinci bir Android istemcisi açılmalı. Aksi halde Play'den kuranlarda Google girişi çalışmaz.
+- **Sürüm:** 1.3.0, yeni yerel kitaplık yüzünden `runtimeVersion` 0.5.0. 1.2.2 kurulumları bundan sonraki uzaktan güncellemeleri almaz, yeni APK gerekir. Sitedeki APK, 1.3.0 gerçek telefonda denenene kadar değiştirilmedi.
+- **Hız sınırı canlıda ölçüldü:** 330 hızlı istekten 32'si 429 aldı (önceden 0).
