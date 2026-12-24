@@ -209,18 +209,21 @@ export function GirisDugme({
   tone = 'ana',
   testID,
   busy,
+  disabled,
 }: {
   label: string;
   onPress: () => void;
   tone?: 'ana' | 'ikinci' | 'yazi';
   testID?: string;
   busy?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: !!busy }}
+      accessibilityState={{ busy: !!busy, disabled: !!disabled }}
+      disabled={disabled}
       testID={testID}
       onPress={busy ? undefined : onPress}
       style={({ pressed }) => [
@@ -229,7 +232,7 @@ export function GirisDugme({
         tone === 'ikinci' && styles.btnSecond,
         tone === 'yazi' && styles.btnText,
         pressed && { opacity: 0.85 },
-        busy && { opacity: 0.6 },
+        (busy || disabled) && { opacity: 0.6 },
       ]}
     >
       <Text

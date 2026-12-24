@@ -7,12 +7,14 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Role, StaffRegister } from '@tarim/schemas';
 import { systemTx, type Db, type Principal, type Queryable } from '../db/db';
 import { hashPassword, verifyPassword } from './password';
 import type { SmsProvider } from './sms';
+import { GoogleDogrulayici } from './google';
 import { encKeyFrom, isSealed, open, seal } from './secretbox';
 import { newTotpSecret, otpauthUri, totpStep, verifyTotp } from './totp';
 
@@ -36,6 +38,8 @@ export interface AuthConfig {
   sessionTtlSeconds: number;
   /** Veritabanındaki sırların şifre anahtarı (.env: SECRET_ENC_KEY). */
   encKey: Buffer;
+  /** Google ile giriş (.env: GOOGLE_CLIENT_ID, "web" istemci kimliği). Yoksa kapalı. */
+  google?: GoogleDogrulayici;
   /** YALNIZ demo modu: SMS ve doğrulayıcı kodu yerine geçen sabit kod. Üretimde asla verilmez. */
   demoCode?: string;
   /**
@@ -58,6 +62,7 @@ export const defaultAuthConfig = (env: NodeJS.ProcessEnv = process.env): AuthCon
   otpRequestWindowSeconds: 600,
   sessionTtlSeconds: 90 * 24 * 3600,
   encKey: encKeyFrom(env),
+  google: env['GOOGLE_CLIENT_ID'] ? new GoogleDogrulayici(env['GOOGLE_CLIENT_ID']) : undefined,
 });
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -216,13 +221,7 @@ export class AuthService {
           [input.phone, input.name ?? null, hash],
         )) as [{ id: string }];
         await q.query("INSERT INTO user_roles(user_id, role) VALUES ($1, 'farmer')", [userId]);
-        // Yalnız yeni hesap davetle sayılır; kendi kodu olamaz, geçersiz kod kaydı durdurmaz.
-        const kod = davetKoduTemizle(input.davetKodu);
-        if (kod)
-          await q.query(
-            'UPDATE users SET davet_eden = (SELECT id FROM users WHERE davet_kodu = $2 AND id <> $1) WHERE id = $1',
-            [userId, kod],
-          );
+        await this.davetYaz(q, userId, input.davetKodu);
       } else {
         await q.query(
           'UPDATE users SET password_hash = $2, display_name = COALESCE($3, display_name) WHERE id = $1',
@@ -233,6 +232,54 @@ export class AuthService {
       await this.audit(q, userId, 'auth.register', { claimed: !!u });
       return { token, userId };
     });
+  }
+
+  /**
+   * Google ile çiftçi girişi. Hesap yoksa yalnız KVKK onayıyla açılır. Telefonlu eski hesapla
+   * birleştirilmez: numaranın aynı kişide olduğu SMS'siz bilinemez. Yetkili hesapları bu yolla açılmaz.
+   */
+  async google(input: {
+    idToken: string;
+    kvkk?: boolean;
+    davetKodu?: string;
+  }): Promise<{ token: string; userId: string }> {
+    if (!this.cfg.google) throw new ServiceUnavailableException('Google ile giriş şu an kapalı.');
+    const k = await this.cfg.google.dogrula(input.idToken).catch((e: Error) => {
+      console.error('Google girişi:', e.message);
+      throw new ServiceUnavailableException("Google'a ulaşılamadı. Biraz sonra tekrar deneyin.");
+    });
+    if (!k) throw new UnauthorizedException('Google girişi doğrulanamadı. Tekrar deneyin.');
+    return systemTx(this.db, async (q) => {
+      let [u] = await q.query<{ id: string }>('SELECT id FROM users WHERE google_sub = $1', [
+        k.sub,
+      ]);
+      const yeni = !u;
+      if (!u) {
+        if (!input.kvkk)
+          throw new NotFoundException(
+            'Bu Google hesabıyla kayıt yok. "Kayıt ol" sayfasından KVKK onayı verip devam edin.',
+          );
+        [u] = await q.query<{ id: string }>(
+          'INSERT INTO users(google_sub, display_name) VALUES ($1, $2) RETURNING id',
+          [k.sub, k.ad],
+        );
+        await q.query("INSERT INTO user_roles(user_id, role) VALUES ($1, 'farmer')", [u!.id]);
+        await this.davetYaz(q, u!.id, input.davetKodu);
+      }
+      const token = await this.newSession(q, u!.id, false);
+      await this.audit(q, u!.id, 'auth.login.google', { newUser: yeni });
+      return { token, userId: u!.id };
+    });
+  }
+
+  /** Yalnız yeni hesap davetle sayılır; kendi kodu olamaz, geçersiz kod kaydı durdurmaz. */
+  private async davetYaz(q: Queryable, userId: string, davetKodu?: string): Promise<void> {
+    const kod = davetKoduTemizle(davetKodu);
+    if (kod)
+      await q.query(
+        'UPDATE users SET davet_eden = (SELECT id FROM users WHERE davet_kodu = $2 AND id <> $1) WHERE id = $1',
+        [userId, kod],
+      );
   }
 
   /**

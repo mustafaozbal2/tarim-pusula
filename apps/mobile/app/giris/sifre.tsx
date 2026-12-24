@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { passwordProblem } from '../../src/auth/password';
 import { Alan, GirisDugme, GirisNot, GirisZemin, useIslem } from '../../src/components/Giris';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
+import { TekrarGonder } from '../../src/components/TekrarGonder';
 import { tr } from '../../src/i18n/tr';
 import { api } from '../../src/session';
 
@@ -71,7 +72,17 @@ export default function SifreYenile() {
       {error ? <GirisNot>{error}</GirisNot> : null}
       {noServer ? <SunucuKarti /> : null}
       {sent ? (
-        <GirisDugme label={t.resetDo} busy={busy} testID="sifre-kaydet" onPress={save} />
+        <>
+          <GirisDugme label={t.resetDo} busy={busy} testID="sifre-kaydet" onPress={save} />
+          <TekrarGonder
+            busy={busy}
+            onPress={() =>
+              run(async () => {
+                await api.requestOtp(phone);
+              })
+            }
+          />
+        </>
       ) : (
         <GirisDugme
           label={t.sendCode}

@@ -34,7 +34,8 @@ export interface ScanResult {
 
 /** Kritik uyarının SMS/WhatsApp ile gideceği kişi (tercihleri `users` tablosunda). */
 interface Kisi {
-  phone: string;
+  /** Google ile giren çiftçide yoktur: SMS/WhatsApp gitmez, telefon bildirimi gider. */
+  phone: string | null;
   sms: boolean;
   whatsapp: boolean;
 }
@@ -198,7 +199,7 @@ export class NotifyService implements OnModuleInit, OnModuleDestroy {
       if (u.oncelik === 'kritik') kisiBasi.set(u.userId, [...(kisiBasi.get(u.userId) ?? []), u]);
     for (const [userId, liste] of kisiBasi) {
       const k = kisiler.get(userId);
-      if (!k) continue;
+      if (!k?.phone) continue;
       const kanallar = [
         smsAcik && k.sms ? (['sms', this.sms!] as const) : null,
         this.whatsapp && k.whatsapp ? (['whatsapp', this.whatsapp] as const) : null,
@@ -244,7 +245,7 @@ export class NotifyService implements OnModuleInit, OnModuleDestroy {
         lat: number;
         lon: number;
         cropId: string;
-        phone: string;
+        phone: string | null;
         sms: boolean;
         whatsapp: boolean;
       }>(
@@ -317,7 +318,7 @@ export class NotifyService implements OnModuleInit, OnModuleDestroy {
         name: string;
         lat: number;
         lon: number;
-        phone: string;
+        phone: string | null;
         sms: boolean;
         whatsapp: boolean;
       }>(

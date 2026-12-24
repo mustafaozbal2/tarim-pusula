@@ -4,6 +4,11 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+# Göçler canlı veritabanını değiştirir: yayından önce yedek şart; alınamazsa yayın durur.
+$ErrorActionPreference = "Continue"  # node'un uyarı satırı PowerShell'i durdurmasın; sonucu çıkış kodu söyler
+node scripts\yedekle.mjs
+if ($LASTEXITCODE -ne 0) { Write-Output "Yedek alinamadi, yayin durduruldu."; exit 1 }
+$ErrorActionPreference = "Stop"
 git fetch -q origin dev
 $before = (git rev-parse origin/dev).Trim()
 git push -q origin dev

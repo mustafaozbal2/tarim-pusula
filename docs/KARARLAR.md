@@ -730,3 +730,10 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **SMS servisi çalışmazsa:** istek 15 sn'de kesilir, çiftçiye 503 ve "Kod gönderilemedi" iletisi gider (önceden sınırsız bekleyebiliyor ve genel hata veriyordu).
 - **Hız sınırı canlıda işlemiyordu:** 330 hızlı isteğin hepsi geçti. Olası neden: sayaç `req.ip` ile çalışıyor, Render ise Cloudflare arkasında. Sayaç artık `cf-connecting-ip` başlığını kullanır, yoksa `req.ip`. Canlıda etkisi yayından sonra yeniden ölçülmeli.
 - **Play kanalı güncelleme almıyordu:** `guncelle.ps1` yalnız `preview` kanalına yolluyordu. Artık `production` kanalına da yollar; `EXPO_PUBLIC_PLAY=1` ile, çünkü Play sürümü uygulama dışından APK kuramaz.
+
+## 2026-12-23 — Google ile giriş, Verimor SMS, veritabanı yedeği
+
+- **Google ile giriş (Mustafa istedi):** SMS'siz çiftçi hesabı. Sunucu kimlik jetonunun imzasını, alıcısını ve süresini kendisi doğrular (`auth/google.ts`). Yalnız Google hesap kimliği ve görünen ad saklanır, e-posta saklanmaz. Telefonlu eski hesapla birleştirilmez: numaranın aynı kişide olduğu SMS'siz bilinemez. Yetkili hesapları bu yolla açılmaz. Telefonu olmayan çiftçiye kritik uyarı SMS'i gitmez, telefon bildirimi gider. `GOOGLE_CLIENT_ID` (sunucu) ve `EXPO_PUBLIC_GOOGLE_CLIENT_ID` (derleme) yoksa kapalıdır.
+- **SMS: Verimor.** Netgsm pahalı bulundu. Verimor yeni aboneye 2.000 OTP'yi bir kez ücretsiz veriyor, bireysel aboneliği kabul ediyor; başlık onayı beklenirken kendi numarasıyla gönderim yapılabiliyor (https://www.verimor.com.tr/s-s-s/). `SMS_PROVIDER=verimor`. Gerçek hesapla denenmedi.
+- **Kodu tekrar gönder:** çiftçi kaydı ve şifre yenilemede, 60 sn bekletmeli.
+- **Yedek:** `scripts/yedekle.mjs` canlı veritabanını tek anlık görüntüyle `.yedek/` içine alır (kişisel veri, repoya girmez). `yayinla.ps1` her yayından önce çalıştırır, alınamazsa yayın durur. Boş Postgres'e geri yükleme denendi: 74 tablo, satır sayıları eşit.

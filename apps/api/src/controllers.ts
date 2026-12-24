@@ -21,6 +21,7 @@ import {
   fieldAccessGrantSchema,
   fieldCreateSchema,
   fieldUpdateSchema,
+  googleLoginSchema,
   loginSchema,
   otpRequestSchema,
   otpVerifySchema,
@@ -86,6 +87,14 @@ export class AuthController {
   login(@Body() body: unknown) {
     const { phone, password } = parse(loginSchema, body);
     return this.auth.login(phone, password);
+  }
+
+  /** Google ile çiftçi girişi/kaydı (SMS gerekmez). Yeni hesap için KVKK onayı şart. */
+  @Public()
+  @Post('google')
+  @HttpCode(200)
+  google(@Body() body: unknown) {
+    return this.auth.google(parse(googleLoginSchema, body));
   }
 
   /** Şifremi unuttum: önce /auth/otp/request, sonra kod + yeni şifre. */

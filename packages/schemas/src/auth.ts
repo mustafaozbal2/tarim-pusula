@@ -100,6 +100,13 @@ export const registerSchema = z.object({
   davetKodu: z.string().trim().toUpperCase().max(12).optional(),
 });
 
+/** Google ile giriş: kimlik jetonu; yeni hesapta `kvkk` true olmalı (sunucu denetler). */
+export const googleLoginSchema = z.object({
+  idToken: z.string().min(20).max(4096),
+  kvkk: z.boolean().optional(),
+  davetKodu: z.string().trim().toUpperCase().max(12).optional(),
+});
+
 export const loginSchema = z.object({
   phone: phoneSchema,
   password: z.string().min(1, 'Şifreni yaz').max(72),

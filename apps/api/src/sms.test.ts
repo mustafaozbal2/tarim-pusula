@@ -11,6 +11,7 @@ import {
   NetgsmSmsProvider,
   SmsGateProvider,
   TwilioSmsProvider,
+  VerimorSmsProvider,
 } from './auth/sms';
 import { migrate } from './db/db';
 import { createTestDb } from './db/testdb';
@@ -42,6 +43,29 @@ describe('SMS sağlayıcıları', () => {
       type: 'template',
       template: { name: 'kritik_uyari', components: [{ parameters: [{ text: 'Bu gece don' }] }] },
     });
+  });
+
+  it('Verimor: /v2/otp, numara artısız; hata kodu iletiye geçer, şifre geçmez', async () => {
+    const env = {
+      SMS_PROVIDER: 'verimor',
+      VERIMOR_USER: 'u',
+      VERIMOR_PASSWORD: 'gizli',
+      VERIMOR_HEADER: '08501234567',
+    };
+    const r = recorder(200, 12345);
+    const p = createSmsProvider(env, r.fetchImpl);
+    expect(p).toBeInstanceOf(VerimorSmsProvider);
+    await p.send('+905321234567', 'Kod: 123456');
+    expect(r.calls[0]!.url).toBe('https://sms.verimor.com.tr/v2/otp');
+    expect(JSON.parse(r.calls[0]!.init.body as string)).toEqual({
+      username: 'u',
+      password: 'gizli',
+      header: '08501234567',
+      dest: '905321234567',
+      msg: 'Kod: 123456',
+    });
+    const hata = createSmsProvider(env, recorder(400, 'INSUFFICIENT_CREDITS').fetchImpl);
+    await expect(hata.send('+905321234567', 'x')).rejects.toThrow(/400 .*INSUFFICIENT_CREDITS/);
   });
 
   it('Netgsm: Basic kimlik, başlık, numara +90 olmadan, TR kodlama', async () => {

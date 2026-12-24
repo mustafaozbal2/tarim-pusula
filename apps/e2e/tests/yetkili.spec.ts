@@ -208,6 +208,7 @@ test('çiftçi: kayıt (telefon + şifre + SMS) ve sonra şifreyle giriş', asyn
   await p.getByTestId('kayit-sifre2').fill(PW);
   await p.getByTestId('kayit-kod-gonder').click();
   await expect(p.getByRole('alert')).toContainText('kod gönderdik');
+  await expect(p.getByTestId('kod-tekrar')).toContainText('sn sonra tekrar gönder');
   const { code } = await json<{ code: string }>(
     page,
     `/__e2e/otp?phone=${encodeURIComponent(e164)}`,

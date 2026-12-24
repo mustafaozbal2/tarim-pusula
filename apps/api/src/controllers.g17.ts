@@ -6,8 +6,8 @@ import type { Principal } from './db/db';
 const STAFF = ['institution_admin', 'expert', 'admin'] as const;
 
 /** +905321234567 → +90532 *** ** 67 (KVKK veri minimizasyonu: panelde tam numara gösterilmez). */
-export function maskPhone(phone: string): string {
-  const m = /^(\+90\d{3})\d{5}(\d{2})$/.exec(phone);
+export function maskPhone(phone: string | null): string {
+  const m = /^(\+90\d{3})\d{5}(\d{2})$/.exec(phone ?? '');
   return m ? `${m[1]} *** ** ${m[2]}` : '***';
 }
 
@@ -114,7 +114,7 @@ export class PanelOverviewController {
     const rows = await this.data.system((q) =>
       q.query<{
         id: string;
-        phone: string;
+        phone: string | null;
         createdAt: Date;
         roles: string[];
         mfaEnrolled: boolean;

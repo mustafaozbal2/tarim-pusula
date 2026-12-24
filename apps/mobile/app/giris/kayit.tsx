@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { GOOGLE_ACIK, googleJetonu } from '../../src/auth/google';
 import { passwordProblem } from '../../src/auth/password';
 import { Alan, GirisDugme, GirisNot, GirisZemin, Onay, useIslem } from '../../src/components/Giris';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
+import { TekrarGonder } from '../../src/components/TekrarGonder';
 import { tr } from '../../src/i18n/tr';
 import { api, setSessionKind, setToken } from '../../src/session';
 
@@ -26,6 +28,16 @@ export default function CiftciKayit() {
     void run(async () => {
       await api.requestOtp(phone);
       setSent(true);
+    });
+  };
+  const google = () => {
+    if (!kvkk) return setError(t.kvkkMissing);
+    void run(async () => {
+      const idToken = await googleJetonu();
+      if (!idToken) return;
+      const r = await api.google({ idToken, kvkk: true, davetKodu: davetKodu.trim() || undefined });
+      await setSessionKind('ciftci');
+      await setToken(r.token);
     });
   };
   const finish = () =>
@@ -105,9 +117,30 @@ export default function CiftciKayit() {
       {error ? <GirisNot>{error}</GirisNot> : null}
       {noServer ? <SunucuKarti /> : null}
       {sent ? (
-        <GirisDugme label={t.finish} busy={busy} testID="kayit-bitir" onPress={finish} />
+        <>
+          <GirisDugme label={t.finish} busy={busy} testID="kayit-bitir" onPress={finish} />
+          <TekrarGonder
+            busy={busy}
+            onPress={() =>
+              run(async () => {
+                await api.requestOtp(phone);
+              })
+            }
+          />
+        </>
       ) : (
-        <GirisDugme label={t.sendCode} busy={busy} testID="kayit-kod-gonder" onPress={sendCode} />
+        <>
+          <GirisDugme label={t.sendCode} busy={busy} testID="kayit-kod-gonder" onPress={sendCode} />
+          {GOOGLE_ACIK ? (
+            <GirisDugme
+              label={t.google}
+              tone="ikinci"
+              busy={busy}
+              testID="kayit-google"
+              onPress={google}
+            />
+          ) : null}
+        </>
       )}
     </GirisZemin>
   );

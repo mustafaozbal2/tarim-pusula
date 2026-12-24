@@ -1233,6 +1233,9 @@ export function createApi(opts: ApiOptions) {
         '/auth/login',
         { phone, password },
       ),
+    /** Google ile giriş/kayıt; yeni hesapta kvkk true olmalı. */
+    google: (b: { idToken: string; kvkk?: boolean; davetKodu?: string }) =>
+      request<{ token: string; userId: string }>('POST', '/auth/google', b),
     resetPassword: (b: { phone: string; code: string; password: string }) =>
       request<{ token: string; userId: string }>('POST', '/auth/password/reset', b),
     staffRegister: (b: StaffRegisterBody) =>

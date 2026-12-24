@@ -313,3 +313,10 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Yayınlanmadı: düzeltmeler `dev` dalında, canlıda değil.
 - Açık: SMS servisi tek telefona bağlı; kayıt ve şifre ekranında "kodu tekrar gönder" yok; veritabanı yedeği yok; canlı sunucu 17 dakika sessizlikten sonra uyumamıştı (0,6 sn), neyin uyanık tuttuğu bilinmiyor; `PLAY_INCELEME_TELEFON` ayarı; gizlilik metninde veri sorumlusu adı.
 - Denenmedi: gerçek telefon (bağlı değildi), gerçek SMS gönderimi.
+
+## 2026-12-24 — Google girişi, Verimor, yedek, Play hesabı
+
+- Yapıldı: Google ile giriş (sunucu + uygulama), kodu tekrar gönder, Verimor sağlayıcısı, `scripts/yedekle.mjs` (geri yükleme denendi), gizlilik metni. Bütün testler geçti. Play geliştirici hesabı açıldı.
+- Yayınlanmadı.
+- Yarım: Google Cloud istemci kimlikleri (web + Android SHA-1), `GOOGLE_CLIENT_ID` ve `EXPO_PUBLIC_GOOGLE_CLIENT_ID`; Verimor aboneliği; `PLAY_INCELEME_TELEFON`. Google girişi yerel kitaplık ekledi: yayından önce `runtimeVersion` 0.5.0 yapılmalı, yeni AAB ve APK derlenmeli. Aksi halde eski kurulumlara giden uzaktan güncelleme çöker.
+- Play hesabı: kimlik, satıcı statüsü, Android cihaz ve telefon doğrulaması bekliyor; bitmeden uygulama oluşturulamıyor.

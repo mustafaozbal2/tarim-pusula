@@ -72,6 +72,41 @@ export class NetgsmSmsProvider implements SmsProvider {
 }
 
 /**
+ * Verimor (Türkiye) OTP/bildirim SMS'i: POST /v2/otp, JSON gövde. Başarıda 200 ve düz metin kampanya
+ * kimliği; hatada 400/401/403 ve hata kodu. `header`: onaylı başlık ya da Verimor numarası.
+ * https://docs.verimor.com.tr/developer/sms/otp
+ */
+export class VerimorSmsProvider implements SmsProvider {
+  constructor(
+    private readonly o: {
+      user: string;
+      password: string;
+      header: string;
+      fetchImpl?: typeof fetch;
+    },
+  ) {}
+
+  async send(phone: string, text: string): Promise<void> {
+    const res = await (this.o.fetchImpl ?? fetch)('https://sms.verimor.com.tr/v2/otp', {
+      method: 'POST',
+      signal: AbortSignal.timeout(SMS_ZAMAN_ASIMI_MS),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        username: this.o.user,
+        password: this.o.password,
+        header: this.o.header,
+        dest: phone.replace(/^\+/, ''),
+        msg: text,
+      }),
+    });
+    if (!res.ok) {
+      const kod = (await res.text().catch(() => '')).slice(0, 60);
+      throw new Error(`Verimor SMS gönderilemedi: ${res.status} ${kod}`);
+    }
+  }
+}
+
+/**
  * Twilio Messages API: POST /2010-04-01/Accounts/{sid}/Messages.json, form gövde. Gönderen ya bir
  * Twilio numarası (`from`) ya da Messaging Service (`MG...`) kimliğidir. 2xx dışı yanıt hatadır.
  */
@@ -128,7 +163,8 @@ export class SmsGateProvider implements SmsProvider {
 }
 
 /**
- * Ortamdan sağlayıcı seçer: SMS_PROVIDER=netgsm (NETGSM_USER, NETGSM_PASSWORD, NETGSM_HEADER) ya da
+ * Ortamdan sağlayıcı seçer: SMS_PROVIDER=netgsm (NETGSM_USER, NETGSM_PASSWORD, NETGSM_HEADER),
+ * verimor (VERIMOR_USER, VERIMOR_PASSWORD, VERIMOR_HEADER) ya da
  * twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM) ya da smsgate (SMSGATE_USER,
  * SMSGATE_PASSWORD, isteğe bağlı SMSGATE_URL). Ayar eksikse sahteye düşer.
  */
@@ -142,6 +178,14 @@ export function createSmsProvider(
       user: env['NETGSM_USER'],
       password: env['NETGSM_PASSWORD'],
       header: env['NETGSM_HEADER'],
+      fetchImpl,
+    });
+  }
+  if (p === 'verimor' && env['VERIMOR_USER'] && env['VERIMOR_PASSWORD'] && env['VERIMOR_HEADER']) {
+    return new VerimorSmsProvider({
+      user: env['VERIMOR_USER'],
+      password: env['VERIMOR_PASSWORD'],
+      header: env['VERIMOR_HEADER'],
       fetchImpl,
     });
   }
