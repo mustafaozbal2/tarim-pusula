@@ -67,12 +67,58 @@ beforeAll(async () => {
   field = r.body.id;
 }, 120_000);
 
+/** Kolay yol: cihaz kimliği + gönderme kodu, zaman yazılmaz (sunucu saati). */
+async function nemGonder(value: number) {
+  const d = await call('POST', '/devices', ali.token, {
+    fieldId: field,
+    name: 'Nem sensörü',
+    kind: 'nem-sensoru',
+    method: 'csv-elle',
+  });
+  const a = await call('POST', `/devices/${d.body.id}/provision`, ali.token);
+  const gonder = (kod: string) =>
+    fetch(`${base}/iot/olcum`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-cihaz': d.body.id, 'x-kod': kod },
+      body: JSON.stringify({ olcumler: [{ metric: 'soil-moisture', value }] }),
+    });
+  return { a: a.body, gonder };
+}
+
 afterAll(async () => {
   await app?.close();
   await db.close();
 });
 
 describe('GET /fields/:id/twin', () => {
+  it('toprak nemi ölçümü yoksa ikiz kapalıdır (409); gerçek ölçüm gelince açılır ve durumu düzeltir', async () => {
+    const yok = await call('GET', `/fields/${field}/twin`, ali.token);
+    expect(yok.status).toBe(409);
+    expect(yok.body.message).toContain('sensörü ölçümü yok');
+
+    const { a, gonder } = await nemGonder(18); // yüzde 18 = 0,18 m³/m³
+    expect((await gonder('0'.repeat(32))).status).toBe(401);
+    expect((await gonder(a.secret.slice(0, 32))).status).toBe(401);
+    const r = await gonder(a.olcumKodu);
+    expect(r.status).toBe(201);
+    expect(await r.json()).toEqual({ yazilan: 1, tekrar: 0, reddedilen: 0 });
+
+    const t = await call('GET', `/fields/${field}/twin`, ali.token);
+    expect(t.status).toBe(200);
+    expect(t.body.observations).toBe(1);
+    expect(t.body.state.days.at(-1).corrected.drObs).toBeGreaterThan(0);
+
+    await systemTx(db, (q) =>
+      q.query(`UPDATE device_readings SET at = at - interval '9 days' WHERE field_id = $1`, [
+        field,
+      ]),
+    );
+    const eski = await call('GET', `/fields/${field}/twin`, ali.token);
+    expect(eski.status).toBe(409);
+    expect(eski.body.message).toContain('7 gündür');
+    expect((await gonder(a.olcumKodu)).status).toBe(201);
+  });
+
   it('onaysız girdilerle "bilgi" kipi: durum, 4 senaryo, aralıklar, kaynaklar; öneri yok', async () => {
     const r = await call('GET', `/fields/${field}/twin`, ali.token);
     expect(r.status).toBe(200);

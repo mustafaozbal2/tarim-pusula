@@ -61,28 +61,30 @@
     </style>
   </head>
   <body>
-    <h1>Cihazını Tarım Pusula'ya bağla</h1>
+    <h1>Sensörünü Tarım Pusula'ya bağla</h1>
     <div class="kutu">
       <ol>
         <li>
-          Uygulamada <b>Cihaz ekle</b> ile cihazını kaydet. Ekranda <b>Cihaz kimliği</b> ve
-          <b>Anahtar</b> çıkar.
+          Uygulamada <b>Cihaz ekle</b> ile sensörünü kaydet. Ekranda <b>cihaz kimliği</b> ve
+          <b>gönderme kodu</b> çıkar.
         </li>
-        <li>Bu iki bilgiyi cihazın yazılımına yaz (aşağıdaki örneklerden birini kullan).</li>
         <li>
-          Cihaz internete çıkınca ölçümünü kendisi gönderir. İlk veri gelince uygulamadaki ışık
-          yeşil yanar.
+          Bu bilgileri sensörün ya da ağ geçidinin "HTTP", "webhook" veya "veri gönderme adresi"
+          ayarına yaz. Kurulumu satıcı yapıyorsa uygulamadaki <b>Kurulum bilgisini gönder</b>
+          düğmesiyle ona ilet.
+        </li>
+        <li>
+          Sensör internete çıkınca ölçümünü kendisi gönderir. İlk ölçüm gelince uygulamadaki ışık
+          yeşil yanar, toprak nemi gelince İkiz Tarım açılır.
         </li>
       </ol>
-      Cihazın yoksa: uygulamada <b>Bu telefonla dene</b> düğmesi telefonun konumunu cihaz adına
-      gönderir.
     </div>
 
     <h2>Hangi cihazlar bağlanır?</h2>
     <div class="kutu">
       İnternete çıkabilen her cihaz: ESP32, Arduino (Wi-Fi ya da GSM kartlı), Raspberry Pi, GPS
       takip cihazı, açık yazılımlı drone (yardımcı bilgisayarlı), traktöre bağlanan eski bir
-      telefon. Yalnız kendi kumandasıyla konuşan hazır drone'lar doğrudan bağlanmaz; üstüne küçük
+      telefon; HTTP ile veri gönderebilen hazır sensörler ve LoRaWAN ağ geçitleri. Yalnız kendi kumandasıyla konuşan hazır drone'lar doğrudan bağlanmaz; üstüne küçük
       bir GPS takip cihazı takılır.
     </div>
 
@@ -96,7 +98,7 @@
       <tr>
         <td><code>soil-moisture</code></td>
         <td>Toprak nemi</td>
-        <td>m³/m³, 0 ile 1 arası</td>
+        <td>yüzde (24) ya da m³/m³ (0,24)</td>
       </tr>
       <tr>
         <td><code>soil-temp</code></td>
@@ -123,80 +125,74 @@
     <h2>Nasıl gönderilir?</h2>
     <div class="kutu">
       <b>Adres:</b> <code>POST https://tarim-pusula-api.onrender.com/iot/olcum</code><br />
-      <b>Başlıklar:</b> <code>x-cihaz</code> (kimlik), <code>x-zaman</code> (Unix milisaniye, saat
-      en çok 5 dk sapabilir), <code>x-imza</code>.<br />
-      <b>İmza:</b> HMAC-SHA256(anahtar, metin), onaltılık. Metin satırları: kimlik, zaman, sonra her
-      ölçüm için <code>at|metric|value</code>.<br />
+      <b>Başlıklar:</b> <code>content-type: application/json</code>, <code>x-cihaz</code> (cihaz
+      kimliği), <code>x-kod</code> (gönderme kodu).<br />
       <b>Gövde:</b>
-      <code>{"olcumler":[{"at":"2026-12-13T08:00:00Z","metric":"lat","value":37.06}]}</code><br />
-      Dakikada en çok 30 istek. Anahtarı kimseyle paylaşma; arazi yetkisi geri alınınca anahtar
-      iptal olur.
+      <code>{"olcumler":[{"metric":"soil-moisture","value":24}]}</code><br />
+      Bir istekte birden çok ölçüm olabilir. Ölçüm zamanı ayrı yazılacaksa <code>"at"</code>
+      eklenir: <code>"at":"2026-12-24T08:00:00Z"</code>. Yazılmazsa geliş saati kullanılır.<br />
+      Dakikada en çok 30 istek; 15-60 dakikada bir göndermek yeter. Kodu kimseyle paylaşma:
+      uygulamada yeni bilgi oluşturunca eskisi geçersiz olur. Bu kod yalnız ölçüm gönderir, vana
+      açamaz.
+    </div>
+    <h2>Bilgisayardan dene</h2>
+    <pre><code>curl -X POST https://tarim-pusula-api.onrender.com/iot/olcum \
+  -H "content-type: application/json" \
+  -H "x-cihaz: CIHAZ-KIMLIGI" -H "x-kod: GONDERME-KODU" \
+  -d '{"olcumler":[{"metric":"soil-moisture","value":24}]}'</code></pre>
+    <div class="kutu">
+      Yanıt <code>{"yazilan":1,...}</code> ise bağlantı çalışıyor. <b>401</b>: kimlik ya da kod
+      yanlış. <b>reddedilen</b> 1 ise değer aralık dışında. Deneme değeri gerçek ölçüm sayılır;
+      yalnız sensörün gösterdiği değeri gönder.
     </div>
 
     <h2>ESP32 (Arduino)</h2>
     <pre><code>#include &lt;WiFi.h&gt;
 #include &lt;HTTPClient.h&gt;
-#include &lt;time.h&gt;
-#include "mbedtls/md.h"
 
 const char* WIFI = "WIFI-ADI";
 const char* SIFRE = "WIFI-SIFRESI";
 const char* CIHAZ = "CIHAZ-KIMLIGI";
-const char* ANAHTAR = "CIHAZ-ANAHTARI";
+const char* KOD = "GONDERME-KODU";
 const char* ADRES = "https://tarim-pusula-api.onrender.com/iot/olcum";
 
-String hmac(const String&amp; metin) {
-  byte out[32];
-  mbedtls_md_context_t c;
-  mbedtls_md_init(&amp;c);
-  mbedtls_md_setup(&amp;c, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1);
-  mbedtls_md_hmac_starts(&amp;c, (const unsigned char*)ANAHTAR, strlen(ANAHTAR));
-  mbedtls_md_hmac_update(&amp;c, (const unsigned char*)metin.c_str(), metin.length());
-  mbedtls_md_hmac_finish(&amp;c, out);
-  mbedtls_md_free(&amp;c);
-  String h;
-  for (int i = 0; i &lt; 32; i++) { if (out[i] &lt; 16) h += "0"; h += String(out[i], HEX); }
-  return h;
-}
-
-// Sayıyı sondaki sıfırlar olmadan yaz (sunucu da böyle okur: 0.18, 37.06)
-String sayi(float v) {
-  String s = String(v, 4);
-  while (s.endsWith("0")) s.remove(s.length() - 1);
-  if (s.endsWith(".")) s.remove(s.length() - 1);
-  return s;
-}
+// Kendi sensörünü ölçerek doldur: kuru toprakta ve suya doymuş toprakta okunan ham değer,
+// bu iki durumun hacimsel nemi (yüzde). Bunlar yazılmadan ölçüm doğru olmaz.
+const float HAM_KURU = 0, HAM_DOYGUN = 0, NEM_KURU = 0, NEM_DOYGUN = 0;
 
 void setup() {
   WiFi.begin(WIFI, SIFRE);
   while (WiFi.status() != WL_CONNECTED) delay(500);
-  configTime(0, 0, "pool.ntp.org");
 }
 
 void loop() {
-  time_t simdi = time(nullptr);
-  char at[25];
-  strftime(at, sizeof at, "%Y-%m-%dT%H:%M:%SZ", gmtime(&amp;simdi));
-  String nem = sayi(analogRead(34) / 4095.0);  // kendi sensörüne göre çevir
-  String zaman = String((uint64_t)simdi * 1000);
-  String metin = String(CIHAZ) + "\n" + zaman + "\n" + at + "|soil-moisture|" + nem;
-  String govde = String("{\"olcumler\":[{\"at\":\"") + at +
-                 "\",\"metric\":\"soil-moisture\",\"value\":" + nem + "}]}";
-  HTTPClient http;
-  http.begin(ADRES);
-  http.addHeader("content-type", "application/json");
-  http.addHeader("x-cihaz", CIHAZ);
-  http.addHeader("x-zaman", zaman);
-  http.addHeader("x-imza", hmac(metin));
-  http.POST(govde);
-  http.end();
-  delay(15UL * 60UL * 1000UL);  // 15 dakikada bir
+  if (HAM_KURU != HAM_DOYGUN) {
+    float oran = (analogRead(34) - HAM_KURU) / (HAM_DOYGUN - HAM_KURU);
+    float nem = NEM_KURU + oran * (NEM_DOYGUN - NEM_KURU);
+    HTTPClient http;
+    http.begin(ADRES);
+    http.addHeader("content-type", "application/json");
+    http.addHeader("x-cihaz", CIHAZ);
+    http.addHeader("x-kod", KOD);
+    http.POST(String("{\"olcumler\":[{\"metric\":\"soil-moisture\",\"value\":") + String(nem, 1) + "}]}");
+    http.end();
+  }
+  delay(30UL * 60UL * 1000UL);  // 30 dakikada bir
 }</code></pre>
 
     <h2>Python (Raspberry Pi, bilgisayar, drone yardımcı bilgisayarı)</h2>
     <div class="kutu">
       Hazır dosya: <a href="cihaz-ornek.py">cihaz-ornek.py</a>. Ek paket gerekmez. İçindeki kimlik
-      ve anahtarı değiştirip <code>python3 cihaz-ornek.py</code> ile çalıştır.
+      ve kodu değiştirip <code>python3 cihaz-ornek.py</code> ile çalıştır.
+    </div>
+
+    <h2>İmzalı gönderim (kendi yazılımını yazanlar için)</h2>
+    <div class="kutu">
+      Kod yerine imza kullanılabilir. Başlıklar: <code>x-cihaz</code>, <code>x-zaman</code> (Unix
+      milisaniye, saat en çok 5 dk sapabilir), <code>x-imza</code> = HMAC-SHA256(anahtar, metin),
+      onaltılık. Metin satırları: kimlik, zaman, sonra her ölçüm için
+      <code>at|metric|value</code>. Bu yolda <code>at</code> zorunludur ve toprak nemi 0 ile 1
+      arasında yazılır.
     </div>
   </body>
 </html>

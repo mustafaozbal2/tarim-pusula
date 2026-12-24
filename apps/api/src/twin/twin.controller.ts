@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -73,6 +74,12 @@ const eventSchema = z.object({
   mm: z.number().min(0).max(500),
   note: z.string().max(200).optional(),
 });
+
+/** İkiz yalnız gerçek toprak nemi ölçümüyle çalışır; son ölçüm bundan eskiyse sayfa kapalıdır. */
+export const IKIZ_OLCUM_GUN = 7;
+const DAY = 86_400_000;
+const oncekiGun = (iso: string, n: number) =>
+  new Date(Date.parse(iso) - n * DAY).toISOString().slice(0, 10);
 
 /** Türkiye tarihi (UTC+3). */
 const trDate = (d: Date) => new Date(d.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
@@ -180,6 +187,13 @@ export class TwinController {
       return { f, pack, soil, wp, events, readings, checks };
     });
     const { f, pack, soil, wp, events, readings, checks } = ctx;
+    const sonOlcum = readings.at(-1)?.day;
+    if (!sonOlcum || sonOlcum < oncekiGun(today, IKIZ_OLCUM_GUN))
+      throw new ConflictException(
+        sonOlcum
+          ? 'Toprak nemi sensöründen 7 gündür ölçüm gelmiyor.'
+          : 'Bu tarlada toprak nemi sensörü ölçümü yok.',
+      );
     if (f.lat === null || f.lon === null) throw new BadRequestException('Tarlanın konumu yok');
     if (!soil) throw new BadRequestException('Toprak türü bulunamadı');
     if (!this.weather.twin)
@@ -259,8 +273,11 @@ export class TwinController {
       mm: e.mm,
       source: e.source,
     }));
+    // Durum son geçmiş günde biter (dün; kaynak gecikirse birkaç gün önce): daha yeni ölçüm o günün bitişini
+    // düzeltir, böylece yeni sensör hemen etkili olur ve tahmin ölçülen durumdan başlar.
+    const sonGun = pastDays.at(-1)?.date ?? today;
     const obs: TwinObservation[] = readings.map((r) => ({
-      date: r.day,
+      date: r.day > sonGun ? sonGun : r.day,
       thetaV: r.theta,
       source: r.source,
     }));

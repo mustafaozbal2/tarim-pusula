@@ -1,35 +1,31 @@
-"""Tarım Pusula'ya kendi cihazından ölçüm ve konum gönderme örneği (Python 3, ek paket gerekmez).
+"""Tarım Pusula'ya kendi cihazından ölçüm ve konum gönderme (Python 3, ek paket gerekmez).
 
-Uygulamada: Cihaz ekle > kaydet > ekranda çıkan "Cihaz kimliği" ve "Anahtar" değerlerini aşağıya yaz.
+Uygulamada: Cihaz ekle > kaydet > ekranda çıkan cihaz kimliği ve gönderme kodunu aşağıya yaz.
 """
-import hashlib, hmac, json, time, urllib.request
-from datetime import datetime, timezone
+import json
+import urllib.request
 
 CIHAZ = "CIHAZ-KIMLIGI"
-ANAHTAR = "CIHAZ-ANAHTARI"
+KOD = "GONDERME-KODU"
 ADRES = "https://tarim-pusula-api.onrender.com/iot/olcum"
 
 
-def sayi(v: float) -> str:
-    """Sunucu (JavaScript) biçimi: tam sayıda ".0" yazılmaz."""
-    return str(int(v)) if float(v).is_integer() else repr(float(v))
-
-
-def gonder(olcumler: list[tuple[str, float]]) -> str:
-    """olcumler: [("lat", 37.0123), ("lon", 37.7991), ("soil-moisture", 0.18), ...]"""
-    an = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    zaman = int(time.time() * 1000)
-    metin = "\n".join([CIHAZ, str(zaman)] + [f"{an}|{m}|{sayi(v)}" for m, v in olcumler])
-    imza = hmac.new(ANAHTAR.encode(), metin.encode(), hashlib.sha256).hexdigest()
-    govde = json.dumps({"olcumler": [{"at": an, "metric": m, "value": v} for m, v in olcumler]}).encode()
+def gonder(olcumler: dict[str, float]) -> str:
+    """olcumler: {"soil-moisture": 24, "soil-temp": 12.5, "lat": 37.0123, "lon": 37.7991}"""
+    govde = {"olcumler": [{"metric": m, "value": v} for m, v in olcumler.items()]}
     istek = urllib.request.Request(
         ADRES,
-        data=govde,
-        headers={"content-type": "application/json", "x-cihaz": CIHAZ, "x-zaman": str(zaman), "x-imza": imza},
+        data=json.dumps(govde).encode(),
+        headers={"content-type": "application/json", "x-cihaz": CIHAZ, "x-kod": KOD},
     )
-    with urllib.request.urlopen(istek, timeout=30) as r:
+    with urllib.request.urlopen(istek, timeout=60) as r:
         return r.read().decode()
 
 
+def oku() -> dict[str, float]:
+    """Kendi sensörünü burada oku; örnek: return {"soil-moisture": sensor.nem()}"""
+    raise SystemExit("oku() işlevine sensörünün okuma kodunu yaz.")
+
+
 if __name__ == "__main__":
-    print(gonder([("lat", 37.0123), ("lon", 37.7991)]))
+    print(gonder(oku()))

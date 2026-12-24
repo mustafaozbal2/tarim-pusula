@@ -2,7 +2,9 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontFamily } from '@tarim/ui';
-import { GirisDugme, GirisZemin } from '../../src/components/Giris';
+import { GirisDugme, GirisNot, GirisZemin, useIslem } from '../../src/components/Giris';
+import { GoogleDugme } from '../../src/components/GoogleDugme';
+import { SunucuKarti } from '../../src/components/SunucuKarti';
 import { DEMO_BUILD, loadDemoInfo, type DemoInfoDto } from '../../src/demo';
 import { tr } from '../../src/i18n/tr';
 import { api } from '../../src/session';
@@ -12,6 +14,7 @@ const t = tr.auth;
 /** G24 açılış: tarla fotoğrafı üstünde iki kapı (çiftçi / yetkili). */
 export default function Hosgeldin() {
   const router = useRouter();
+  const { busy, error, noServer, run } = useIslem();
   const [demo, setDemo] = useState<DemoInfoDto | null>(null);
   // Deneme hesapları yalnız sunucu demo kipindeyse görünür (gerçek sunucuda /demo/info yoktur).
   useEffect(() => {
@@ -25,6 +28,9 @@ export default function Hosgeldin() {
         testID="giris-ciftci"
         onPress={() => router.push('/giris/ciftci')}
       />
+      <GoogleDugme run={run} busy={busy} testID="hosgeldin-google" />
+      {error ? <GirisNot>{error}</GirisNot> : null}
+      {noServer ? <SunucuKarti /> : null}
       <GirisDugme
         label={t.asStaff}
         tone="ikinci"

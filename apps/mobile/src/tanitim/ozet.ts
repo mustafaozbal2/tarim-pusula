@@ -27,7 +27,7 @@ export const SAYFA_OZETI: Record<string, string> = {
   '/ndvi': 'Uydu görüntüsünden tarlandaki bitkinin ne kadar yeşil ve sağlıklı olduğunu görürsün.',
   '/tasarruf': 'Bu raporda Tarım Pusula ile ne kadar su ve para kazandığını görürsün.',
   '/verim-haritasi':
-    'Bölgende hangi ürünlerin öne çıktığını ve verimlerinin nasıl olduğunu harita üstünde görürsün.',
+    'Buğday verimini başka ülkelerle karşılaştırır, verimi artıran yolları kaynaklarıyla görürsün.',
   '/uretim-plani':
     'Türkiye\u2019de hangi ürünün açığı, hangisinin fazlası var; ekim planını ona göre yaparsın.',
   '/cihazlar': 'Tarlana bağlı sensör ve sulama cihazlarının listesi ile durumları burada.',

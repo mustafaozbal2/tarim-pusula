@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import {
   ConflictException,
   Inject,
@@ -72,6 +72,10 @@ function toDto(r: CommandRow): CommandDto {
  * Sulama komut hattı: yetki (RLS) > idempotent kayıt > imzalı yayın > cihaz onayı (ack) > durum.
  * Cihaz tarafındaki sert sınırlar (30 dk, TTL, imza) bu hattan bağımsız çalışır.
  */
+/** Yalnız ölçüm göndermeye yarayan kod (bkz. iot.ts). Sırdan türetilir; yeni anahtar üretilince o da değişir. */
+export const olcumKodu = (sir: string) =>
+  createHmac('sha256', sir).update('tarim-pusula-olcum-v1').digest('hex').slice(0, 32);
+
 @Injectable()
 export class IrrigationService implements OnModuleInit, OnModuleDestroy {
   private bus: BusClient | null = null;
@@ -152,7 +156,7 @@ export class IrrigationService implements OnModuleInit, OnModuleDestroy {
     );
     this.broker.removeUser(deviceId); // eski kimlik düşer; yenisi tanımlanır
     this.broker.addDevice(deviceId, mqttPasswordFor(secret));
-    return { deviceId, mqttUser: deviceId, secret };
+    return { deviceId, mqttUser: deviceId, secret, olcumKodu: olcumKodu(secret) };
   }
 
   /**

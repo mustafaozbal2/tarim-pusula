@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { nemOlcumu } from './nem';
 
 /**
  * G36: uygulama içi tanıtım. İlk girişte karşılama kartı, ardından sayfa turu; her dokunuşta bir sonraki adım;
@@ -27,6 +28,8 @@ async function hazirla(page: Page, tarla = true) {
       },
     });
     expect(created.status()).toBe(201);
+    // İkiz Tarım turu için gerçek yoldan bir nem ölçümü.
+    await nemOlcumu(page, user, ((await created.json()) as { id: string }).id);
     await page.request.get('/__e2e/announce?n=6&approve=1');
   }
   await page.addInitScript(

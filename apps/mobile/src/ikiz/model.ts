@@ -139,14 +139,15 @@ export function durumKarti(t: TwinDto): {
 
 /** Öneri kipinde kural senaryosunun kısa öneri cümlesi; bilgi kipinde yalnız gözlem cümlesi. */
 export function oneriCumlesi(t: TwinDto): string {
+  const sure = `${t.scenarios[0]?.days.length ?? 0} gün`;
   const kural = t.scenarios.find((s) => s.plan.kind === 'kural');
   const ilk = t.ruleFirstIrrigation;
   if (t.mode !== 'oneri') {
     return ilk
       ? `Hesaba göre kök bölgesi ${kisaTarih(ilk.date)} dolayında sınıra ulaşıyor (bilgi; öneri değil).`
-      : 'Hesaba göre önümüzdeki iki hafta su sınırı aşılmıyor (bilgi; öneri değil).';
+      : `Hesaba göre önümüzdeki ${sure} su sınırı aşılmıyor (bilgi; öneri değil).`;
   }
-  if (!ilk || !kural) return 'Önümüzdeki iki hafta sulama gerekmiyor görünüyor.';
+  if (!ilk || !kural) return `Önümüzdeki ${sure} sulama gerekmiyor görünüyor.`;
   const gun = kural.days.findIndex((d) => d.date === ilk.date);
   const ne = gun <= 0 ? 'Bugün' : gun === 1 ? 'Yarın' : `${gun} gün sonra (${kisaTarih(ilk.date)})`;
   return `${ne} yaklaşık ${mm(ilk.mm)} sulama öneriliyor.`;

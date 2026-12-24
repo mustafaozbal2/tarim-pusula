@@ -22,6 +22,7 @@ import { Screen } from '../src/components/Screen';
 import { Iskelet } from '../src/components/Yukleme';
 import { buildRegisterBody, DEVICE_KIND_LABELS, DEVICE_KINDS } from '../src/devices/model';
 import { BaglantiPaneli } from '../src/iot/BaglantiPaneli';
+import { VeriGonderme } from '../src/iot/VeriGonderme';
 import { tr } from '../src/i18n/tr';
 import { kv } from '../src/offline/kvStore';
 import { ApiError } from '../src/api/client';
@@ -51,7 +52,11 @@ export default function AddDeviceScreen() {
   const [manufacturer, setManufacturer] = useState('');
   const [model, setModel] = useState('');
   const [hata, setHata] = useState<string | null>(null);
-  const [eklenen, setEklenen] = useState<{ id: string; secret: string | null } | null>(null);
+  const [eklenen, setEklenen] = useState<{
+    id: string;
+    secret: string | null;
+    kod: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useFocusEffect(
@@ -81,7 +86,7 @@ export default function AddDeviceScreen() {
     try {
       const res = await api.registerDevice(r.body);
       const anahtar = await api.cihazAnahtari(res.id).catch(() => null);
-      setEklenen({ id: res.id, secret: anahtar?.secret ?? null });
+      setEklenen({ id: res.id, secret: anahtar?.secret ?? null, kod: anahtar?.olcumKodu ?? '' });
     } catch (e) {
       setHata(
         e instanceof ApiError && e.status === 403
@@ -181,18 +186,14 @@ export default function AddDeviceScreen() {
             {eklenen.secret ? (
               <>
                 <Text style={styles.hint}>{t.keyOnce}</Text>
-                <Text style={styles.kod} selectable>
-                  {t.deviceId}: {eklenen.id}
-                </Text>
-                <Text style={styles.kod} selectable>
-                  {t.deviceKey}: {eklenen.secret}
-                </Text>
-                <Text style={styles.hint}>{t.howTo}</Text>
               </>
             ) : (
               <Text style={styles.hint}>{t.keyLater}</Text>
             )}
           </Card>
+          {eklenen.secret ? (
+            <VeriGonderme bilgi={{ cihazId: eklenen.id, kod: eklenen.kod }} />
+          ) : null}
           {eklenen.secret && field ? (
             <BaglantiPaneli fieldId={field.id} cihazId={eklenen.id} anahtar={eklenen.secret} />
           ) : null}

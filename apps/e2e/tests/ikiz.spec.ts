@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { nemOlcumu } from './nem';
 
 /** İkiz Tarım: alt çubuktan açılır, durum kartı + 4 senaryo + kayıt; bilgi kipinde rozet; başka araziye geçilir. */
 interface User {
@@ -37,6 +38,12 @@ test('İkiz Tarım: durum, senaryolar, sulama kaydı, neden kartı', async ({ pa
   await page.goto('/');
   await page.getByTestId('alt-ikiz').click();
   await expect(page).toHaveURL(/\/ikiz-tarim$/);
+  // Sensör yokken sayfa kapalı; sensör sayfasında bağlama anlatımı var.
+  await expect(page.getByTestId('ikiz-sensor-yok')).toContainText('gerçek sensörle');
+  await page.getByText('Sensörlerim ve bağlama anlatımı').click();
+  await expect(page.getByTestId('veri-gonderme')).toContainText('nasıl gelir');
+  await nemOlcumu(page, u, ((await r.json()) as { id: string }).id);
+  await page.goto('/ikiz-tarim');
   await expect(page.getByTestId('ikiz-tarla')).toHaveText('Yayla zeytinliği');
   await expect(page.getByTestId('ikiz-durum')).toBeVisible();
   // Onaysız girdi: rozet var, öneri cümlesi "bilgi" der.

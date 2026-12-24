@@ -30,7 +30,7 @@ import {
 } from './demo';
 import { migrate, PgDb, PgliteDb, systemTx, type Db } from './db/db';
 import { readUzmanOrnek, seedKurumOrnek } from './uzman-ornek';
-import { ChainWeatherProvider, MetNorwayClient } from './weather/metno';
+import { ChainWeatherProvider, MetNorwayClient, PowerMetnoClient } from './weather/metno';
 import { MarketCollector } from './market/collector';
 import {
   FakeWeatherProvider,
@@ -109,19 +109,10 @@ export function demoWeather(env: NodeJS.ProcessEnv = process.env): WeatherProvid
   // yoksa örnek veri (don uyarısı üretmez).
   const gercek = new ChainWeatherProvider([
     new OpenMeteoClient({ timeoutMs: 6000, apiKey: env['OPEN_METEO_API_KEY'] || undefined }),
-    new MetNorwayClient(),
+    new PowerMetnoClient(new MetNorwayClient()),
   ]);
   // Canlıda örnek hava gösterilmez: kaynak yoksa "alınamadı" denir (yanıltıcı örnek veri yok).
-  if (env['ORNEK_TOHUM'] === '0') {
-    // Canlıda anlık hava ve don için örnek veri yok. Yalnız İkiz Tarım, gerçek paket (Open-Meteo) alınamazsa
-    // "Örnek veri" etiketli paketle çalışır: ekran prototip olarak nasıl işlediğini gösterir (13.12, Mustafa).
-    const ikiz = new FallbackWeatherProvider(gercek, demoSampleWeather());
-    return {
-      get: (lat, lon) => gercek.get(lat, lon),
-      history: (lat, lon, gun) => gercek.history(lat, lon, gun),
-      twin: (lat, lon, from) => ikiz.twin(lat, lon, from),
-    };
-  }
+  if (env['ORNEK_TOHUM'] === '0') return gercek;
   return new FallbackWeatherProvider(
     new ChainWeatherProvider([
       new OpenMeteoClient({ timeoutMs: 6000, apiKey: env['OPEN_METEO_API_KEY'] || undefined }),
@@ -170,6 +161,18 @@ export async function demoYetkilileriKapat(db: Db): Promise<void> {
       );
     }
   });
+}
+
+const SANAL_VANA = 'Fıstık bahçesi vanası (sanal cihaz)';
+/** Eskiden canlı veritabanına yazılmış sanal vanayı siler (gerçek cihaz değildir). */
+export async function sanalVanayiSil(db: Db): Promise<void> {
+  await systemTx(db, (q) =>
+    q.query(
+      `DELETE FROM devices WHERE name = $1 AND field_id IN
+         (SELECT f.id FROM fields f JOIN users u ON u.id = f.owner_id WHERE u.phone = $2)`,
+      [SANAL_VANA, DEMO_FARMER_PHONE],
+    ),
+  );
 }
 
 /**
@@ -278,26 +281,28 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
     return (await r.json()) as Record<string, string>[];
   };
 
-  // Çiftçi: 2 tarla + bağlı sanal sulama cihazı. Kalıcı veritabanında tarlalar zaten varsa yeniden
+  // Çiftçi: 2 tarla + bağlı sanal sulama cihazı (yalnız örnek tohumda; canlıda sahte cihaz ve tarla yok). Kalıcı veritabanında tarlalar zaten varsa yeniden
   // oluşturulmaz; sanal cihaz her açılışta yeniden bağlanır (cihaz aracısı bellektedir).
   const farmer = await login(DEMO_FARMER_PHONE);
-  const existing = await get('/fields', farmer['token']!);
-  const fieldIds: string[] = existing.map((f) => f['id']!);
-  if (fieldIds.length === 0) {
-    for (const f of DEMO_FIELDS) {
-      const r = await post('/fields', farmer['token'], { ...f, locationSource: 'koy' });
-      fieldIds.push(r['id']!);
+  if (ornekTohum) {
+    const existing = await get('/fields', farmer['token']!);
+    const fieldIds: string[] = existing.map((f) => f['id']!);
+    if (fieldIds.length === 0) {
+      for (const f of DEMO_FIELDS) {
+        const r = await post('/fields', farmer['token'], { ...f, locationSource: 'koy' });
+        fieldIds.push(r['id']!);
+      }
     }
-  }
-  const devices = await get('/devices', farmer['token']!);
-  const dev =
-    devices[0] ??
-    (await post('/devices', farmer['token'], {
-      fieldId: fieldIds[0],
-      name: 'Fıstık bahçesi vanası (sanal cihaz)',
-    }));
-  const prov = await post(`/devices/${dev['id']}/provision`, farmer['token']);
-  await new VirtualDevice({ id: dev['id']!, secret: prov['secret']!, broker }).connect();
+    const devices = await get('/devices', farmer['token']!);
+    const dev =
+      devices[0] ??
+      (await post('/devices', farmer['token'], {
+        fieldId: fieldIds[0],
+        name: SANAL_VANA,
+      }));
+    const prov = await post(`/devices/${dev['id']}/provision`, farmer['token']);
+    await new VirtualDevice({ id: dev['id']!, secret: prov['secret']!, broker }).connect();
+  } else await sanalVanayiSil(db);
 
   // G24: demo şifresi ve her kademeden onaylı yetkili (yönetici, bakanlık, il, ilçe uzmanı).
   const hash = await hashPassword(DEMO_PASSWORD);

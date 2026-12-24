@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { Me, parse, Public } from './auth/access';
 import { AUTH_CONFIG, type AuthConfig } from './auth/auth.service';
 import { open } from './auth/secretbox';
+import { olcumKodu } from './irrigation';
 import { SOIL_COLS, type SoilRow, WP_COLS, type WaterParamRow } from './controllers.g21';
 import { DataService } from './data.service';
 import type { Principal } from './db/db';
@@ -31,6 +32,10 @@ import { CLOCK } from './weather/tokens';
  *
  * İmza: x-imza = hex(HMAC-SHA256(sır, imzaMetni(cihazId, zaman, olcumler))), x-zaman = Unix ms.
  * Saat farkı en çok 5 dk; aynı (cihaz, an, metrik) ikinci kez yazılmaz, bu yüzden tekrar oynatma etkisizdir.
+ *
+ * Kolay yol (hazır cihazlar, ağ geçitleri): x-imza ve x-zaman yerine x-kod = olcumKodu(sır). Kod yalnız ölçüm
+ * yazmaya yarar; sır kodla geri bulunamaz, vana komutu açamaz. Ölçümde "at" yazılmazsa sunucu saati kullanılır.
+ * Bu yolda toprak nemi 1'den büyükse yüzde sayılır (hacimsel nem 1'i geçemez): 24 -> 0,24.
  * Bilinmeyen cihaz, sırsız cihaz ve yanlış imza aynı 401'i alır (cihaz kimliği yoklanamasın).
  */
 export const IOT_SAAT_FARKI_MS = 5 * 60_000;
@@ -48,12 +53,12 @@ const UNIT = {
   lon: 'deg',
 } as const;
 const olcumSema = z.object({
-  at: z.iso.datetime(),
+  at: z.iso.datetime().optional(),
   metric: z.enum(['soil-moisture', 'soil-temp', 'air-temp', 'rain', 'lat', 'lon']),
   value: z.number().finite(),
 });
 const govdeSema = z.object({ olcumler: z.array(olcumSema).min(1).max(200) });
-type Olcum = z.infer<typeof olcumSema>;
+type Olcum = z.infer<typeof olcumSema> & { at: string };
 
 /** İmzalanan metin: alan sırası sabit, sayı JavaScript String() biçiminde (ESP32'de "%g" ile aynı). */
 export function imzaMetni(cihazId: string, zaman: number, olcumler: Olcum[]): string {
@@ -92,14 +97,18 @@ export class IotController {
     @Headers('x-cihaz') cihaz: string | undefined,
     @Headers('x-zaman') zamanH: string | undefined,
     @Headers('x-imza') imza: string | undefined,
+    @Headers('x-kod') kod: string | undefined,
     @Body() body: unknown,
   ) {
     const red = () => new UnauthorizedException('Cihaz doğrulanamadı');
     if (!cihaz || !z.uuid().safeParse(cihaz).success) throw red();
-    if (!imza || !/^[0-9a-f]{64}$/i.test(imza)) throw red();
+    if (kod === undefined ? !/^[0-9a-f]{64}$/i.test(imza ?? '') : !/^[0-9a-f]{32}$/i.test(kod))
+      throw red();
     const zaman = Number(zamanH);
     const simdi = this.now().getTime();
-    if (!Number.isSafeInteger(zaman) || Math.abs(simdi - zaman) > IOT_SAAT_FARKI_MS)
+    if (kod !== undefined) {
+      // Kod yolunda imza ve cihaz saati aranmaz.
+    } else if (!Number.isSafeInteger(zaman) || Math.abs(simdi - zaman) > IOT_SAAT_FARKI_MS)
       throw new UnauthorizedException('Cihaz saati yanlış ya da istek eski');
     const s = this.sayac.get(cihaz);
     if (!s || simdi - s.t > 60_000) this.sayac.set(cihaz, { t: simdi, n: 1 });
@@ -116,19 +125,32 @@ export class IotController {
       ),
     );
     if (!dev?.secret) throw red();
-    const beklenen = Buffer.from(
-      iotImzala(open(this.auth.encKey, dev.secret), imzaMetni(cihaz, zaman, b.olcumler)),
-      'hex',
-    );
-    if (!timingSafeEqual(beklenen, Buffer.from(imza.toLowerCase(), 'hex'))) throw red();
+    if (kod === undefined && b.olcumler.some((o) => !o.at))
+      throw new BadRequestException('İmzalı gönderimde her ölçümün "at" zamanı yazılmalı');
+    const olcumler: Olcum[] = b.olcumler.map((o) => ({
+      ...o,
+      at: o.at ?? new Date(simdi).toISOString(),
+    }));
+    const sir = open(this.auth.encKey, dev.secret);
+    const [beklenen, gelen] =
+      kod === undefined
+        ? [iotImzala(sir, imzaMetni(cihaz, zaman, olcumler)), imza!]
+        : [olcumKodu(sir), kod];
+    if (!timingSafeEqual(Buffer.from(beklenen, 'hex'), Buffer.from(gelen, 'hex'))) throw red();
     if (!IOT_TURLER.includes(dev.kind))
       throw new BadRequestException('Bu cihaz türü ölçüm göndermez');
 
     const enEski = simdi - IOT_GECMIS_GUN * 86_400_000;
-    const iyi = b.olcumler.filter((o) => {
-      const t = Date.parse(o.at);
-      return t >= enEski && t <= simdi + IOT_SAAT_FARKI_MS && makul(o.metric, o.value);
-    });
+    const iyi = olcumler
+      .map((o) =>
+        kod !== undefined && o.metric === 'soil-moisture' && o.value > 1 && o.value <= 100
+          ? { ...o, value: o.value / 100 }
+          : o,
+      )
+      .filter((o) => {
+        const t = Date.parse(o.at);
+        return t >= enEski && t <= simdi + IOT_SAAT_FARKI_MS && makul(o.metric, o.value);
+      });
     const yazilan = await this.data.system(async (q) => {
       let n = 0;
       for (const o of iyi) {

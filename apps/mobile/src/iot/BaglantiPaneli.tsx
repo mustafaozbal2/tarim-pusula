@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, colors, fontFamily, fontSize } from '@tarim/ui';
-import { SITE_ADRESI } from '../home/cizim';
 import { expoLocation } from '../location/expoLocation';
 import { api, currentApiUrl } from '../session';
 import { imzaliIstek, type IotOlcum } from './imza';
@@ -16,7 +15,7 @@ type Son = Record<string, { value: number; at: string }>;
 /**
  * Cihaz eklendikten sonra bağlantının gerçekten çalıştığını gösterir:
  * 1) Sunucudan cihazın son verisi 5 sn'de bir okunur: "Bekleniyor" ya da "Bağlandı".
- * 2) "Bu telefonla dene": telefon, cihazın kimliği ve anahtarıyla imzalı konum gönderir (gerçek cihazla aynı yol).
+ * 2) "Bu telefonun konumunu gönder": telefon, cihazın kimliği ve anahtarıyla imzalı konum gönderir (gerçek cihazla aynı yol).
  * 3) "Telefonu takip cihazı yap": eski bir telefon traktöre ya da drone'a bağlanırsa konumu 20 sn'de bir gider.
  */
 export function BaglantiPaneli({
@@ -102,23 +101,13 @@ export function BaglantiPaneli({
           {enSon ? `Bağlandı. Son veri ${olcumYasi(enSon)}` : 'Cihazdan ilk veri bekleniyor'}
         </Text>
       </View>
-      <Text style={styles.baslik}>Cihaz nasıl bağlanır?</Text>
-      <Text style={styles.adim}>1. Cihazın yazılımına kimliği ve anahtarı yaz.</Text>
-      <Text style={styles.adim}>2. Cihaz internete çıkınca ölçümünü kendisi gönderir.</Text>
-      <Text style={styles.adim}>3. İlk veri gelince üstteki ışık yeşil yanar.</Text>
-      <Button
-        label="Kurulum rehberini aç"
-        variant="secondary"
-        onPress={() => void Linking.openURL(`${SITE_ADRESI}/cihaz.html`)}
-        testID="cihaz-rehber"
-      />
-      <Text style={styles.baslik}>Cihazın henüz yok mu?</Text>
+      <Text style={styles.baslik}>Konum takibi</Text>
       <Text style={styles.adim}>
-        Bu telefonu cihaz yerine kullan: konumunu cihaz adına gönderir. Eski bir telefonu traktöre
-        ya da drone'a bağlarsan nerede olduğunu buradan izlersin.
+        Eski bir telefonu traktöre ya da drone'a bağlarsan nerede olduğunu buradan izlersin. Telefon
+        yalnız konum gönderir, toprak nemi ölçmez.
       </Text>
       <Button
-        label={mesgul ? 'Gönderiliyor...' : 'Bu telefonla dene'}
+        label={mesgul ? 'Gönderiliyor...' : 'Bu telefonun konumunu gönder'}
         disabled={mesgul}
         onPress={() => {
           setMesgul(true);

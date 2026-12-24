@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { GOOGLE_ACIK, googleJetonu } from '../../src/auth/google';
 import { Alan, GirisDugme, GirisNot, GirisZemin, useIslem } from '../../src/components/Giris';
+import { GoogleDugme } from '../../src/components/GoogleDugme';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
 import { DEMO_BUILD, loadDemoInfo } from '../../src/demo';
 import { tr } from '../../src/i18n/tr';
@@ -35,15 +35,6 @@ export default function CiftciGiris() {
       await setToken(r.token);
     });
 
-  const google = () =>
-    run(async () => {
-      const idToken = await googleJetonu();
-      if (!idToken) return;
-      const r = await api.google({ idToken });
-      await setSessionKind('ciftci');
-      await setToken(r.token);
-    });
-
   return (
     <GirisZemin back title={t.farmerTitle} testID="giris-ciftci-ekran">
       {yenilendi ? <GirisNot tone="bilgi">{t.resetDone}</GirisNot> : null}
@@ -67,15 +58,7 @@ export default function CiftciGiris() {
       {error ? <GirisNot>{error}</GirisNot> : null}
       {noServer ? <SunucuKarti /> : null}
       <GirisDugme label={t.login} busy={busy} testID="giris-gir" onPress={() => void login()} />
-      {GOOGLE_ACIK ? (
-        <GirisDugme
-          label={t.google}
-          tone="ikinci"
-          busy={busy}
-          testID="giris-google"
-          onPress={() => void google()}
-        />
-      ) : null}
+      <GoogleDugme run={run} busy={busy} testID="giris-google" />
       <GirisDugme
         label={t.noAccount}
         tone="ikinci"

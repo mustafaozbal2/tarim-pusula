@@ -66,7 +66,7 @@ describe('NDVI grafik modeli', () => {
   it('metinler: değer, bulut, düşüş (puan), son ölçüm', () => {
     const s = series() as Extract<NdviDto, { kind: 'series' }>;
     expect(valueText(0.6234)).toBe('0,62');
-    expect(skippedText(s)).toBe('2 haftada bulut vardı, o haftalar gösterilmiyor.');
+    expect(skippedText(s)).toBe('2 ölçümde bulut ya da kar vardı, gösterilmiyor.');
     expect(skippedText({ ...s, skipped: 0 })).toBeNull();
     expect(trendText(s)).toMatchObject({ tone: 'warn' });
     expect(trendText(s).body).toContain('23 puan');

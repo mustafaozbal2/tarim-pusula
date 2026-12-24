@@ -1399,7 +1399,10 @@ export function createApi(opts: ApiOptions) {
       ),
     /** Cihaz anahtarını (yeniden) üretir; sır yalnız bu yanıtta görünür. */
     cihazAnahtari: (id: string) =>
-      request<{ deviceId: string; secret: string }>('POST', `/devices/${q(id)}/provision`),
+      request<{ deviceId: string; secret: string; olcumKodu: string }>(
+        'POST',
+        `/devices/${q(id)}/provision`,
+      ),
     deleteDevice: (id: string) => request<undefined>('DELETE', `/devices/${q(id)}`),
     readings: (id: string, metric = 'soil-moisture', hours = 72) =>
       request<ReadingsDto>('GET', `/devices/${q(id)}/readings?metric=${q(metric)}&hours=${hours}`),

@@ -1,4 +1,5 @@
 import {
+  TWIN_PAST_DAYS,
   WeatherUnavailableError,
   type DailyWeather,
   type TwinWeather,
@@ -176,6 +177,96 @@ export class MetNorwayClient implements WeatherProvider {
     } finally {
       clearTimeout(timer);
     }
+  }
+}
+
+export const POWER_SOURCE = 'NASA POWER (geçmiş günler) + MET Norway (tahmin)';
+type PowerJson = {
+  geometry?: { coordinates?: number[] };
+  properties?: { parameter?: Record<string, Record<string, number>> };
+};
+
+/**
+ * İkiz Tarım için Open-Meteo'ya bağlı olmayan, anahtarsız ikinci gerçek kaynak. NASA POWER son birkaç günü
+ * vermez (-999): o günler uydurulmaz, listede yer almaz; topluluk üyesi yoktur, tahmin MET'in verdiği gün kadardır.
+ */
+export class PowerMetnoClient implements WeatherProvider {
+  private readonly cache = new Map<string, { at: number; bundle: TwinWeather }>();
+  constructor(
+    private readonly met: WeatherProvider,
+    private readonly opts: { fetchImpl?: typeof fetch; now?: () => number } = {},
+  ) {}
+
+  get(lat: number, lon: number): Promise<WeatherBundle> {
+    return this.met.get(lat, lon);
+  }
+
+  async twin(lat: number, lon: number, seasonFrom: string): Promise<TwinWeather> {
+    const now = (this.opts.now ?? Date.now)();
+    const key = `${lat.toFixed(1)},${lon.toFixed(1)},${seasonFrom}`;
+    const hit = this.cache.get(key);
+    if (hit && now - hit.at < 3 * 3_600_000) return hit.bundle;
+    const met = await this.met.get(lat, lon);
+    const today = new Date(now + met.utcOffsetSeconds * 1000).toISOString().slice(0, 10);
+    const pencere = new Date(Date.parse(today) - TWIN_PAST_DAYS * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const bas = seasonFrom < pencere ? seasonFrom : pencere;
+    const u = new URL('https://power.larc.nasa.gov/api/temporal/daily/point');
+    for (const [k, v] of Object.entries({
+      parameters: 'T2M_MAX,T2M_MIN,PRECTOTCORR,RH2M,WS10M,ALLSKY_SFC_SW_DWN',
+      community: 'AG',
+      latitude: lat.toFixed(2),
+      longitude: lon.toFixed(2),
+      start: bas.replaceAll('-', ''),
+      end: today.replaceAll('-', ''),
+      format: 'JSON',
+    }))
+      u.searchParams.set(k, v);
+    const res = await (this.opts.fetchImpl ?? fetch)(u.toString(), {
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+    if (!res?.ok) throw new WeatherUnavailableError(`NASA POWER ${res?.status ?? 'ulaşılamadı'}`);
+    const j = (await res.json().catch(() => ({}))) as PowerJson;
+    const p = j.properties?.parameter ?? {};
+    const v = (ad: string, g: string): number | null => {
+      const x = p[ad]?.[g];
+      return typeof x === 'number' && x > -900 ? x : null;
+    };
+    const hepsi: DailyWeather[] = [];
+    for (const g of Object.keys(p['T2M_MAX'] ?? {}).sort()) {
+      const [tMinC, tMaxC, precipMm] = [v('T2M_MIN', g), v('T2M_MAX', g), v('PRECTOTCORR', g)];
+      if (tMinC === null || tMaxC === null || precipMm === null) continue;
+      hepsi.push({
+        date: `${g.slice(0, 4)}-${g.slice(4, 6)}-${g.slice(6, 8)}`,
+        tMinC,
+        tMaxC,
+        precipMm,
+        shortwaveMjM2: v('ALLSKY_SFC_SW_DWN', g),
+        rhMeanPct: v('RH2M', g),
+        windMeanMs: v('WS10M', g),
+        et0OpenMeteoMm: null,
+      });
+    }
+    const gecmis = hepsi.filter((d) => d.date >= pencere && d.date < today);
+    if (gecmis.length === 0) throw new WeatherUnavailableError('NASA POWER: geçmiş gün yok');
+    const bundle: TwinWeather = {
+      source: POWER_SOURCE,
+      version: 'POWER Daily API v2 + Locationforecast 2.0',
+      sample: false,
+      fetchedAt: new Date(now).toISOString(),
+      stale: met.stale,
+      elevationM: j.geometry?.coordinates?.[2] ?? met.elevationM,
+      utcOffsetSeconds: met.utcOffsetSeconds,
+      days: [...gecmis, ...met.days.filter((d) => d.date >= today)],
+      members: [],
+      season: hepsi
+        .filter((d) => d.date >= seasonFrom && d.date < pencere)
+        .map((d) => ({ date: d.date, tMinC: d.tMinC, tMaxC: d.tMaxC })),
+    };
+    this.cache.set(key, { at: now, bundle });
+    if (this.cache.size > 200) this.cache.delete(this.cache.keys().next().value as string);
+    return bundle;
   }
 }
 

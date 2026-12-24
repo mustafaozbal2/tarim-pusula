@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { GOOGLE_ACIK, googleJetonu } from '../../src/auth/google';
+import { useLocalSearchParams } from 'expo-router';
 import { passwordProblem } from '../../src/auth/password';
 import { Alan, GirisDugme, GirisNot, GirisZemin, Onay, useIslem } from '../../src/components/Giris';
+import { GoogleDugme, googleIleGir } from '../../src/components/GoogleDugme';
 import { SunucuKarti } from '../../src/components/SunucuKarti';
 import { TekrarGonder } from '../../src/components/TekrarGonder';
 import { tr } from '../../src/i18n/tr';
@@ -11,6 +12,8 @@ const t = tr.auth;
 
 /** Çiftçi kaydı: ad, telefon, şifre, KVKK onayı; telefon SMS koduyla doğrulanır. */
 export default function CiftciKayit() {
+  // Google ile ilk kez gelen: yalnız KVKK onayı istenir.
+  const googleIlk = !!useLocalSearchParams<{ google?: string }>().google;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -33,11 +36,7 @@ export default function CiftciKayit() {
   const google = () => {
     if (!kvkk) return setError(t.kvkkMissing);
     void run(async () => {
-      const idToken = await googleJetonu();
-      if (!idToken) return;
-      const r = await api.google({ idToken, kvkk: true, davetKodu: davetKodu.trim() || undefined });
-      await setSessionKind('ciftci');
-      await setToken(r.token);
+      await googleIleGir({ kvkk: true, davetKodu: davetKodu.trim() || undefined });
     });
   };
   const finish = () =>
@@ -58,39 +57,45 @@ export default function CiftciKayit() {
     <GirisZemin back title={t.registerTitle} testID="giris-kayit-ekran">
       {!sent ? (
         <>
-          <Alan
-            label={t.name}
-            value={name}
-            onChangeText={setName}
-            autoComplete="name"
-            testID="kayit-ad"
-          />
-          <Alan
-            label={t.phone}
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="05XX XXX XX XX"
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            testID="kayit-telefon"
-          />
-          <Alan
-            label={t.passwordNew}
-            value={password}
-            onChangeText={setPassword}
-            secret
-            autoComplete="new-password"
-            hint={t.passwordHint}
-            testID="kayit-sifre"
-          />
-          <Alan
-            label={t.passwordAgain}
-            value={again}
-            onChangeText={setAgain}
-            secret
-            autoComplete="new-password"
-            testID="kayit-sifre2"
-          />
+          {googleIlk ? (
+            <GirisNot tone="bilgi">{t.googleIlk}</GirisNot>
+          ) : (
+            <>
+              <Alan
+                label={t.name}
+                value={name}
+                onChangeText={setName}
+                autoComplete="name"
+                testID="kayit-ad"
+              />
+              <Alan
+                label={t.phone}
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="05XX XXX XX XX"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                testID="kayit-telefon"
+              />
+              <Alan
+                label={t.passwordNew}
+                value={password}
+                onChangeText={setPassword}
+                secret
+                autoComplete="new-password"
+                hint={t.passwordHint}
+                testID="kayit-sifre"
+              />
+              <Alan
+                label={t.passwordAgain}
+                value={again}
+                onChangeText={setAgain}
+                secret
+                autoComplete="new-password"
+                testID="kayit-sifre2"
+              />
+            </>
+          )}
           <Alan
             label={t.inviteCode}
             value={davetKodu}
@@ -130,16 +135,15 @@ export default function CiftciKayit() {
         </>
       ) : (
         <>
-          <GirisDugme label={t.sendCode} busy={busy} testID="kayit-kod-gonder" onPress={sendCode} />
-          {GOOGLE_ACIK ? (
+          {googleIlk ? null : (
             <GirisDugme
-              label={t.google}
-              tone="ikinci"
+              label={t.sendCode}
               busy={busy}
-              testID="kayit-google"
-              onPress={google}
+              testID="kayit-kod-gonder"
+              onPress={sendCode}
             />
-          ) : null}
+          )}
+          <GoogleDugme run={run} busy={busy} testID="kayit-google" onPress={google} />
         </>
       )}
     </GirisZemin>

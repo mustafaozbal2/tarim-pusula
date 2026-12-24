@@ -67,7 +67,12 @@ import { NdviController } from './ndvi/ndvi.controller';
 import { TwinController } from './twin/twin.controller';
 import { NeEksemData } from './neeksem/data';
 import { NE_EKSEM_DATA, NeEksemController } from './neeksem/neeksem.controller';
-import { CopernicusNdviClient, FakeNdviProvider, type NdviProvider } from './ndvi/provider';
+import {
+  CopernicusNdviClient,
+  FakeNdviProvider,
+  ModisNdviClient,
+  type NdviProvider,
+} from './ndvi/provider';
 import { NDVI } from './ndvi/tokens';
 import { InMemoryBroker } from '@tarim/device-sim';
 import { DEVICE_BROKER, IrrigationService } from './irrigation';
@@ -151,8 +156,10 @@ function defaultLlm(): LlmProvider {
 function defaultNdvi(): NdviProvider {
   const clientId = process.env['COPERNICUS_CLIENT_ID'];
   const clientSecret = process.env['COPERNICUS_CLIENT_SECRET'];
-  return clientId && clientSecret
-    ? new CopernicusNdviClient({ clientId, clientSecret })
+  if (clientId && clientSecret) return new CopernicusNdviClient({ clientId, clientSecret });
+  // Canlıda üretilmiş örnek gösterilmez: anahtar yoksa gerçek ve anahtarsız NASA verisi.
+  return process.env['ORNEK_TOHUM'] === '0' || process.env['NODE_ENV'] === 'production'
+    ? new ModisNdviClient()
     : new FakeNdviProvider();
 }
 

@@ -8,19 +8,20 @@ import { Acilir } from '../src/design/Hareket';
 import { Iskelet, YuklemeHatasi } from '../src/components/Yukleme';
 import { CihazOlcumleri } from '../src/iot/CihazOlcumleri';
 import { oneriYazi } from '../src/iot/model';
+import { VeriGonderme } from '../src/iot/VeriGonderme';
 import { withDeadline } from '../src/load/deadline';
 import { kv } from '../src/offline/kvStore';
 import { api } from '../src/session';
 import { FIELDS_CACHE, SELECTED } from '../src/today/load';
 
-/** Sensörden gelen nem ve sıcaklık, FAO-56 ile sulama önerisi, cihaz anahtarı (gerçek ya da sahte cihaz bağlamak için). */
+/** Sensörden gelen nem ve sıcaklık, FAO-56 ile sulama önerisi, cihaz anahtarı. */
 export default function IotSulama() {
   const router = useRouter();
   const [field, setField] = useState<FieldDto | null>(null);
   const [soils, setSoils] = useState<SoilRowDto[]>([]);
   const [soil, setSoil] = useState<string | null>(null);
   const [d, setD] = useState<IotOzetDto | null | 'hata'>(null);
-  const [anahtar, setAnahtar] = useState<{ id: string; secret: string } | null>(null);
+  const [anahtar, setAnahtar] = useState<{ id: string; secret: string; kod: string } | null>(null);
   const [anahtarHata, setAnahtarHata] = useState(false);
 
   const yukle = useCallback(async (toprak: string | null) => {
@@ -54,7 +55,7 @@ export default function IotSulama() {
     setAnahtarHata(false);
     api
       .cihazAnahtari(id)
-      .then((r) => setAnahtar({ id: r.deviceId, secret: r.secret }))
+      .then((r) => setAnahtar({ id: r.deviceId, secret: r.secret, kod: r.olcumKodu }))
       .catch(() => setAnahtarHata(true));
   };
 
@@ -86,7 +87,7 @@ export default function IotSulama() {
             <Card key={c.id} style={styles.kart} testID="iot-cihaz">
               <CihazOlcumleri c={c} />
               <Button
-                label="Cihaz anahtarı oluştur"
+                label="Bağlantı bilgisi oluştur"
                 variant="secondary"
                 onPress={() => anahtarUret(c.id)}
               />
@@ -95,19 +96,17 @@ export default function IotSulama() {
           {anahtarHata ? <Durum kind="hata" text="Anahtar üretilemedi. Tekrar deneyin." /> : null}
           {anahtar ? (
             <Card style={styles.kart} testID="iot-anahtar">
-              <Text style={styles.ad}>Cihaz anahtarı (yalnız şimdi görünür)</Text>
-              <Text style={styles.govde} selectable>
-                Cihaz kimliği: {anahtar.id}
-              </Text>
-              <Text style={styles.govde} selectable>
-                Anahtar: {anahtar.secret}
-              </Text>
+              <Text style={styles.ad}>Bağlantı bilgisi (yalnız şimdi görünür)</Text>
               <Text style={styles.kucuk}>
-                Bunu cihazın yazılımına girin, kimseyle paylaşmayın. Yeni anahtar üretirseniz eskisi
-                geçersiz olur.
+                Aşağıdaki gönderme kodunu cihazın ayarına yaz. Yeni kod üretirsen eskisi geçersiz
+                olur. İmzalı gönderen kendi yazılımın için anahtar:
+              </Text>
+              <Text style={styles.kucuk} selectable>
+                {anahtar.secret}
               </Text>
             </Card>
           ) : null}
+          <VeriGonderme bilgi={anahtar ? { cihazId: anahtar.id, kod: anahtar.kod } : undefined} />
           {d.nemSeri.length ? (
             <Card style={styles.kart}>
               <Text style={styles.ad}>Son 48 saat toprak nemi</Text>

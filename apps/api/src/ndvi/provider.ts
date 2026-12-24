@@ -4,7 +4,8 @@ import type { Boundary } from '@tarim/schemas';
 /**
  * Sentinel-2 L2A NDVI zaman serisi sağlayıcıları.
  * Gerçek: Copernicus Data Space Statistical API (OAuth istemci kimliği gerekir, .env).
- * Anahtar yoksa: ağa çıkmayan sahte sağlayıcı (testler, geliştirme); verisi AÇIKÇA "örnek" işaretlidir.
+ * Anahtarsız gerçek yedek: NASA MODIS MOD13Q1 (ORNL DAAC web servisi, açık veri), canlıda kullanılır.
+ * Testte ve geliştirmede: ağa çıkmayan sahte sağlayıcı (testler, geliştirme); verisi AÇIKÇA "örnek" işaretlidir.
  */
 export interface NdviResult {
   points: NdviPoint[];
@@ -148,6 +149,111 @@ export class CopernicusNdviClient implements NdviProvider {
       sample: false,
     };
   }
+}
+
+export const MODIS_SOURCE =
+  'NASA MODIS MOD13Q1 (ORNL DAAC; 250 m kare, 16 günlük). Kare yaklaşık 54 dekardır; küçük tarlada çevre de ölçüme karışır';
+const MODIS_URL = 'https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset';
+const MODIS_GUN = 16;
+/** Servis istek başına en çok 10 bileşik verir; 160 günlük pencere sığar. */
+const MODIS_AZAMI_GUN = 10 * MODIS_GUN;
+
+/** Tarlanın ortasındaki MODIS karesinin yeşillik serisi. Anahtar istemez; servis yavaştır (yaklaşık 40 sn). */
+export class ModisNdviClient implements NdviProvider {
+  /** Süren istekler: beklerken vazgeçilen istek arkada biter, tekrar deneme onun sonucunu alır. */
+  private readonly suren = new Map<string, Promise<NdviResult>>();
+
+  constructor(
+    private readonly doFetch: typeof fetch = fetch,
+    private readonly beklemeMs = 20_000,
+    private readonly timeoutMs = 90_000,
+  ) {}
+
+  async series(boundary: Boundary, from: string, to: string): Promise<NdviResult> {
+    const { lat, lon } = sinirOrtasi(boundary);
+    const key = `${lat.toFixed(3)},${lon.toFixed(3)},${to}`;
+    let p = this.suren.get(key);
+    if (!p) {
+      if (this.suren.size > 500) this.suren.clear();
+      p = this.cek(lat, lon, from, to);
+      this.suren.set(key, p);
+      p.catch(() => this.suren.delete(key));
+    }
+    let t: NodeJS.Timeout | undefined;
+    const sure = new Promise<never>((_, red) => {
+      t = setTimeout(
+        () => red(new NdviUnavailableError('ölçüm hazırlanıyor, bir dakika sonra tekrar dene')),
+        this.beklemeMs,
+      );
+    });
+    return Promise.race([p, sure]).finally(() => clearTimeout(t));
+  }
+
+  private async bant(band: string, lat: number, lon: number, from: string, to: string) {
+    const gun = (iso: string) => {
+      const y = iso.slice(0, 4);
+      const n = Math.round((Date.parse(iso) - Date.parse(`${y}-01-01`)) / DAY) + 1;
+      return `A${y}${String(n).padStart(3, '0')}`;
+    };
+    const u = new URL(MODIS_URL);
+    for (const [k, v] of Object.entries({
+      // 3 basamak (~100 m) 250 m'lik kareye yeter; tarlanın tam konumu dışarı gitmez.
+      latitude: lat.toFixed(3),
+      longitude: lon.toFixed(3),
+      band,
+      startDate: gun(from),
+      endDate: gun(to),
+      kmAboveBelow: '0',
+      kmLeftRight: '0',
+    }))
+      u.searchParams.set(k, v);
+    const res = await this.doFetch(u.toString(), {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(this.timeoutMs),
+    }).catch(() => null);
+    if (!res?.ok) throw new NdviUnavailableError('NASA sunucusu yanıt vermedi');
+    const j = (await res.json().catch(() => null)) as {
+      subset?: { calendar_date?: unknown; data?: unknown[] }[];
+    } | null;
+    if (!Array.isArray(j?.subset)) throw new NdviUnavailableError('yanıt okunamadı');
+    return new Map(j.subset.map((r) => [String(r.calendar_date), Number(r.data?.[0])]));
+  }
+
+  private async cek(lat: number, lon: number, from: string, to: string): Promise<NdviResult> {
+    const enErken = new Date(Date.parse(to) - MODIS_AZAMI_GUN * DAY).toISOString().slice(0, 10);
+    const bas = from > enErken ? from : enErken;
+    const [ndvi, kalite] = await Promise.all([
+      this.bant('250m_16_days_NDVI', lat, lon, bas, to),
+      this.bant('250m_16_days_pixel_reliability', lat, lon, bas, to),
+    ]);
+    const points: NdviPoint[] = [];
+    for (const [gun, ham] of [...ndvi].sort(([a], [b]) => a.localeCompare(b))) {
+      const v = ham * 0.0001;
+      if (!Number.isFinite(v) || v < -0.2 || v > 1) continue; // -3000: veri yok
+      const q = kalite.get(gun);
+      points.push({
+        from: gun,
+        to: new Date(Date.parse(gun) + MODIS_GUN * DAY).toISOString().slice(0, 10),
+        mean: Math.round(v * 1000) / 1000,
+        min: v,
+        max: v,
+        stDev: 0,
+        // 0 iyi, 1 kullanılabilir; 2 kar, 3 bulut, -1 veri yok.
+        validFraction: q === 0 || q === 1 ? 1 : 0,
+      });
+    }
+    return { points, source: MODIS_SOURCE, version: 'MOD13Q1 v061', sample: false };
+  }
+}
+
+/** Dış halkanın kutu ortası: 250 m'lik kareyi seçmeye yeter. */
+function sinirOrtasi(b: Boundary): { lat: number; lon: number } {
+  const halka = b.coordinates[0]!;
+  const orta = (i: number) => {
+    const xs = halka.map((p) => p[i]!);
+    return (Math.min(...xs) + Math.max(...xs)) / 2;
+  };
+  return { lon: orta(0), lat: orta(1) };
 }
 
 /** Haftalık örnek seri: bahar-yaz tepeli mevsim eğrisi. Gerçek uydu verisi DEĞİLDİR. */

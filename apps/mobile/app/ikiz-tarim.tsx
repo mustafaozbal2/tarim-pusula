@@ -18,7 +18,7 @@ import {
   Yayli,
 } from '@tarim/ui';
 import type { FieldDto, SoilRowDto, TwinDto, TwinScenarioDto } from '../src/api/client';
-import { NetworkError } from '../src/api/client';
+import { ApiError } from '../src/api/client';
 import { FlowHeader, FlowScreen, Notice } from '../src/components/FlowParts';
 import { Bolum } from '../src/components/Gorsel';
 import { Icon } from '../src/components/Icon';
@@ -45,7 +45,7 @@ import { FIELDS_CACHE, SELECTED } from '../src/today/load';
 const SAHNE = 450;
 const UFUK = 212;
 const ALTIN = '#F2B84B';
-const CACHE = (id: string) => `cache.ikiz.v1.${id}`;
+const CACHE = (id: string) => `cache.ikiz.v2.${id}`;
 
 /** Zaman çubuğu: kökteki su doluluğu; geçmiş düz çizgi, gelecek kesikli + belirsizlik bandı. */
 function ZamanCubugu({ seri, w, today }: { seri: GrafikNoktasi[]; w: number; today: string }) {
@@ -150,8 +150,11 @@ export default function IkizTarimScreen() {
   const [fields, setFields] = useState<FieldDto[]>([]);
   const [field, setField] = useState<FieldDto | null>(null);
   const [dto, setDto] = useState<TwinDto | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'error' | 'nofield'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'error' | 'nofield' | 'sensoryok'>(
+    'loading',
+  );
   const [offline, setOffline] = useState(false);
+  const [sensorMesaj, setSensorMesaj] = useState('');
   const [soils, setSoils] = useState<SoilRowDto[]>([]);
   const [soil, setSoil] = useState('tinli');
   const [secili, setSecili] = useState(0);
@@ -190,10 +193,16 @@ export default function IkizTarimScreen() {
         await kv.set(CACHE(f.id), JSON.stringify(d));
         setState('ready');
       } catch (e) {
+        // 409: tarlada güncel toprak nemi ölçümü yok. Eski hesap da gösterilmez.
+        if (e instanceof ApiError && e.status === 409) {
+          await kv.set(CACHE(f.id), '');
+          setSensorMesaj(e.message);
+          return setState('sensoryok');
+        }
         const raw = await kv.get(CACHE(f.id));
         if (raw) {
           setDto(JSON.parse(raw) as TwinDto);
-          setOffline(e instanceof NetworkError || true);
+          setOffline(true);
           setState('ready');
         } else setState('error');
       }
@@ -249,6 +258,32 @@ export default function IkizTarimScreen() {
         <Card style={styles.kayit} testID="ikiz-tarla-yok">
           <Text style={styles.sonuc}>Tarlanı ekle, ikizini kuralım.</Text>
           <Button label="Arazi ekle" onPress={() => router.push('/tarla-ekle')} />
+        </Card>
+      </FlowScreen>
+    );
+  }
+  if (state === 'sensoryok' && field) {
+    return (
+      <FlowScreen>
+        {header}
+        <TarlaSecici tarlalar={fields} secili={field.id} sec={(id) => void load(id)} />
+        <Card style={styles.kayit} testID="ikiz-sensor-yok">
+          <Icon name="drop" size={28} color={colors.water} />
+          <Text style={styles.sonuc}>İkiz Tarım gerçek sensörle çalışır</Text>
+          <Text style={styles.body}>{sensorMesaj}</Text>
+          <Text style={styles.small}>
+            Toprak nemi sensörünü bağla. İlk ölçüm gelince tarlanın ikizi burada açılır.
+          </Text>
+          <Button
+            label="Sensör ekle"
+            testID="ikiz-sensor-ekle"
+            onPress={() => router.push({ pathname: '/cihaz-ekle', params: { fieldId: field.id } })}
+          />
+          <Button
+            label="Sensörlerim ve bağlama anlatımı"
+            variant="secondary"
+            onPress={() => router.push('/iot-sulama')}
+          />
         </Card>
       </FlowScreen>
     );
@@ -314,19 +349,6 @@ export default function IkizTarimScreen() {
           {oneriCumlesi(dto)}
         </Text>
       </Card>
-
-      {dto.weather.sample ? (
-        <Yayli
-          testID="ikiz-prototip"
-          accessibilityRole="button"
-          accessibilityLabel="Örnek havayla hesaplandı. Sensör ekle"
-          onPress={() => router.push({ pathname: '/cihaz-ekle', params: { fieldId: field.id } })}
-          style={styles.ornek}
-        >
-          <Text style={styles.ornekYazi}>Örnek havayla hesaplandı</Text>
-          <Text style={styles.ornekEylem}>Sensör ekle</Text>
-        </Yayli>
-      ) : null}
 
       {/* Senaryolar: seçince çizgi ve sonuç satırı değişir. */}
       <Bolum ref={hedefRef('ikiz.senaryo')} title="Ya şunu yaparsam?">
@@ -592,17 +614,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.ink,
   },
-  ornek: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    borderRadius: radius.row,
-    backgroundColor: colors.amberSoft,
-  },
-  ornekYazi: { fontFamily: fontFamily.semibold, fontSize: 14, color: colors.amberText },
-  ornekEylem: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.amberText },
   izgara: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   senaryo: {
     flexBasis: '46%',

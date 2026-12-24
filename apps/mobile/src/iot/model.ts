@@ -60,6 +60,18 @@ export function oneriYazi(o: IotOneriDto): {
   }
 }
 
+/** Sensöre ya da ağ geçidine yazılacak bağlantı bilgisi (sunucu: apps/api/src/iot.ts, x-kod yolu). */
+export function kurulumMetni(adres: string, cihazId: string, kod: string): string {
+  return [
+    `Adres (POST): ${adres}`,
+    'Başlık content-type: application/json',
+    `Başlık x-cihaz: ${cihazId}`,
+    `Başlık x-kod: ${kod}`,
+    'Gövde: {"olcumler":[{"metric":"soil-moisture","value":24}]}',
+    'Toprak nemi yüzde ya da 0-1 arası yazılır. Diğer ölçümler: soil-temp, air-temp (°C), rain (mm).',
+  ].join('\n');
+}
+
 export const METRIK: Record<string, string> = {
   'soil-moisture': 'Toprak nemi',
   'soil-temp': 'Toprak sıcaklığı',

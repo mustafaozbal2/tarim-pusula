@@ -744,3 +744,13 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **Play imzası:** Play uygulamayı kendi anahtarıyla yeniden imzalarsa ilk yüklemeden sonra o SHA-1 için ikinci bir Android istemcisi açılmalı. Aksi halde Play'den kuranlarda Google girişi çalışmaz.
 - **Sürüm:** 1.3.0, yeni yerel kitaplık yüzünden `runtimeVersion` 0.5.0. 1.2.2 kurulumları bundan sonraki uzaktan güncellemeleri almaz, yeni APK gerekir. Sitedeki APK, 1.3.0 gerçek telefonda denenene kadar değiştirilmedi.
 - **Hız sınırı canlıda ölçüldü:** 330 hızlı istekten 32'si 429 aldı (önceden 0).
+
+## 2026-12-24 — Canlıda sahte veri kalmadı, sensör bağlama
+
+- **İkiz Tarım yalnız gerçek sensörle (Mustafa istedi):** tarlada son 7 günde toprak nemi ölçümü yoksa `GET /fields/:id/twin` 409 döner, ekran "Sensör ekle" gösterir; eski hesap önbelleği de kullanılmaz. Bugünkü ölçüm son geçmiş günün bitişini düzeltir, yeni sensör hemen etkili olur. 13.12 tarihli "örnek havayla prototip" kararı iptal.
+- **İkizin havası:** Open-Meteo paylaşılan bulut IP'sinde 429 veriyor. İkinci gerçek kaynak: geçmiş günler NASA POWER (https://power.larc.nasa.gov/docs/services/api/), tahmin MET Norway. NASA'nın henüz vermediği son günler uydurulmaz, atlanır. Tahmin süresi 5 güne iner, ekrandaki gün sayısı buna göre yazılır.
+- **Bitki yeşilliği:** Copernicus anahtarı yokken canlıda üretilmiş örnek seri gösteriliyordu. Yerine NASA MODIS MOD13Q1 v061 (ORNL DAAC, https://modis.ornl.gov/data/modis_webservice.html), 250 m ve 16 günlük. Kare yaklaşık 54 dekardır; küçük tarlada çevre karışır ve bu ekranda yazar. Servis 30-40 sn sürebilir: ilk istek "hazırlanıyor" der, tekrar denemede sonuç gelir. Copernicus anahtarı girilirse 10 m'lik Sentinel-2'ye döner.
+- **Sensör bağlama:** `POST /iot/olcum` için `x-cihaz` + `x-kod` yeterli (hazır sensör ve ağ geçidi). Kod cihaz sırrından türetilir, yalnız ölçüm yazar, vana açamaz. HMAC imzalı yol aynen durur. Anlatım uygulamada (Sensör ve sulama önerisi, Cihaz ekle) ve `site/cihaz.html` içinde.
+- **Kaldırılanlar:** Verim Haritası'ndaki kaynaksız "bölgende öne çıkan ürünler" listesi (resmî ürün deseni Üretim planlaması ve Ne Eksem'de); canlıdaki sanal vana (`sanalVanayiSil`) ve demo çiftçiye otomatik tarla yazılması.
+- **Google ile giriş:** ilk ekranda da var, amblemli. Hesap yeniyse yalnız KVKK onayı sorulur, Google hesabı ikinci kez seçtirilmez.
+- **Kalan sınır:** vana komutu yalnız bellek içi aracıya gidiyor; gerçek vananın bağlanacağı MQTT aracısı canlıda yok. ÇKS bağlantısı yok, sayfası bunu söylüyor.

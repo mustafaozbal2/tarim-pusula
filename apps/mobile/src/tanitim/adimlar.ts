@@ -156,7 +156,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
     {
       baslik: 'İkiz Tarım',
       metin:
-        'Burası tarlanın bilgisayardaki ikizi. Hava, toprak ve senin kayıtlarınla toprağındaki suyu her gün hesaplar; “şunu yapsam ne olur” sorusunu denemene yarar.',
+        'Burası tarlanın bilgisayardaki ikizi. Toprak nemi sensörün, hava ve senin kayıtlarınla toprağındaki suyu her gün hesaplar; “şunu yapsam ne olur” sorusunu denemene yarar.',
     },
     {
       hedef: 'ikiz.tarla',
@@ -173,7 +173,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
       hedef: 'ikiz.zaman',
       baslik: 'Zaman çizgisi',
       metin:
-        'Solda geçen 14 gün, sağda önümüzdeki 16 gün. Çizgi aşağı indikçe toprak kurur. Mavi nokta sulamadır.',
+        'Solda geçen 14 gün, sağda önümüzdeki günler. Çizgi aşağı indikçe toprak kurur. Mavi nokta sulamadır.',
     },
     {
       hedef: 'ikiz.senaryo',
@@ -697,12 +697,7 @@ const ADIMLAR: Record<string, TanitimAdimi[]> = {
   '/verim-haritasi': [
     {
       baslik: 'Verim Haritası',
-      metin: 'Bölgende yaygın yetişen ürünler ve verim karşılaştırmaları.',
-    },
-    {
-      hedef: 'verim.urunler',
-      baslik: 'Bölgenin ürünleri',
-      metin: 'Tarlanın bulunduğu bölgede yaygın yetişen ürünler.',
+      metin: 'Kaynaklı verim karşılaştırmaları ve tarlanı izleme yolları.',
     },
     {
       hedef: 'verim.bugday',
