@@ -25,3 +25,5 @@ Hazırlandı: 9 Kasım 2026. Form yüklenmeden önce Play Console'da güncel sor
 
 **Not:** "Hizmet sağlayıcı" aktarımı Play'de "paylaşım" sayılmaz, ama politikada açıkça yazılıdır. Yurt dışı hizmetler (yapay zekâ modeli, hava, bildirim) için politika madde 3'e bak.
 **Şifreleme:** aktarımda şifreli; sunucu veritabanı sağlayıcının disk şifrelemesiyle durağan şifreli; oturum anahtarı cihazda secure-store.
+
+**Güncelleme (24 Aralık 2026):** Play Console'a yüklenen yanıtlar `play/veri-guvenligi.csv` dosyasındadır; tabloyla çelişirse CSV geçerlidir. Tabloya göre farkları: Maliyet Defteri (diğer finansal bilgi), yetkililerin sicil ve unvan bilgisi (diğer kişisel bilgi), Google girişinde e-posta (yalnız doğrulama anında işlenir, saklanmaz).

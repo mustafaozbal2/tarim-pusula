@@ -38,7 +38,7 @@ import type { Principal, Queryable } from './db/db';
 import type { Places } from './places';
 import { CLOCK, WEATHER } from './weather/tokens';
 import type { WeatherProvider } from './weather/openmeteo';
-import { resolveScope } from './yetki/scope';
+import { incelemeHesabi, resolveScope } from './yetki/scope';
 
 interface FieldRow {
   id: string;
@@ -310,6 +310,12 @@ export class FieldCalendarController {
   }
 }
 
+/** İnceleme hesabının duyurusu bu süreyle yazılır: yayın süresi geçmiştir, hiçbir listede çıkmaz. */
+const GECMIS_YAYIN = {
+  publishedAt: '2000-01-01T00:00:00.000Z',
+  expiresAt: '2000-01-02T00:00:00.000Z',
+};
+
 @Controller('announcements')
 @RequireMfa()
 export class AnnouncementsController {
@@ -330,6 +336,7 @@ export class AnnouncementsController {
     const [row] = await this.data.run(me, 'announcements.create', async (q) => {
       const chk = checkTargeting(await resolveScope(q, me), a.targeting);
       if (!chk.ok) throw new ForbiddenException(chk.reason);
+      if (await incelemeHesabi(q, me)) Object.assign(a, GECMIS_YAYIN);
       return q.query<{ id: string }>(
         `INSERT INTO announcements(source_org, title, body, source_url, published_at, expires_at,
            targeting, created_by, image_data_url, category, review_status, reviewed_by)
@@ -369,6 +376,7 @@ export class AnnouncementsController {
     const version = await this.data.runOne(me, 'announcements.edit', id, async (q) => {
       const chk = checkTargeting(await resolveScope(q, me), a.targeting);
       if (!chk.ok) throw new ForbiddenException(chk.reason);
+      if (await incelemeHesabi(q, me)) Object.assign(a, GECMIS_YAYIN);
       try {
         const [r] = await q.query<{ v: number }>(
           'SELECT edit_announcement($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9) AS v',

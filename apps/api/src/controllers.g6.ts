@@ -3,6 +3,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -15,6 +16,7 @@ import { libraryDocumentSchema, librarySearchSchema } from '@tarim/schemas';
 import { Me, parse, RequireMfa, Roles } from './auth/access';
 import { DataService } from './data.service';
 import type { Principal } from './db/db';
+import { incelemeHesabi } from './yetki/scope';
 import { pdfToPages, searchLibrary, storeDocument, textToPages } from './library';
 
 @Controller('library')
@@ -65,9 +67,11 @@ export class LibraryController {
       throw new BadRequestException('Belgede okunabilir metin yok (taranmış PDF olabilir)');
     }
     try {
-      const r = await this.data.run(me, 'library.upload', (q) =>
-        storeDocument(q, me.userId, d, pages),
-      );
+      const r = await this.data.run(me, 'library.upload', async (q) => {
+        if (await incelemeHesabi(q, me))
+          throw new ForbiddenException('İnceleme hesabı belge yükleyemez');
+        return storeDocument(q, me.userId, d, pages);
+      });
       return { ...r, reviewStatus: 'taslak-uzman-onayi-bekliyor' };
     } catch (e) {
       if ((e as { code?: string }).code === '23505') {

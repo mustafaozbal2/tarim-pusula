@@ -47,6 +47,11 @@ export interface AuthConfig {
    * ile gider. Verilmezse (sahte SMS) sabit kod herkese geçer.
    */
   demoPhones?: string[];
+  /**
+   * SMS alamayan inceleme hesabı: yalnız bu numarada, numaraya özel gizli kod geçer. Demo kodundan ayrıdır
+   * (o herkesçe bilinir) ve deneme sınırları uygulanır.
+   */
+  incelemeKodu?: { phone: string; code: string };
 }
 
 export const defaultAuthConfig = (env: NodeJS.ProcessEnv = process.env): AuthConfig => ({
@@ -83,7 +88,10 @@ export class AuthService {
   async requestOtp(phone: string): Promise<{ expiresInSeconds: number }> {
     const now = this.cfg.now();
     const since = new Date(now.getTime() - this.cfg.otpRequestWindowSeconds * 1000);
-    const fixed = this.demoCodeFor(phone);
+    const inceleme =
+      this.cfg.incelemeKodu?.phone === phone ? this.cfg.incelemeKodu.code : undefined;
+    const fixed = inceleme ?? this.demoCodeFor(phone);
+    const sinirsiz = !inceleme && !!fixed && !!this.cfg.demoPhones;
     const code = fixed ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
     await systemTx(this.db, async (q) => {
       const [row] = await q.query<{ n: string }>(
@@ -91,10 +99,10 @@ export class AuthService {
         [phone, since],
       );
       // Demo numarasına SMS gitmez: sınır yalnız gerçek SMS'lere uygulanır.
-      if (!(fixed && this.cfg.demoPhones) && Number(row!.n) >= this.cfg.otpMaxRequests) {
+      if (!sinirsiz && Number(row!.n) >= this.cfg.otpMaxRequests) {
         throw new HttpException('Çok fazla deneme. Biraz bekleyip tekrar deneyin.', 429);
       }
-      if (!(fixed && this.cfg.demoPhones)) {
+      if (!sinirsiz) {
         // SMS pompalamaya karşı: numara başına günde 10 kod, bütün numaralarda saatte OTP_SAAT_AZAMI (varsayılan 300).
         const [g] = await q.query<{ gun: string; saat: string }>(
           `SELECT count(*) FILTER (WHERE phone = $1 AND created_at > $2)::text AS gun,
@@ -117,7 +125,7 @@ export class AuthService {
       );
     });
     // Demo numaraları gerçek değildir: onlara SMS gönderilmez (sabit kod geçer).
-    if (!(fixed && this.cfg.demoPhones)) {
+    if (!sinirsiz && !inceleme) {
       try {
         await this.sms.send(phone, `Tarım Pusula giriş kodunuz: ${code}`);
       } catch (e) {

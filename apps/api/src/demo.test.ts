@@ -15,7 +15,14 @@ import {
   DEMO_STAFF_PHONE,
   demoInfo,
 } from './demo';
-import { demoSampleWeather, demoYetkilileriKapat, startDemo, type DemoHandle } from './demo-server';
+import {
+  demoSampleWeather,
+  demoYetkilileriKapat,
+  incelemeAyari,
+  incelemeHesabiniKur,
+  startDemo,
+  type DemoHandle,
+} from './demo-server';
 
 describe('demoInfo: demo kodu yalnız DEMO_MODE=1 iken', () => {
   it('ortam değişkeni yoksa kapalı', () => {
@@ -119,6 +126,124 @@ describe('demoYetkilileriKapat', () => {
     } finally {
       await app.close();
     }
+  }, 60_000);
+});
+
+describe('Google Play inceleme hesabı', () => {
+  const ayar = { phone: '+905320000099', password: 'Deneme-Sifre-1', code: '864209' };
+  const env = {
+    PLAY_INCELEME_TELEFON: ayar.phone,
+    PLAY_INCELEME_SIFRE: ayar.password,
+    PLAY_INCELEME_KOD: ayar.code,
+  };
+  it('üç değer de geçerli değilse kapalı; herkesçe bilinen kod ve demo numarası kabul edilmez', () => {
+    expect(incelemeAyari(env)).toEqual(ayar);
+    expect(incelemeAyari({ ...env, PLAY_INCELEME_KOD: '' })).toBeUndefined();
+    expect(incelemeAyari({ ...env, PLAY_INCELEME_KOD: '123456' })).toBeUndefined();
+    expect(incelemeAyari({ ...env, PLAY_INCELEME_SIFRE: 'kisa' })).toBeUndefined();
+    expect(incelemeAyari({ ...env, PLAY_INCELEME_TELEFON: DEMO_FARMER_PHONE })).toBeUndefined();
+  });
+
+  it('girer, duyurusu çiftçiye görünmez, çiftçi kaydı ve belge yükleme kapalı; ayar silinince hesap kapanır', async () => {
+    const db = new PgliteDb();
+    await migrate(db);
+    await incelemeHesabiniKur(db, ayar);
+    await incelemeHesabiniKur(db, ayar); // sunucu yeniden açılınca yinelenir
+    const sms = new FakeSmsProvider();
+    const app = await NestFactory.create(
+      AppModule.register({ db, sms, auth: { incelemeKodu: ayar } }),
+      { logger: false },
+    );
+    await app.listen(18232);
+    const call = (method: string, path: string, token?: string, body?: unknown) =>
+      fetch(`http://127.0.0.1:18232${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    try {
+      const l = (await (
+        await call('POST', '/auth/login', undefined, {
+          phone: ayar.phone,
+          password: ayar.password,
+        })
+      ).json()) as { token: string; mfaRequired: boolean; roles: string[] };
+      expect(l.mfaRequired).toBe(true);
+      expect(l.roles).toEqual(['institution_admin']);
+      expect((await call('POST', '/auth/mfa/sms/request', l.token)).status).toBe(200);
+      const v = (code: string) => call('POST', '/auth/mfa/sms/verify', l.token, { code });
+      expect((await v('123456')).status).toBe(401);
+      expect((await v(ayar.code)).status).toBe(200);
+
+      const duyuru = {
+        sourceOrg: 'Google Play İnceleme',
+        title: 'Deneme',
+        body: 'Deneme metni',
+        publishedAt: new Date(Date.now() - 1000).toISOString(),
+        targeting: { places: [{ province: 'İnceleme', district: 'İnceleme' }] },
+      };
+      const c = await call('POST', '/announcements', l.token, duyuru);
+      expect(c.ok).toBe(true);
+      const { id } = (await c.json()) as { id: string };
+      const gorunur = () =>
+        systemTx(db, (q) =>
+          q.query('SELECT 1 FROM announcements WHERE id = $1 AND expires_at > now()', [id]),
+        );
+      const suresiz = () =>
+        systemTx(db, (q) =>
+          q.query('SELECT 1 FROM announcements WHERE id = $1 AND expires_at IS NULL', [id]),
+        );
+      expect([...(await gorunur()), ...(await suresiz())]).toEqual([]);
+      expect((await call('PUT', `/announcements/${id}`, l.token, duyuru)).ok).toBe(true);
+      expect([...(await gorunur()), ...(await suresiz())]).toEqual([]);
+
+      expect(
+        (
+          await call('POST', '/announcements', l.token, {
+            ...duyuru,
+            targeting: { places: [{ province: 'Gaziantep' }] },
+          })
+        ).status,
+      ).toBe(403);
+      expect((await call('GET', '/panel/fields', l.token)).status).toBe(403);
+      expect((await call('GET', '/panel/users', l.token)).status).toBe(403);
+      const belge = await call('POST', '/library/documents', l.token, {
+        title: 'Deneme belgesi',
+        publisher: 'Deneme',
+        sourceDate: '2026-12-24',
+        sourceVersion: '1',
+        licenseNote: 'Deneme',
+        tier: 'genel',
+        text: 'Deneme metni. '.repeat(20),
+      });
+      expect(belge.status).toBe(403);
+
+      await incelemeHesabiniKur(db, undefined);
+      expect((await call('GET', '/staff/me', l.token)).status).toBe(401);
+      const kapali = await call('POST', '/auth/login', undefined, {
+        phone: ayar.phone,
+        password: ayar.password,
+      });
+      expect(kapali.status).toBe(401);
+    } finally {
+      await app.close();
+    }
+  }, 60_000);
+
+  it('numara gerçek bir hesaptaysa ona dokunmaz', async () => {
+    const db = new PgliteDb();
+    await migrate(db);
+    await systemTx(db, (q) =>
+      q.query("INSERT INTO users(phone, password_hash) VALUES ($1, 'eski')", [ayar.phone]),
+    );
+    await incelemeHesabiniKur(db, ayar);
+    const rows = await systemTx(db, (q) =>
+      q.query('SELECT password_hash FROM users WHERE phone = $1', [ayar.phone]),
+    );
+    expect(rows).toEqual([{ password_hash: 'eski' }]);
   }, 60_000);
 });
 

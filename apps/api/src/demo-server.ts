@@ -17,7 +17,9 @@ import { importCalendarTemplates } from './calendar';
 import { importResmiKaynaklar } from './tarama/kaynak';
 import { bekleyenleriYayinla } from './onay';
 import { importCropCatalog } from './crops';
+import { INCELEME_SICIL } from './yetki/scope';
 import {
+  DEMO_CODE,
   DEMO_FARMER_PHONE,
   DEMO_FIELDS,
   DEMO_PASSWORD,
@@ -163,6 +165,74 @@ export async function demoYetkilileriKapat(db: Db): Promise<void> {
   });
 }
 
+/**
+ * Google Play inceleyicisinin yetkili hesabı. Üç değer de geçerliyse açılır, biri eksikse kapalıdır.
+ * Şifre ve kod gizlidir (yalnız .env / Render), /demo/info'da yazılmaz.
+ */
+export function incelemeAyari(
+  env: NodeJS.ProcessEnv = process.env,
+): { phone: string; password: string; code: string } | undefined {
+  const phone = (env['PLAY_INCELEME_TELEFON'] ?? '').trim();
+  const password = (env['PLAY_INCELEME_SIFRE'] ?? '').trim();
+  const code = (env['PLAY_INCELEME_KOD'] ?? '').trim();
+  if (!/^\+905\d{9}$/.test(phone) || password.length < 10) return undefined;
+  if (!/^\d{6}$/.test(code) || code === DEMO_CODE || DEMO_PHONES.includes(phone)) return undefined;
+  return { phone, password, code };
+}
+
+/**
+ * İnceleme hesabını kurar ya da (ayar yoksa) kapatır. Rolü yalnız kurum yetkilisidir: uzman ve yönetici
+ * ekranları gerçek çiftçilerin kayıtlarını gösterir. Var olan gerçek bir hesaba dokunmaz.
+ */
+export async function incelemeHesabiniKur(
+  db: Db,
+  ayar: { phone: string; password: string } | undefined,
+): Promise<void> {
+  const hash = ayar ? await hashPassword(ayar.password) : null;
+  await systemTx(db, async (q) => {
+    if (!ayar) {
+      await q.query(
+        `UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL
+           AND user_id IN (SELECT user_id FROM staff_profiles WHERE registry_no = $1)`,
+        [INCELEME_SICIL],
+      );
+      await q.query(
+        `UPDATE users SET password_hash = NULL
+         WHERE id IN (SELECT user_id FROM staff_profiles WHERE registry_no = $1)`,
+        [INCELEME_SICIL],
+      );
+      return;
+    }
+    const [eski] = await q.query<{ sicil: string | null }>(
+      `SELECT p.registry_no AS sicil FROM users u LEFT JOIN staff_profiles p ON p.user_id = u.id
+       WHERE u.phone = $1`,
+      [ayar.phone],
+    );
+    if (eski && eski.sicil !== INCELEME_SICIL) {
+      console.warn('inceleme hesabı açılmadı: numara başka bir hesapta');
+      return;
+    }
+    const [u] = await q.query<{ id: string }>(
+      `INSERT INTO users(phone, password_hash, display_name) VALUES ($1, $2, 'Google Play İnceleme')
+       ON CONFLICT (phone) DO UPDATE SET password_hash = excluded.password_hash RETURNING id`,
+      [ayar.phone, hash],
+    );
+    await q.query(
+      `INSERT INTO staff_profiles(user_id, institution, institution_name, province, district, title,
+         registry_no, wants_role, status, decided_at)
+       VALUES ($1,'ilce_mudurlugu','Google Play İnceleme','İnceleme','İnceleme','İnceleyici',$2,
+         'institution_admin','onayli', now())
+       ON CONFLICT (user_id) DO NOTHING`,
+      [u!.id, INCELEME_SICIL],
+    );
+    await q.query(
+      `INSERT INTO user_roles(user_id, role, granted_by) VALUES ($1,'institution_admin',$1)
+       ON CONFLICT DO NOTHING`,
+      [u!.id],
+    );
+  });
+}
+
 const SANAL_VANA = 'Fıstık bahçesi vanası (sanal cihaz)';
 /** Eskiden canlı veritabanına yazılmış sanal vanayı siler (gerçek cihaz değildir). */
 export async function sanalVanayiSil(db: Db): Promise<void> {
@@ -199,15 +269,7 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
   await importResmiKaynaklar(db);
   // Canlı (gerçek kullanım): ORNEK_TOHUM=0 iken hiçbir örnek/test verisi yazılmaz (duyuru, takvim, eşik,
   // belge, pazar fiyatı). Sistem yalnız gerçek kaynaklarla (resmî site taraması, hava, kullanıcı) dolar.
-  /**
-   * Google Play inceleyicisi için SMS'siz giriş: PLAY_INCELEME_TELEFON (+90...) verilirse yalnız o numara sabit kodla
-   * girer (hesap boştur, gerçek veri yoktur). Ayarlanmazsa kapalıdır. İnceleme bitince env silinir.
-   */
-  function playIncelemeTelefonu(): string[] {
-    const t = (process.env['PLAY_INCELEME_TELEFON'] ?? '').trim();
-    return /^\+90\d{10}$/.test(t) ? [t] : [];
-  }
-
+  const inceleme = incelemeAyari();
   const ornekTohum = process.env['ORNEK_TOHUM'] !== '0';
   if (ornekTohum) {
     const seeded = await alreadySeeded(db);
@@ -216,6 +278,7 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
     else await systemTx(db, (q) => seedKurumOrnek(q, new Date()));
   }
   if (staffKapali) await demoYetkilileriKapat(db);
+  await incelemeHesabiniKur(db, inceleme);
   // G36: uzman onayı aşaması kapalıyken bekleyen bütün kaynaklı kayıtlar (haber, katsayı, toprak, destek) yayına alınır.
   await bekleyenleriYayinla(db);
   const broker = new InMemoryBroker();
@@ -233,13 +296,11 @@ export async function startDemo(o: DemoOptions): Promise<DemoHandle> {
       demo: isRealSms(sms)
         ? {
             ...info,
-            codeOnlyFor: [
-              ...(staffKapali ? [DEMO_FARMER_PHONE] : DEMO_PHONES),
-              ...playIncelemeTelefonu(),
-            ],
+            codeOnlyFor: staffKapali ? [DEMO_FARMER_PHONE] : DEMO_PHONES,
           }
         : info,
       broker,
+      ...(inceleme ? { auth: { incelemeKodu: inceleme } } : {}),
       ...(ornekTohum ? { market: demoMarket() } : {}),
       weather: o.weather ?? demoWeather(),
     }),

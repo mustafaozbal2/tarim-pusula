@@ -754,3 +754,10 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - **Kaldırılanlar:** Verim Haritası'ndaki kaynaksız "bölgende öne çıkan ürünler" listesi (resmî ürün deseni Üretim planlaması ve Ne Eksem'de); canlıdaki sanal vana (`sanalVanayiSil`) ve demo çiftçiye otomatik tarla yazılması.
 - **Google ile giriş:** ilk ekranda da var, amblemli. Hesap yeniyse yalnız KVKK onayı sorulur, Google hesabı ikinci kez seçtirilmez.
 - **Kalan sınır:** vana komutu yalnız bellek içi aracıya gidiyor; gerçek vananın bağlanacağı MQTT aracısı canlıda yok. ÇKS bağlantısı yok, sayfası bunu söylüyor.
+
+## 24 Aralık 2026: Google Play inceleme hesabı
+
+- Google inceleyicisi yetkili ekranlarına da girebilsin diye sınırlı bir hesap eklendi (`PLAY_INCELEME_TELEFON`, `PLAY_INCELEME_SIFRE`, `PLAY_INCELEME_KOD`; üçü de doluysa açık). Rolü yalnız kurum yetkilisidir; uzman ve yönetici rolü gerçek çiftçi kayıtlarını gösterdiği için verilmedi.
+- Hesabın duyurusu süresi geçmiş kaydedilir, çünkü Gazete başka ilçelerin duyurularını da gösterir. Belge yükleyemez. Kodu herkesçe bilinen demo kodundan ayrıdır ve deneme sınırına tabidir.
+- Kapatmak için: `scripts/inceleme-hesabi.ps1 -Kapat`, ardından API yeniden kurulur; şifre ve oturumlar açılışta silinir.
+- Gizlilik metnine Maliyet Defteri ve NASA kaynakları eklendi; Play veri güvenliği yanıtları `play/veri-guvenligi.csv` dosyasında.
