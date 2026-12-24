@@ -13,7 +13,7 @@ Hesap, ödeme, kimlik doğrulama ve şifre adımlarını hesap sahibi yapar.
 1. https://play.google.com/console adresinden geliştirici hesabı aç, kimliğini doğrula.
 2. Uygulama oluştur: ad "Tarım Pusula", dil Türkçe, uygulama, ücretsiz.
 3. Mağaza kaydı: metin `MAGAZA_METNI.md`, simge `simge-512.png`, öne çıkan görsel `one-cikan-1024x500.png`, telefon görüntüleri `ekran/` (1080x1920).
-4. Uygulama içeriği: gizlilik politikası adresi, veri güvenliği (`../PLAY_VERI_GUVENLIGI.md`), inceleme erişimi (`INCELEME_ERISIMI.md`), içerik derecelendirme anketi, hedef kitle 18 ve üzeri, reklam yok.
+4. Uygulama içeriği: gizlilik politikası adresi, veri güvenliği (`../PLAY_VERI_GUVENLIGI.md`), inceleme erişimi (`INCELEME_ERISIMI.md`), içerik derecelendirme anketi, hedef kitle 13 ve üzeri, reklam yok.
 
 ## Kapalı test (12 kişi, 14 gün)
 

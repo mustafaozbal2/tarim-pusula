@@ -761,3 +761,5 @@ Mustafa: "Altı uygulamanın altısı da eksikliklerinin hepsini A'dan Z'ye buls
 - Hesabın duyurusu süresi geçmiş kaydedilir, çünkü Gazete başka ilçelerin duyurularını da gösterir. Belge yükleyemez. Kodu herkesçe bilinen demo kodundan ayrıdır ve deneme sınırına tabidir.
 - Kapatmak için: `scripts/inceleme-hesabi.ps1 -Kapat`, ardından API yeniden kurulur; şifre ve oturumlar açılışta silinir.
 - Gizlilik metnine Maliyet Defteri ve NASA kaynakları eklendi; Play veri güvenliği yanıtları `play/veri-guvenligi.csv` dosyasında.
+- **Hedef yaş 13 ve üzeri** (Mustafa: 18 yaş altı da kullanacak). 13 yaş altı seçilmedi: gizlilik metni bu yaşa yönelik olmadığını söyler ve Aile Politikası ek şart getirir.
+- **Mağaza görselleri yapay zekâ üretimi diye etiketlenmedi:** amblem 2022-2023 arşivindeki vektör dosyadan (`banner sol logo2.ai`), haber resimleri fotoğraf ve arşiv çizimidir.

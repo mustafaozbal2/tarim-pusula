@@ -343,3 +343,4 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Yarım: oturum açma bilgisi (zorunlu "tüm bölümlere erişim" kutusu, yetkili ekranları yüzünden bekliyor), hedef kitle, içerik derecelendirmesi, veri güvenliği, yapay zekâ ile üretilmiş öğe beyanı (amblemin kökeni sahibinden sorulacak), 1.3.0 AAB, test listesi.
 - Not: Play'e ilk AAB yüklenince Play imzasının SHA-1 değeriyle ikinci Android OAuth istemcisi açılmalı; yoksa Play'den kurulan uygulamada Google girişi çalışmaz.
 - Not: `site/gizlilik.html` hava servisleri satırına NASA POWER ve NASA MODIS eklenmeli.
+- Güncelleme (24 Aralık akşam): Play kurulumu 10/11. 1.3.0 (17) kapalı test taslağında, ülke Türkiye, test listesinde 6 kişi (en az 12 gerekir). Kalan: içerik derecelendirmesi (IARC şartlarını sahibi onaylamalı), incelemeye gönderme, sonra Play imzasının SHA-1 değeriyle ikinci Android OAuth istemcisi.

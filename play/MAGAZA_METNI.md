@@ -2,8 +2,8 @@
 
 **Ad (≤30):** Tarım Pusula
 **Kısa açıklama (≤80):** Çiftçiye hava, don uyarısı, iş takvimi ve resmî duyurular tek yerde.
-**Kategori:** Ev ve Gelir Kaynağı > uygun değilse "Araçlar" (Play Console'da "Tarım" kategorisi yoksa Araçlar). Etiketler: hava durumu, tarım, takvim.
-**Hedef kitle:** 18 yaş ve üzeri (çiftçiler). 13 yaş altı hedeflenmez; Aile programına girilmez.
+**Kategori:** Araçlar.
+**Hedef kitle:** 13 yaş ve üzeri (Mustafa, 24.12.2026: 18 yaş sınırı istenmiyor). 13 yaş altı hedeflenmez; Aile programına girilmez.
 **İletişim e-postası / web sitesi:** mustafaozbal3@gmail.com / site adresi
 **Gizlilik politikası:** `/gizlilik.html` · **Hesap silme:** `/hesap-sil.html`
 
