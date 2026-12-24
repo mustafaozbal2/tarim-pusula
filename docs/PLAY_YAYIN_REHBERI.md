@@ -116,6 +116,80 @@ Tarım Pusula'yı Play'e yüklerken öğrendiklerimiz (24 Aralık 2026). Diğer 
 - [ ] Nöbetçi eczane ve hastane bilgisi yüzünden "resmî kurum değildir" cümlesi ve kaynak bağlantısı mağaza metninde kalsın.
 - [ ] Giriş yok: uygulama erişiminde "tüm işlevler girişsiz" seçilir, hesap silme sayfası gerekmez.
 
+## 9. İşi hızlandıran hazırlık (24 Aralık akşamı eklendi)
+
+Tarım Pusula'da en çok zaman, bilgileri tek tek arayıp forma yazarken ve eksikler sonradan çıkınca gitti. Her proje aşağıdakileri **önceden** hazırlarsa Console işi baştan sona tek oturumda biter.
+
+### 9.1 Tek dosya: `play/YUKLEME.md`
+
+Console'daki sırayla, **kopyala yapıştır** hazır değerler. "Bakılacak" ya da boş alan kalmasın:
+
+1. Uygulama adı, dil, tür, ücretsiz mi.
+2. Kısa ve uzun açıklama; her birinin karakter sayısı.
+3. Kategori, web adresi, gizlilik adresi, varsa hesap silme adresi. Üçünü de tarayıcıda açıp denedin mi?
+4. Uygulama erişimi: giriş var mı, inceleme hesabı nasıl çalışır. **Şifre ve kod dosyaya yazılmaz**, yalnız nerede durduğu yazılır.
+5. Reklam, reklam kimliği, resmî kurum, finans, sağlık cevapları.
+6. İçerik derecelendirme anketinin cevapları ve her cevabın gerekçesi.
+7. Hedef kitle.
+8. Veri güvenliği cevapları.
+9. Sürüm notu.
+10. Kullanılan izinler ve her birinin nedeni.
+11. Mustafa'nın vereceği kararlar: en çok 3 madde, her biri önerisiyle.
+
+### 9.2 Tek klasör: `play/yukleme/`
+
+AAB, simge, öne çıkan görsel ve ekran görüntüleri tek yerde dursun; adları sırayı göstersin (`1-simge.png`, `2-one-cikan.png`, `3-ekran-1.png`). **[Yaşadık]** Bazı pencerelerde dosyayı Claude seçemiyor, Mustafa seçiyor. Dosyalar bir arada olunca bir dakikada biter.
+
+### 9.3 Veri güvenliği tablosu
+
+`D:\TarimPusula\play\veri-guvenligi.csv` Google'ın gerçek tablosu; soru kimlikleri hazır. Kopyasını kendi `play/` klasörüne al ve **cevapları kendi uygulamana göre baştan ver**. Bizim cevaplarımızı olduğu gibi yükleme.
+
+### 9.4 Paket adı
+
+- Play sürümüne ayrı `applicationId` verilebilir (Gradle'da yalnız `play` türünde). `namespace` ve siteden dağıtılan APK değişmez, siteden kuranlar etkilenmez.
+- Yalnız kod adı ya da kişi adı içeren paket adı için gerekir. İlk yüklemeye kadar geri alınabilir, sonra alınamaz.
+- Ad başkasında olabilir: `https://play.google.com/store/apps/details?id=<ad>` açılıyorsa doludur. Açılmaması boş olduğunu kesinleştirmez; son sözü Console söyler.
+- Ad değişince Google girişi, Firebase, uygulama içi satın alma ve `assetlinks.json` kayıtları da yeni ada göre açılır.
+- Aynı telefonda iki sürüm yan yana durabilir; testçi hangisini açtığını karıştırmasın.
+
+### 9.5 Sonradan çıkan eksikler
+
+- [ ] Gizlilik politikası **uygulamanın içinden** açılıyor (giriş ve Ayarlar).
+- [ ] İlk yorum, ilan ya da mesajdan önce kullanım kuralları kabul ediliyor ve kabul kaydediliyor.
+- [ ] "Bildir" ve "Engelle" çalışıyor; engellenenler listesinden geri alınabiliyor.
+- [ ] Yapay zekâ cevabının altında "Cevabı bildir" var.
+- [ ] Uygulama içi satın alma varsa Play Billing kitaplığı **8 veya üstü**. Sürüm 7 için son ek süre 1 Kasım 2026'da doldu [Google]. Sürüm 9 daha uzun ömürlü. (Netora buldu.)
+- [ ] Telefon, bulunduğun yerin çevresindeki veriyi indiriyorsa indirilen bölge konumu ele verebilir. Alan 3 km²'den küçükse Google "kesin konum" sayar. (Şuracık buldu.)
+- [ ] Google girişi varsa Play'in üç imzası da kayıtlı. İmzalar ilk AAB yüklendikten sonra görünür.
+
+### 9.6 Testçilere gidecek mesaj
+
+Yalnız adımlar olsun; uzun mesajı kimse okumuyor. `<paket>` yerine paket adı yazılır:
+
+```text
+1) Telefonunda eski sürüm varsa sil.
+
+2) Bu bağlantıyı bana verdiğin Gmail hesabıyla aç:
+https://play.google.com/apps/testing/<paket>
+
+3) "Test kullanıcısı ol" (Become a tester) düğmesine bas.
+
+4) Bu bağlantıyı aç, "Yükle"ye bas:
+https://play.google.com/store/apps/details?id=<paket>
+
+5) Uygulamayı aç ve giriş yap.
+
+6) 14 gün boyunca silme, testten çıkma, arada aç kullan.
+```
+
+### 9.7 Testte gördüklerimiz
+
+- İlk inceleme yaklaşık 40 dakikada bitti. Bağlantı gönderildikten sonraki bir saatte 15 kişiden 6'sı katıldı.
+- Play panelinde yalnız **sayı** görünür, isim görünmez. Kimin katıldığını öğrenmek için "tamam" yazmalarını iste.
+- Google telefona değil **Gmail hesabına** bakar. Aynı Gmail iki telefonda bir kişi sayılır. Listede olmayan birinin telefonunda listedeki Gmail açıksa o da indirebilir.
+- iPhone olmaz. İlk yayından sonra bağlantının herkese açılması birkaç saat sürebilir [Google].
+- Test listesi hazır (15 kişi) ve bütün uygulamalarda kullanılabilir. **Aynı anda birden çok uygulamanın testi yürüyebilir**; uygulamalar sırayla değil birlikte teste girerse haftalar kazanılır. Aynı kişileri yormamak için testçilere bağlantıları birer gün arayla göndermek iyi olur [Tahmin].
+
 ## Kaynaklar (24 Aralık 2026'da okundu)
 
 - 12 kişi, 14 gün ve yayın başvurusu: https://support.google.com/googleplay/android-developer/answer/14151465
@@ -124,4 +198,6 @@ Tarım Pusula'yı Play'e yüklerken öğrendiklerimiz (24 Aralık 2026). Diğer 
 - Uygulama içeriği formları: https://support.google.com/googleplay/android-developer/answer/9859455
 - Hesap silme: https://support.google.com/googleplay/android-developer/answer/13327111
 - Görsel ölçüleri: https://support.google.com/googleplay/android-developer/answer/9866151
+- Play Billing sürümleri: https://developer.android.com/google/play/billing/deprecation-faq
+- Kapalı test bağlantısı: https://support.google.com/googleplay/android-developer/answer/9845334
 - Uygulama imzası: https://support.google.com/googleplay/android-developer/answer/9842756
