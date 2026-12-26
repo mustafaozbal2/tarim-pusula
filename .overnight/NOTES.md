@@ -356,3 +356,9 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Diğer projeler için rehber: `docs/PLAY_YAYIN_REHBERI.md`.
 - Açık: Arazi Kiralama ve Arazime Bakan'da ilan ya da kart açmadan önce kullanım kurallarının kabulü yok; Google kullanıcı içeriği kuralı bunu istiyor. Üretim başvurusundan önce eklenmeli.
 - Kullanım kuralları (`site/kurallar.html`, `KuralOnayi`), gizlilik ve kural bağlantıları eklendi. Play panelinde 24 Aralık 21:00'de 0/12 testçi kayıtlıydı.
+
+## 26 Aralık 2026: Verimor geçişine hazırlık
+
+- Play: 12 testçi, 14 günün 1. günü; politika sorunu ve çökme yok. 12 tam sınırda.
+- `scripts/sms-verimor.ps1` yazıldı (geri dönüş `-Geri`), çalıştırılmadı. Şifre boşken durur; canlı SMS hâlâ SmsGate.
+- Kalan: yerleşim yeri belgesi (e-Devlet, sahibi girer), OİM'e yükleme, Verimor onayı, API şifresinin `.env` `VERIMOR_PASSWORD` satırına yazılması, Render çıkış IP'lerinin OİM'de izni (yoksa 403), 0850 numarasının OTP göndereni olarak kabulü. Geçişte `site/gizlilik.html` SMS sağlayıcı satırı da değişmeli.
