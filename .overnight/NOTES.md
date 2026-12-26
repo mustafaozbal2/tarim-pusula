@@ -362,3 +362,10 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - Play: 12 testçi, 14 günün 1. günü; politika sorunu ve çökme yok. 12 tam sınırda.
 - `scripts/sms-verimor.ps1` yazıldı (geri dönüş `-Geri`), çalıştırılmadı. Şifre boşken durur; canlı SMS hâlâ SmsGate.
 - Kalan: yerleşim yeri belgesi (e-Devlet, sahibi girer), OİM'e yükleme, Verimor onayı, API şifresinin `.env` `VERIMOR_PASSWORD` satırına yazılması, Render çıkış IP'lerinin OİM'de izni (yoksa 403), 0850 numarasının OTP göndereni olarak kabulü. Geçişte `site/gizlilik.html` SMS sağlayıcı satırı da değişmeli.
+
+## 26 Aralık 2026 akşam: Verimor belgesi yüklendi
+
+- Yerleşim yeri belgesi e-Devlet'ten "Kuruma İbraz / VERİMOR TELEKOM. A.Ş. DE YENİ HAT AÇMAK İÇİN" ifadesiyle alındı ve Verimor OİM > Evraklarım'a yüklendi. Durum: "Onay bekliyor". İnceleme hafta içi 09:00-18:00; en erken 28 Aralık Pazartesi.
+- SMS Ayarlarım sayfası onaya kadar kapalı ("Hesabınız henüz kullanıma açılmadığı için"). Kredi 0, kayıtlı başlık yok; paket sayfasına göre abone numarasıyla gönderilebiliyor.
+- Onaydan sonra sıra: ücretsiz 2.000 SMS hoş geldin paketi, API şifresi (Mustafa girer, `.env` VERIMOR_PASSWORD), Render çıkış IP'lerinin izni, `scripts/sms-verimor.ps1`, API yayını, gerçek SMS denemesi, `site/gizlilik.html` satır 206'da SmsGate yerine Verimor ve Site yayını.
+- Şu an canlı SMS yolu değişmedi: smsgate.
