@@ -1,6 +1,6 @@
 ﻿# Canlı API'nin SMS yolunu Verimor'a çevirir; -Geri ile telefondaki SmsGate'e döner. Değerler .env'den okunur, ekrana yazılmaz.
 # Sonra: powershell -ExecutionPolicy Bypass -File scripts\canli-guncelle.ps1 -Servis API
-# Önce Verimor'da: belge onayı, API şifresi (OİM giriş şifresi değil) ve Render çıkış IP'lerinin izni.
+# Önce Verimor'da: harfli başlık onayı (0850 numarası API'de gönderici olamaz), API şifresi (OİM giriş şifresi değil) ve Render çıkış IP'lerinin izni.
 param([switch]$Geri)
 $ErrorActionPreference = "Stop"
 $env_ = Get-Content (Join-Path (Split-Path -Parent $PSScriptRoot) ".env")

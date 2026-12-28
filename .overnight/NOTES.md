@@ -369,3 +369,12 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - SMS Ayarlarım sayfası onaya kadar kapalı ("Hesabınız henüz kullanıma açılmadığı için"). Kredi 0, kayıtlı başlık yok; paket sayfasına göre abone numarasıyla gönderilebiliyor.
 - Onaydan sonra sıra: ücretsiz 2.000 SMS hoş geldin paketi, API şifresi (Mustafa girer, `.env` VERIMOR_PASSWORD), Render çıkış IP'lerinin izni, `scripts/sms-verimor.ps1`, API yayını, gerçek SMS denemesi, `site/gizlilik.html` satır 206'da SmsGate yerine Verimor ve Site yayını.
 - Şu an canlı SMS yolu değişmedi: smsgate.
+
+## 28 Aralık 2026: Verimor hesabı açıldı, başlık bekleniyor
+
+- Hesap kullanıma açıldı. Ücretsiz 2.000 SMS paketi alındı (0 TL, tek seferlik, 30.11.2027'ye kadar).
+- 26 Aralık notundaki "abone numarasıyla gönderilebiliyor" bilgisi API için geçersiz: BTK kararıyla API'de yalnız rakamdan oluşan başlık kullanılamıyor (`NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED`; kaynak: github.com/verimor/SMS-API user_guide.md, 28.12.2026). Harfli başlık gerekli.
+- TARIMPUSULA başlığı tamamlanmış marka tescil belgesi istiyor; belge yok. "Ad Soyad" ilişkisiyle M.OZBAL seçildi. İstenen: yerleşim yeri belgesi ve kimlik fotokopisi, tek ZIP. Form dolduruldu; ZIP'i Mustafa yükleyip gönderecek.
+- `.env` VERIMOR_HEADER artık M.OZBAL.
+- Başlık onayından sonra: API şifresi, izinli IP'ler (Render panelinde servis > Connect > Outbound; panel girişi gerekiyor; IP aralığı biçimini Verimor'un kabul edip etmediği bilinmiyor), `scripts/sms-verimor.ps1`, API yayını, gerçek SMS, gizlilik sayfası.
+- Canlı SMS yolu hâlâ smsgate.
