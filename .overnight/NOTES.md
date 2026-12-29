@@ -378,3 +378,10 @@ Yarım: site sayfaları yayınlanmadı (`scripts/yayinla.ps1`); `docs/GIZLILIK_P
 - `.env` VERIMOR_HEADER artık M.OZBAL.
 - Başlık onayından sonra: API şifresi, izinli IP'ler (Render panelinde servis > Connect > Outbound; panel girişi gerekiyor; IP aralığı biçimini Verimor'un kabul edip etmediği bilinmiyor), `scripts/sms-verimor.ps1`, API yayını, gerçek SMS, gizlilik sayfası.
 - Canlı SMS yolu hâlâ smsgate.
+
+## 29 Aralık 2026: M.OZBAL başlığı KEP onayı bekliyor
+
+- Verimor belgeleri inceledi; durum "KEP Onayı Bekliyor" (tam onay değil). Aynı belgelerin Mustafa'nın kendi KEP adresinden Verimor'a gönderilmesi gerekiyor; KEP'ten göndermek için e-imza ya da mobil imza şart. Kaynak: verimor.com.tr/blog/kep-adresi-nasil-alinir-sms-baslik-onayi-icin-gerekenler (29.12.2026). Arama özetine göre süre 30 gün; Verimor'un e-postasından doğrulanmalı.
+- Maliyet (arama özeti, 29.12.2026): PTT KEP yılda 215 TL, PTT e-imza 1 yıl 2.000 TL, gönderim başına yaklaşık 8,70 TL (resmî sayfadan doğrulanmadı).
+- Öneri: smsgate ücretsiz çalıştığı sürece bu masrafa girmemek; önce Verimor'a KEP'siz yol sorulsun (0850 532 00 00).
+- Canlıda değişiklik yok: SMS_PROVIDER smsgate. API şifresi ve izinli IP'ler henüz girilmedi.
